@@ -34,5 +34,5 @@ The app shipped with a stock palette (`#090a0f` ground, rose `#e11d48` accent â€
 
 - `src/index.css` becomes the single source of design tokens; downstream code references tokens only.
 - The `shared/ui` kit is restyled, not replaced; its component APIs stay, so feature code changes are mostly class-level.
-- The aislop gate (`bunx aislop ci`, part of `bun run check`) keeps applying to the new UI unchanged.
+- The quality gate (`bun run check`) keeps applying to the new UI unchanged.
 - Every visual change is verified against `docs/` discipline: this ADR and the Glossary's Design section are the vocabulary for review; the motion charter is the checklist `animate`'s rules are enforced against.
