@@ -12,7 +12,8 @@ import {
 import { useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
-import { type EpisodeSource, episodeSourceOf, offlineOf, qualityOf } from "@/shared/lib/episode";
+import { type DownloadRequest, downloadRequestOf } from "@/shared/lib/downloadRequest";
+import { offlineOf, qualityOf } from "@/shared/lib/episode";
 import { formatPosterUrl } from "@/shared/lib/releaseUtils";
 import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
@@ -25,7 +26,7 @@ function DownloadedEpisodeRow({
   meta,
   release,
   isWatched,
-  source,
+  request,
   onPlay,
   onDelete,
   onRetry,
@@ -33,10 +34,10 @@ function DownloadedEpisodeRow({
   meta: DownloadedEpisodeMeta;
   release: Release | null;
   isWatched: boolean;
-  source: EpisodeSource;
+  request: DownloadRequest | null;
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
-  onRetry: (meta: DownloadedEpisodeMeta, source: EpisodeSource) => void;
+  onRetry: (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => void;
 }) {
   const isCompleted = meta.download_status === "COMPLETED";
   // A row the startup pass reconciled after its download died with the process (issue #78): it is
@@ -105,11 +106,11 @@ function DownloadedEpisodeRow({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        {isInterrupted && source.url && (
+        {isInterrupted && (
           <button
             type="button"
             aria-label={`Скачать заново эпизод ${meta.episode_ordinal}`}
-            onClick={() => onRetry(meta, source)}
+            onClick={() => onRetry(meta, request)}
             title="Скачать заново"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
@@ -147,8 +148,9 @@ function DownloadedReleaseCard({
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
   onOpenFolder: (releaseId: number) => void;
-  onRetry: (meta: DownloadedEpisodeMeta, source: EpisodeSource) => void;
+  onRetry: (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => void;
 }) {
+  const preferredQuality = usePlayerStore((s) => s.preferredQuality);
   const title = release?.name?.main || `Аниме #${releaseId}`;
   const poster = formatPosterUrl(
     release?.poster?.src ||
@@ -161,12 +163,12 @@ function DownloadedReleaseCard({
   // playlist, and the header must not present it as a series ready to watch (issue #78).
   const completed = items.filter((item) => item.download_status === "COMPLETED");
   const totalSize = completed.reduce((acc, curr) => acc + curr.file_size, 0);
-  // The catalog is the only source of the HLS stream a retry needs; the database stores every
-  // other field of the download. A row with no catalog Episode keeps its stored Quality and
-  // an empty stream, which the widget reports instead of starting a doomed download.
-  const sourceFor = (episodeId: string, storedQuality: string): EpisodeSource => {
+  // The catalog is the only source of the HLS stream a retry needs; the database stores the
+  // downloaded file, not the online source. A row with no catalog Episode has no request at
+  // all, and the widget reports that instead of starting a doomed download.
+  const requestFor = (episodeId: string): DownloadRequest | null => {
     const ep = release?.episodes?.find((e) => e.id === episodeId);
-    return ep ? episodeSourceOf(ep, "1080p") : { quality: qualityOf(storedQuality), url: "" };
+    return ep ? downloadRequestOf({ id: releaseId }, ep, preferredQuality) : null;
   };
 
   return (
@@ -216,7 +218,7 @@ function DownloadedReleaseCard({
             meta={epMeta}
             release={release}
             isWatched={watchedEpIds.has(epMeta.episode_id)}
-            source={sourceFor(epMeta.episode_id, epMeta.quality)}
+            request={requestFor(epMeta.episode_id)}
             onPlay={onPlay}
             onDelete={onDelete}
             onRetry={onRetry}
@@ -305,8 +307,8 @@ export function DownloadsView() {
     [history],
   );
 
-  const handleRetry = (meta: DownloadedEpisodeMeta, source: EpisodeSource) => {
-    void retryDownload(meta, source);
+  const handleRetry = (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => {
+    void retryDownload(meta, request);
   };
 
   return (
