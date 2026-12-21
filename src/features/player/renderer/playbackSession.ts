@@ -1,4 +1,5 @@
 import type * as Hls from "hls.js";
+import { SETTINGS } from "../state/settings/settingsSchema";
 import { networkWalkPlan, playbackLoadPolicy, segmentFailureLimit } from "./retryPolicy";
 
 /**
@@ -49,7 +50,11 @@ class PlaybackSession {
   private library: typeof Hls.default | null = null;
   private hls: Hls.default | null = null;
   private session: Session | null = null;
-  private settings: PlaybackSettings = { volume: 80, muted: false, speed: 1 };
+  private settings: PlaybackSettings = {
+    volume: SETTINGS.volume.defaultValue,
+    muted: false,
+    speed: 1,
+  };
   private observer: PlaybackObserver | null = null;
   private lastPosition = 0;
   private mediaRecovered = false;

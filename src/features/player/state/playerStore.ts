@@ -12,7 +12,7 @@ import {
   resolveEpisodeQuality,
 } from "./playerStoreDefaults";
 import { loadSettings, saveSetting } from "./settings/settings";
-import { SETTINGS } from "./settings/settingsSchema";
+import { clampVolume, SETTINGS } from "./settings/settingsSchema";
 
 export { DEFAULT_HOTKEYS };
 
@@ -155,7 +155,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setVolume: async (volume: number) => {
-    const clamped = Math.max(0, Math.min(100, volume));
+    const clamped = clampVolume(volume) ?? SETTINGS.volume.defaultValue;
     const muted = clamped === 0;
     set({ volume: clamped, isMuted: muted });
     playback.setVolume(clamped, muted);
@@ -242,6 +242,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       anime4kEnabled: settings.anime4kEnabled,
       hotkeys: settings.hotkeys,
     });
+    // The session is a singleton that outlives the store; hand it the restored Volume now,
+    // so a restart does not leave the media element at the default until the user touches it.
+    playback.setVolume(settings.volume, settings.volume === 0);
   },
 
   playNextEpisode: async () => {

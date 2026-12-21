@@ -15,7 +15,7 @@ export async function loadSettings(
   adapter: SettingsAdapter = defaultSettingsAdapter(),
 ): Promise<SettingsValues> {
   try {
-    return readSettings(await adapter.loadAll());
+    return readSettings(await adapter.load());
   } catch (error) {
     console.error(error);
     return readSettings({});

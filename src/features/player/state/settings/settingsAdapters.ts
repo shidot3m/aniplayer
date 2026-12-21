@@ -5,17 +5,17 @@ import { call, inTauri } from "@/shared/lib/ipc";
  * backend: SQLite rows are bare logical keys, browser storage is namespaced.
  */
 export interface SettingsAdapter {
-  loadAll(): Promise<Record<string, string>>;
+  load(): Promise<Record<string, string>>;
   save(key: string, value: string): Promise<void>;
 }
 
 const BROWSER_KEY_PREFIX = "aniplayer_";
 
 /** Browser mode: the webview's localStorage, under the app's own key prefix. */
-export function browserSettingsAdapter(): SettingsAdapter {
+function browserSettingsAdapter(): SettingsAdapter {
   const storage = typeof window === "undefined" ? null : window.localStorage;
   return {
-    async loadAll() {
+    async load() {
       const stored: Record<string, string> = {};
       if (!storage) return stored;
       for (let index = 0; index < storage.length; index += 1) {
@@ -32,9 +32,9 @@ export function browserSettingsAdapter(): SettingsAdapter {
 }
 
 /** Tauri: the SQLite `app_settings` table, reached through the IPC adapter. */
-export function sqliteSettingsAdapter(): SettingsAdapter {
+function sqliteSettingsAdapter(): SettingsAdapter {
   return {
-    loadAll: () => call<Record<string, string>>("db_get_settings"),
+    load: () => call<Record<string, string>>("db_get_settings"),
     save: (key, value) => call("db_save_setting", { key, value }),
   };
 }

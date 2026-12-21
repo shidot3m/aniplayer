@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
+import { playback } from "@/features/player/renderer/playbackSession";
 import { loadSettings, saveSetting } from "@/features/player/state/settings/settings";
 import { readSettings } from "@/features/player/state/settings/settingsSchema";
 import type { VideoQuality } from "@/shared/types";
@@ -91,9 +92,26 @@ describe("Setting persistence", () => {
   });
 
   it("writes nothing for a value no Setting accepts", async () => {
-    await saveSetting("preferredQuality", "4k" as VideoQuality);
+    await saveSetting("preferredQuality", "4k" as unknown as VideoQuality);
+    await saveSetting("volume", Number.NaN);
 
     expect(localStorage.getItem("aniplayer_preferred_quality")).toBeNull();
+    expect(localStorage.getItem("aniplayer_volume")).toBeNull();
+  });
+
+  it("round-trips through an injected adapter", async () => {
+    const rows = new Map<string, string>();
+    const adapter = {
+      load: async () => Object.fromEntries(rows),
+      save: async (key: string, value: string) => {
+        rows.set(key, value);
+      },
+    };
+
+    await saveSetting("anime4kEnabled", false, adapter);
+
+    expect(rows.get("anime4k_enabled")).toBe("false");
+    await expect(loadSettings(adapter)).resolves.toMatchObject({ anime4kEnabled: false });
   });
 });
 
@@ -144,11 +162,14 @@ describe("Volume end-to-end", () => {
   it("restores Volume at startup", async () => {
     installTauriRuntime();
     vi.mocked(invoke).mockResolvedValue({ volume: "37" });
+    const setVolume = vi.spyOn(playback, "setVolume");
 
     await usePlayerStore.getState().initSettings();
 
     expect(usePlayerStore.getState().volume).toBe(37);
     expect(usePlayerStore.getState().isMuted).toBe(false);
+    expect(setVolume).toHaveBeenCalledWith(37, false);
+    setVolume.mockRestore();
   });
 
   it("clamps Volume from the player or the Settings tab and persists it", async () => {

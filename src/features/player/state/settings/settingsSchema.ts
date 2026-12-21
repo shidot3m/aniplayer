@@ -28,7 +28,16 @@ export interface SettingDefinition<T> {
 
 const QUALITIES: VideoQuality[] = ["1080p", "720p", "480p"];
 
-const definitions: { [K in SettingKey]: SettingDefinition<SettingsValues[K]> } = {
+/** The one Volume rule: a finite number brought into 0..100, or null when it is not a number. */
+export function clampVolume(value: number): number | null {
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+}
+
+/**
+ * The one declaration of every Setting: its key, default, parse, validation and serialization.
+ * A stored row is meaningful only through this map; anything it does not name is ignored.
+ */
+export const SETTINGS: { [K in SettingKey]: SettingDefinition<SettingsValues[K]> } = {
   volume: {
     key: "volume",
     defaultValue: 80,
@@ -38,7 +47,7 @@ const definitions: { [K in SettingKey]: SettingDefinition<SettingsValues[K]> } =
       const value = Number(text);
       return Number.isFinite(value) ? value : null;
     },
-    validate: (value) => Math.max(0, Math.min(100, value)),
+    validate: (value) => clampVolume(value),
     serialize: (value) => String(value),
   },
   preferredQuality: {
@@ -86,12 +95,6 @@ const definitions: { [K in SettingKey]: SettingDefinition<SettingsValues[K]> } =
     serialize: (value) => JSON.stringify(value),
   },
 };
-
-/**
- * The one declaration of every Setting: its key, default, parse, validation and serialization.
- * A stored row is meaningful only through this map; anything it does not name is ignored.
- */
-export const SETTINGS = definitions;
 
 function readSetting<T>(definition: SettingDefinition<T>, stored: Record<string, string>): T {
   const raw = stored[definition.key];

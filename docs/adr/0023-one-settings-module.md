@@ -19,5 +19,5 @@ Settings were stored through three paths: synchronous `localStorage` reads at st
 ## Consequences
 
 - Volume is the tracer bullet: it is initialized at startup, changed from the player and the Settings tab, clamped to 0..100, and restored after a restart through the same path.
-- A new Setting costs one schema declaration plus its store field, not a third copy of read and write logic.
+- A new Setting costs one schema declaration and its store wiring, not a third copy of read and write logic.
 - The browser mode keeps working without a backend: the same schema reads and writes browser storage when the Tauri runtime is absent.
