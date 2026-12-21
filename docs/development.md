@@ -15,7 +15,7 @@
 | JS-тулчейн   | Bun 1.4.4 (установщик, рантайм и запуск скриптов; ADR 0011)                       |
 | Оболочка     | Tauri 2.12 (Rust, edition 2021), asset-протокол на папку загрузок                 |
 | Бэкенд       | Tauri IPC: `rusqlite` 0.41, `reqwest` 0.13, HLS-загрузчик, вердикт об источнике   |
-| Тесты / линт | Vitest 5, Testing Library, Biome 2.6, aislop                                      |
+| Тесты / линт | Vitest 5, Testing Library, Biome 2.6                                              |
 
 Медиа-рантайм в архиве не нужен: декодирует WebView2, а он есть в Windows 10/11 (в Windows 11 —
 из коробки).
@@ -83,7 +83,7 @@ WebView2 не требует: старый рантайм стоит тольк�
 
 `.github/workflows/ci.yml` запускается на каждый push в `master`, каждый pull request и вручную
 и выполняет только быстрые проверки: guard JS-тулчейна (CI и скрипты не должны содержать обращений
-к прежнему npm-клиенту), типы, Biome, Vitest, aislop, сборку фронтенда, а также `cargo fmt --check`,
+к прежнему npm-клиенту), типы, Biome, Vitest, сборку фронтенда, а также `cargo fmt --check`,
 clippy с запретом предупреждений, аудит зависимостей и герметичные Rust-тесты (`test_db`,
 `test_download_queue`, `test_hls_playlist`, `test_playback_source`, `test_security_config`,
 `test_distribution_config`, `test_startup`). Любая сломанная проверка роняет CI. Релизные сборки
@@ -119,7 +119,7 @@ bun run typecheck   # типы: src, tests и конфиги сборки
 bun run lint        # Biome (линт + форматирование)
 bun run test        # Vitest
 bun run build       # tsc + vite build
-bun run check       # typecheck + Biome + Vitest + aislop
+bun run check       # typecheck + Biome + Vitest
 ```
 
 Плеер прогоняется через React Testing Library с hls.js как границей модуля (`tests/setup.ts`
