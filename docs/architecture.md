@@ -40,7 +40,7 @@ flowchart LR
 
 Two facts that shape the rest of this document:
 
-- Catalog calls go through the Rust client first and fall back to direct HTTP.
+- Catalog calls go through the Rust client first and fall back to direct HTTP; the catalog gateway owns that choice, never a call site.
 - **The WebView is the only playback backend** ([ADR 0014](adr/0014-webview-is-the-only-playback-backend.md)). A `<video>` element fed by hls.js through Media Source Extensions plays both the online HLS stream and a downloaded Offline playlist; the Rust backend decodes no media, spawns nothing, and ships no media runtime. What stays in Rust is the decision about _which_ source may be loaded at all.
 
 ## Layers and ownership
@@ -50,10 +50,11 @@ Two facts that shape the rest of this document:
 - Entry point: `index.html` → `src/main.tsx`.
 - Application shell: `src/app/App.tsx` and `src/app/Header.tsx`. The shell only composes features: screen selection, store lifecycle effects, and shell chrome. Feature-specific markup lives inside the owning feature.
 - Feature slices under `src/features/`: `catalog`, `release`, `continue-watching`, `player`, `downloads`, `bookmarks`, `settings`. Each slice owns the UI, hooks, and state it needs, and exposes a public surface through its `index.ts`; not every slice has all three.
+- The catalog slice also owns the catalog gateway (`src/features/catalog/api/`): one operation per catalog method over two transports. It is the only place that decides which transport answers.
 - The player feature owns the renderer as well as the interface: `src/features/player/renderer/` holds the hls.js session (`playbackSession.ts`), the retry policy it hands the library (`retryPolicy.ts`), the source adapter (`sourceUrl.ts`), the Anime4K WebGPU renderer (`anime4kRenderer.ts`, the only module that reaches the GPU), the enhancement verdict (`useEnhancement.ts`) and the two hooks that connect the store and the media element (`usePlaybackEvents`, `usePlaybackSurface`). Nothing outside the feature touches them.
 - Shared layer: `src/shared/types` (API and domain types), `src/shared/ui` (Radix-based primitives), `src/shared/lib` (API base URLs, the IPC adapter, release helpers).
 - State is client-side and optimistic: `catalogStore` holds catalog screens, cached Releases, bookmarks, and history; `playerStore` holds playback state and Settings and drives the media element through the session; `downloadStore` holds downloads and subscribes to backend events.
-- The UI also runs in a plain browser (`bun run dev` without Tauri) for catalog work. In that mode catalog calls fall back to direct `fetch`, bookmarks and settings fall back to browser storage, and downloads are unavailable.
+- The UI also runs in a plain browser (`bun run dev` without Tauri) for catalog work. In that mode the catalog gateway uses direct `fetch`, bookmarks and settings fall back to browser storage, and downloads are unavailable.
 
 Boundary rule, enforced by `tests/test_feature_boundaries.test.ts`:
 
@@ -63,7 +64,7 @@ Boundary rule, enforced by `tests/test_feature_boundaries.test.ts`:
 
 ### IPC boundary
 
-The WebView reaches Rust through the shared IPC adapter: `call` in `src/shared/lib/ipc.ts` wraps `invoke` from `@tauri-apps/api/core`, and `inTauri()` is the only runtime check outside the catalog gateway files still pinned as temporary exceptions in `tests/test_ipc_call_sites.test.ts` (until #95/#96). Outside Tauri `call` answers with a typed `BackendUnavailableError` instead of dropping the request; call sites that need a browser no-op branch on `inTauri()`, and a backend error is passed through unchanged. Commands are grouped by domain in `src-tauri/src/commands/` and registered in one `generate_handler!` list in `src-tauri/src/lib.rs`. No player command is `async` any more: nothing waits on a session mutex, and a command that only inspects the filesystem runs on the thread it is handed.
+The WebView reaches Rust through the shared IPC adapter: `call` in `src/shared/lib/ipc.ts` wraps `invoke` from `@tauri-apps/api/core`, and `inTauri()` is the only runtime check outside the franchises hook still pinned as a temporary exception in `tests/test_ipc_call_sites.test.ts` (until #96). Outside Tauri `call` answers with a typed `BackendUnavailableError` instead of dropping the request; call sites that need a browser no-op branch on `inTauri()`, and a backend error is passed through unchanged. Commands are grouped by domain in `src-tauri/src/commands/` and registered in one `generate_handler!` list in `src-tauri/src/lib.rs`. No player command is `async` any more: nothing waits on a session mutex, and a command that only inspects the filesystem runs on the thread it is handed.
 
 | Command family  | Commands                                                                                       | Rust service                                 |
 | --------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -98,8 +99,8 @@ Playback state needs no event channel: it is read off the media element the page
 
 ### Catalog and library
 
-1. `App` mounts and calls `catalogStore.loadInitialData()`: `api_get_latest_releases` and `db_get_all_history`, then bookmarks and genres.
-2. Search, genre pagination, release details, and franchises call the matching `api_*` command. If the command fails, the store falls back to a direct `fetch` against the same AniLiberty base URL; in a plain browser the fallback is the only path. The catalog answers a Franchise with its Releases in storage order, so `useFranchises` re-sorts them by `sort_order` on both paths before the Release page shows the related tabs.
+1. `App` mounts and calls `catalogStore.loadInitialData()`: the latest Releases through the catalog gateway, history through `db_get_all_history` inside Tauri, then bookmarks and genres.
+2. Search, genre pagination, and release details call the catalog gateway (`catalogApi` in `src/features/catalog/api/`): one operation per catalog method. Inside Tauri the IPC transport asks the matching `api_*` command first and falls back to a direct `fetch` against the same AniLiberty base URL; in a plain browser HTTP is the only transport. The store never picks a transport. The franchises hook still holds its own fallback until #96. The catalog answers a Franchise with its Releases in storage order, so `useFranchises` re-sorts them by `sort_order` on both paths before the Release page shows the related tabs.
 3. Release details are cached in the store and in browser storage; a bookmark stores a JSON snapshot of the Release.
 4. Bookmarks and watch progress are optimistic in the store and persisted through `db_save_bookmark` / `db_save_history`. Watch progress is saved at most every 4 seconds while playing and on pause/unmount; an Episode becomes completed at 90% of its duration.
 

@@ -172,4 +172,8 @@ _Avoid_: API call, RPC, endpoint
 The one shared module through which WebView code reaches Rust (`src/shared/lib/ipc.ts`): it answers whether the page runs inside Tauri and turns a call made outside it into an explicit typed error instead of a silently dropped request.
 _Avoid_: invoke wrapper, Tauri helper
 
+**Catalog gateway**:
+The one module through which WebView code reaches the AniLiberty catalog (`catalogApi` in `src/features/catalog/api/`): one operation per catalog method, each parsing its own answer, over a transport seam that answers through IPC inside Tauri and through plain HTTP otherwise.
+_Avoid_: API client, fetch wrapper, catalog service
+
 See [docs/architecture.md](docs/architecture.md) for how these concepts map onto modules, and [docs/adr/](docs/adr/) for the decisions behind them.

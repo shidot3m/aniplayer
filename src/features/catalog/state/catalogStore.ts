@@ -1,6 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
-import { API_BASE_URL } from "@/shared/lib/constants";
+import { call, inTauri } from "@/shared/lib/ipc";
 import type {
   BookmarkCategory,
   BookmarkItem,
@@ -9,6 +8,7 @@ import type {
   HistoryItem,
   Release,
 } from "@/shared/types";
+import { catalogApi } from "../api/catalogApi";
 import {
   deleteBrowserBookmark,
   getBrowserBookmarks,
@@ -20,11 +20,26 @@ import {
 } from "./catalogCache";
 import {
   beginGenreRequest,
-  fetchGenreReleasesPage,
   GENRE_PAGE_SIZE,
   invalidateGenreRequests,
   isLatestGenreRequest,
 } from "./genreApi";
+
+/** Bookmarks live in SQLite inside Tauri and in browser storage otherwise: one branch per direction. */
+async function readBookmarks(): Promise<BookmarkItem[]> {
+  if (inTauri()) return call<BookmarkItem[]>("db_get_bookmarks", { category: null });
+  return typeof window === "undefined" ? [] : getBrowserBookmarks();
+}
+
+async function writeBookmark(item: BookmarkItem): Promise<void> {
+  if (inTauri()) await call("db_save_bookmark", { item });
+  else if (typeof window !== "undefined") upsertBrowserBookmark(item);
+}
+
+async function deleteBookmark(releaseId: number): Promise<void> {
+  if (inTauri()) await call("db_delete_bookmark", { releaseId });
+  else if (typeof window !== "undefined") deleteBrowserBookmark(releaseId);
+}
 
 interface CatalogState {
   activeScreen: "home" | "bookmarks" | "details" | "genre" | "downloads";
@@ -127,7 +142,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     set({ genrePage: page, isLoadingGenre: true });
 
     try {
-      const result = await fetchGenreReleasesPage(genre.id, page, GENRE_PAGE_SIZE);
+      const result = await catalogApi.getGenreReleasesPage(genre.id, page, GENRE_PAGE_SIZE);
       if (!isLatestGenreRequest(requestId)) return;
       set({
         genreReleases: result.releases,
@@ -145,25 +160,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   selectReleaseWithDetails: async (release: Release) => {
     set({ selectedRelease: release, activeScreen: "details", isLoading: true });
     try {
-      let fullRelease = release;
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        try {
-          fullRelease = await invoke<Release>("api_get_release", {
-            idOrAlias: String(release.id),
-          });
-        } catch (err) {
-          console.warn("Tauri api_get_release failed, falling back to fetch:", err);
-          const res = await fetch(`${API_BASE_URL}/anime/releases/${release.id}`);
-          if (res.ok) {
-            fullRelease = await res.json();
-          }
-        }
-      } else {
-        const res = await fetch(`${API_BASE_URL}/anime/releases/${release.id}`);
-        if (res.ok) {
-          fullRelease = await res.json();
-        }
-      }
+      const fullRelease = await catalogApi.getRelease(String(release.id));
       set({ selectedRelease: fullRelease, isLoading: false });
     } catch (e) {
       console.error("Failed to load release details:", e);
@@ -173,25 +170,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
   loadGenres: async () => {
     try {
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        try {
-          const genres = await invoke<GenreItem[]>("api_get_genres");
-          set({ genres });
-        } catch (err) {
-          console.warn("Tauri api_get_genres failed, falling back to fetch:", err);
-          const res = await fetch(`${API_BASE_URL}/anime/genres`);
-          if (res.ok) {
-            const genres = await res.json();
-            set({ genres });
-          }
-        }
-      } else {
-        const res = await fetch(`${API_BASE_URL}/anime/genres`);
-        if (res.ok) {
-          const genres = await res.json();
-          set({ genres });
-        }
-      }
+      set({ genres: await catalogApi.getGenres() });
     } catch (e) {
       console.error("Failed to load genres:", e);
     }
@@ -204,27 +183,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     }
     set({ isSearching: true });
     try {
-      let results: Release[] = [];
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        try {
-          results = await invoke<Release[]>("api_search_releases", { query });
-        } catch (err) {
-          console.warn("Tauri api_search_releases failed, falling back to fetch:", err);
-          const res = await fetch(
-            `${API_BASE_URL}/app/search/releases?query=${encodeURIComponent(query)}`,
-          );
-          if (res.ok) {
-            results = await res.json();
-          }
-        }
-      } else {
-        const res = await fetch(
-          `${API_BASE_URL}/app/search/releases?query=${encodeURIComponent(query)}`,
-        );
-        if (res.ok) {
-          results = await res.json();
-        }
-      }
+      const results = await catalogApi.searchReleases(query);
       set({ searchResults: results, isSearching: false });
     } catch (e) {
       console.error("Search failed:", e);
@@ -253,24 +212,9 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     }
 
     try {
-      let fullRelease: Release | null = null;
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        try {
-          fullRelease = await invoke<Release>("api_get_release", {
-            idOrAlias: String(releaseId),
-          });
-        } catch {
-          const res = await fetch(`${API_BASE_URL}/anime/releases/${releaseId}`);
-          if (res.ok) fullRelease = await res.json();
-        }
-      } else {
-        const res = await fetch(`${API_BASE_URL}/anime/releases/${releaseId}`);
-        if (res.ok) fullRelease = await res.json();
-      }
-      if (fullRelease) {
-        get().cacheReleases([fullRelease]);
-        return fullRelease;
-      }
+      const fullRelease = await catalogApi.getRelease(String(releaseId));
+      get().cacheReleases([fullRelease]);
+      return fullRelease;
     } catch (e) {
       console.error("Failed to fetch release details for id", releaseId, e);
     }
@@ -303,9 +247,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     });
 
     try {
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        await invoke("db_save_history", { item });
-      }
+      if (inTauri()) await call("db_save_history", { item });
     } catch (e) {
       console.error("Failed to update watch progress:", e);
     }
@@ -313,14 +255,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
   fetchAllBookmarks: async () => {
     try {
-      let bms: BookmarkItem[] = [];
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        bms = await invoke<BookmarkItem[]>("db_get_bookmarks", { category: null });
-      } else if (typeof window !== "undefined") {
-        bms = getBrowserBookmarks();
-      }
-
-      const { grouped, releases } = groupBookmarks(bms);
+      const { grouped, releases } = groupBookmarks(await readBookmarks());
       if (releases.length > 0) {
         get().cacheReleases(releases);
       }
@@ -336,22 +271,13 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       let latest: Release[] = [];
       let historyItems: HistoryItem[] = [];
 
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        try {
-          latest = await invoke<Release[]>("api_get_latest_releases", { limit: 24 });
-        } catch (err) {
-          console.warn("Tauri api_get_latest_releases failed, falling back to fetch:", err);
-          const res = await fetch(`${API_BASE_URL}/anime/releases/latest?limit=24`);
-          if (res.ok) {
-            latest = await res.json();
-          }
-        }
-        historyItems = await invoke<HistoryItem[]>("db_get_all_history").catch(() => []);
-      } else {
-        const res = await fetch(`${API_BASE_URL}/anime/releases/latest?limit=24`);
-        if (res.ok) {
-          latest = await res.json();
-        }
+      try {
+        latest = await catalogApi.getLatestReleases(24);
+      } catch (e) {
+        console.warn("Failed to load latest releases:", e);
+      }
+      if (inTauri()) {
+        historyItems = await call<HistoryItem[]>("db_get_all_history").catch(() => []);
       }
 
       if (latest.length > 0) {
@@ -384,11 +310,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       release_data_json: JSON.stringify(release),
     };
     try {
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        await invoke("db_save_bookmark", { item });
-      } else if (typeof window !== "undefined") {
-        upsertBrowserBookmark(item);
-      }
+      await writeBookmark(item);
       await get().fetchAllBookmarks();
     } catch (e) {
       console.error("Failed to save bookmark:", e);
@@ -397,11 +319,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
   removeBookmark: async (releaseId) => {
     try {
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        await invoke("db_delete_bookmark", { releaseId });
-      } else if (typeof window !== "undefined") {
-        deleteBrowserBookmark(releaseId);
-      }
+      await deleteBookmark(releaseId);
       await get().fetchAllBookmarks();
     } catch (e) {
       console.error("Failed to remove bookmark:", e);
@@ -427,9 +345,9 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     });
 
     try {
-      if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-        await invoke("db_save_history", { item });
-        const historyItems = await invoke<HistoryItem[]>("db_get_all_history").catch(() => []);
+      if (inTauri()) {
+        await call("db_save_history", { item });
+        const historyItems = await call<HistoryItem[]>("db_get_all_history").catch(() => []);
         set({ history: historyItems });
       }
     } catch (e) {
