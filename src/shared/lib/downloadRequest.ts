@@ -1,8 +1,8 @@
 import type { EpisodeItem, Release, VideoQuality } from "../types";
-import { pickEpisodeSource, resolveEpisodeQuality } from "./episode";
+import { episodeSourceOf } from "./episode";
 
 /** The one failure line a Download that cannot start reports in the downloads widget. */
-export const NO_DOWNLOAD_STREAM = "Поток для скачивания не найден";
+export const NO_DOWNLOAD_STREAM_MESSAGE = "Поток для скачивания не найден";
 
 /**
  * The Episode half of a Download: everything the downloader commands need about one
@@ -45,8 +45,7 @@ export function downloadRequestOf(
   episode: EpisodeItem,
   preferredQuality: VideoQuality,
 ): DownloadRequest | null {
-  const quality = resolveEpisodeQuality(episode, preferredQuality);
-  const m3u8Url = pickEpisodeSource(episode, quality);
+  const { quality, url: m3u8Url } = episodeSourceOf(episode, preferredQuality);
   if (!m3u8Url) return null;
   return {
     releaseId: release.id,

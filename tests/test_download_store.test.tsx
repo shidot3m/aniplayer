@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDownloadStore } from "@/features/downloads";
 import { DownloadFloatingWidget } from "@/features/downloads/ui/DownloadFloatingWidget";
-import { downloadRequestOf } from "@/shared/lib/downloadRequest";
+import type { DownloadRequest } from "@/shared/lib/downloadRequest";
 import { formatBytes } from "@/shared/lib/utils";
-import type { DownloadedEpisodeMeta, EpisodeItem } from "@/shared/types";
+import type { DownloadedEpisodeMeta } from "@/shared/types";
 
 const invoke = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 
@@ -152,24 +152,24 @@ describe("resuming an interrupted download", () => {
     };
   }
 
-  /** The catalog Episode a retry resolves its request from. */
-  function catalogEpisode(overrides: Partial<EpisodeItem> = {}): EpisodeItem {
-    return {
-      id: "ep-100",
-      ordinal: 3,
-      hls_1080: "https://cdn/1080/index.m3u8",
-      opening: { start: 23, stop: 113 },
-      ...overrides,
-    };
-  }
-
-  it("re-runs the download with the same request the release downloader sends", async () => {
+  it("re-runs the download with the request it was handed, unchanged", async () => {
     installTauri();
     invoke.mockImplementation((cmd: string) =>
       Promise.resolve(cmd === "db_get_all_downloaded_episodes" ? [] : null),
     );
-    const request = downloadRequestOf({ id: 42 }, catalogEpisode(), "1080p");
-    expect(request).not.toBeNull();
+    const request: DownloadRequest = {
+      releaseId: 42,
+      episode: {
+        episodeId: "ep-100",
+        ordinal: 3,
+        m3u8Url: "https://cdn/720/index.m3u8",
+        quality: "720p",
+        opStart: 23,
+        opStop: 113,
+        edStart: null,
+        edStop: null,
+      },
+    };
 
     await useDownloadStore.getState().retryDownload(interruptedMeta(), request);
 

@@ -84,6 +84,10 @@ _Avoid_: resume list, recent, in progress
 A user-requested local copy of an Episode or Release, produced by an HLS download — the only way to obtain an Episode.
 _Avoid_: save, cache, transfer, torrent
 
+**Download request**:
+Everything one Download of an Episode starts from: its Release, the Episode, the Quality, the HLS stream and the Skip timecodes. The Quality is the one playback would choose for that Episode.
+_Avoid_: download payload, download job
+
 **Downloaded episode**:
 A Download indexed in the local database with its file path, size, Quality, and Skip timecodes, so it can be played offline. It stores the local Offline playlist of the Episode.
 _Avoid_: local file, cached episode

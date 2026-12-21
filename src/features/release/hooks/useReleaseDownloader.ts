@@ -5,7 +5,7 @@ import {
   type DownloadRequest,
   downloadFailureNotice,
   downloadRequestOf,
-  NO_DOWNLOAD_STREAM,
+  NO_DOWNLOAD_STREAM_MESSAGE,
 } from "@/shared/lib/downloadRequest";
 import { call } from "@/shared/lib/ipc";
 import type { EpisodeItem, Release } from "@/shared/types";
@@ -16,17 +16,15 @@ export function useReleaseDownloader(release: Release) {
   const notifyFailure = useDownloadStore((s) => s.notifyFailure);
   const preferredQuality = usePlayerStore((s) => s.preferredQuality);
 
+  const failureOf = (episodeId: string, episodeOrdinal: number, message: string) =>
+    downloadFailureNotice({ episodeId, releaseId: release.id, episodeOrdinal }, message);
+
   const handleDownload = async (ep: EpisodeItem) => {
     setDownloadingEpIds((prev) => ({ ...prev, [ep.id]: true }));
     try {
       const request = downloadRequestOf(release, ep, preferredQuality);
       if (!request) {
-        notifyFailure(
-          downloadFailureNotice(
-            { episodeId: ep.id, releaseId: release.id, episodeOrdinal: ep.ordinal },
-            NO_DOWNLOAD_STREAM,
-          ),
-        );
+        notifyFailure(failureOf(ep.id, ep.ordinal, NO_DOWNLOAD_STREAM_MESSAGE));
         return;
       }
       await call("downloader_start_episode", request);
@@ -34,12 +32,7 @@ export function useReleaseDownloader(release: Release) {
       // for the accepted task, and the floating widget shows the running line.
     } catch (err) {
       console.error("Failed to start download:", err);
-      notifyFailure(
-        downloadFailureNotice(
-          { episodeId: ep.id, releaseId: release.id, episodeOrdinal: ep.ordinal },
-          `Ошибка: ${err}`,
-        ),
-      );
+      notifyFailure(failureOf(ep.id, ep.ordinal, `Ошибка: ${err}`));
     } finally {
       setDownloadingEpIds((prev) => ({ ...prev, [ep.id]: false }));
     }
@@ -52,10 +45,7 @@ export function useReleaseDownloader(release: Release) {
       .filter((request): request is DownloadRequest => request !== null);
     if (requests.length === 0) {
       notifyFailure(
-        downloadFailureNotice(
-          { episodeId: batchId, releaseId: release.id, episodeOrdinal: 0 },
-          "Нет доступных видеопотоков для скачивания этого тайтла",
-        ),
+        failureOf(batchId, 0, "Нет доступных видеопотоков для скачивания этого тайтла"),
       );
       return;
     }
@@ -69,12 +59,7 @@ export function useReleaseDownloader(release: Release) {
       // Each queued episode reports through the widget as its `download-progress` events arrive.
     } catch (err) {
       console.error("Failed to start batch download:", err);
-      notifyFailure(
-        downloadFailureNotice(
-          { episodeId: batchId, releaseId: release.id, episodeOrdinal: 0 },
-          `Ошибка при запуске загрузки: ${err}`,
-        ),
-      );
+      notifyFailure(failureOf(batchId, 0, `Ошибка при запуске загрузки: ${err}`));
     } finally {
       setIsDownloadingAll(false);
     }

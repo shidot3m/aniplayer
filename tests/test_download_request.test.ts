@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   downloadFailureNotice,
   downloadRequestOf,
-  NO_DOWNLOAD_STREAM,
+  NO_DOWNLOAD_STREAM_MESSAGE,
 } from "@/shared/lib/downloadRequest";
 import type { EpisodeItem } from "@/shared/types";
 
@@ -64,7 +64,7 @@ describe("Download request", () => {
     expect(
       downloadFailureNotice(
         { episodeId: "ep-100", releaseId: 42, episodeOrdinal: 3 },
-        NO_DOWNLOAD_STREAM,
+        NO_DOWNLOAD_STREAM_MESSAGE,
       ),
     ).toEqual({
       episodeId: "ep-100",

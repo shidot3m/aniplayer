@@ -1,9 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import {
+  type DownloadFailureNotice,
   type DownloadRequest,
   downloadFailureNotice,
-  NO_DOWNLOAD_STREAM,
+  NO_DOWNLOAD_STREAM_MESSAGE,
 } from "@/shared/lib/downloadRequest";
 import { call, inTauri } from "@/shared/lib/ipc";
 import type { DownloadedEpisodeMeta, DownloadProgressEvent } from "@/shared/types";
@@ -34,12 +35,7 @@ interface DownloadState {
    * started, or a start call that failed, would otherwise leave the user with no feedback at all —
    * issue #77 retired the native `alert` that used to cover exactly this.
    */
-  notifyFailure: (notice: {
-    episodeId: string;
-    releaseId: number;
-    episodeOrdinal: number;
-    message: string;
-  }) => void;
+  notifyFailure: (notice: DownloadFailureNotice) => void;
 
   /**
    * Starts a FAILED download again — the "докачать" action the offline library offers for an
@@ -199,17 +195,17 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
   },
 
   retryDownload: async (meta, request) => {
-    if (!request) {
-      get().notifyFailure(
-        downloadFailureNotice(
-          {
-            episodeId: meta.episode_id,
-            releaseId: meta.release_id,
-            episodeOrdinal: meta.episode_ordinal,
-          },
-          NO_DOWNLOAD_STREAM,
-        ),
+    const failureOf = (message: string) =>
+      downloadFailureNotice(
+        {
+          episodeId: meta.episode_id,
+          releaseId: meta.release_id,
+          episodeOrdinal: meta.episode_ordinal,
+        },
+        message,
       );
+    if (!request) {
+      get().notifyFailure(failureOf(NO_DOWNLOAD_STREAM_MESSAGE));
       return;
     }
     if (!inTauri()) return;
@@ -218,16 +214,7 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
       await get().fetchDownloadedEpisodes();
     } catch (err) {
       console.error("Failed to resume download:", err);
-      get().notifyFailure(
-        downloadFailureNotice(
-          {
-            episodeId: meta.episode_id,
-            releaseId: meta.release_id,
-            episodeOrdinal: meta.episode_ordinal,
-          },
-          `Ошибка при запуске загрузки: ${err}`,
-        ),
-      );
+      get().notifyFailure(failureOf(`Ошибка при запуске загрузки: ${err}`));
     }
   },
 }));
