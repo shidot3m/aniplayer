@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { isTauriRuntime } from "@/shared/lib/utils";
+import { call, inTauri } from "@/shared/lib/ipc";
 
 /**
  * Leaves whichever fullscreen the app is in: the Tauri window's or the page's. The frame and
@@ -9,8 +8,8 @@ import { isTauriRuntime } from "@/shared/lib/utils";
  */
 export async function exitAnyFullscreen(): Promise<void> {
   try {
-    if (isTauriRuntime()) {
-      await invoke("app_set_fullscreen", { fullscreen: false });
+    if (inTauri()) {
+      await call("app_set_fullscreen", { fullscreen: false });
     }
   } catch {
     /* ignore */

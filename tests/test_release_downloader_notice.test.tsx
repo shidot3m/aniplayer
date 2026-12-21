@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDownloadStore } from "@/features/downloads";
 import { useReleaseDownloader } from "@/features/release/hooks/useReleaseDownloader";
 import type { EpisodeItem, Release } from "@/shared/types";
+import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
 const invoke = vi.hoisted(() => vi.fn());
 
@@ -36,11 +37,13 @@ async function downloadEp(ep: EpisodeItem, rel: Release) {
 }
 
 beforeEach(() => {
+  installTauriRuntime();
   invoke.mockReset();
   vi.spyOn(window, "alert").mockImplementation(() => {});
 });
 
 afterEach(() => {
+  uninstallTauriRuntime();
   vi.restoreAllMocks();
   useDownloadStore.setState({ activeDownloads: {}, isWidgetVisible: true });
 });

@@ -1,23 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { listSourceFiles, SRC_DIR, toSrcRelative } from "./helpers/srcTree";
 
-const SRC_DIR = join(import.meta.dirname, "../src");
 const FEATURES_DIR = join(SRC_DIR, "features");
-
-function listFiles(dir: string): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) files.push(...listFiles(full));
-    else if (/\.(ts|tsx)$/.test(entry)) files.push(full);
-  }
-  return files;
-}
-
-function toSrcRelative(path: string): string {
-  return relative(SRC_DIR, path).replace(/\\/g, "/");
-}
 
 function featureOf(absolutePath: string): string | null {
   const parts = toSrcRelative(absolutePath).split("/");
@@ -54,7 +40,7 @@ function featureTarget(
 describe("feature boundaries", () => {
   const violations: string[] = [];
 
-  for (const file of listFiles(FEATURES_DIR)) {
+  for (const file of listSourceFiles(FEATURES_DIR)) {
     const owner = featureOf(file);
     if (!owner) continue;
     for (const spec of specsOf(file)) {
@@ -73,7 +59,7 @@ describe("feature boundaries", () => {
 
   it("code outside features reaches them only through their index", () => {
     const violations: string[] = [];
-    for (const file of listFiles(SRC_DIR).filter((f) => !featureOf(f))) {
+    for (const file of listSourceFiles(SRC_DIR).filter((f) => !featureOf(f))) {
       for (const spec of specsOf(file)) {
         const target = featureTarget(spec, file);
         if (!target || target.subpath === "") continue;

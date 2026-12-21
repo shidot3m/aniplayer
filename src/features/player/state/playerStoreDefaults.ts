@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { call, inTauri } from "@/shared/lib/ipc";
 import type {
   Anime4kPresetItem,
   EpisodeItem,
@@ -208,15 +208,17 @@ export function pickEpisodeSource(
   return episode.hls_1080 || episode.hls_720 || episode.hls_480 || "";
 }
 
+async function readSetting(key: string): Promise<string | null> {
+  return call<string | null>("db_get_setting", { key });
+}
+
 export async function fetchSettingsFromDb(): Promise<Partial<PlayerState>> {
-  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
+  if (!inTauri()) {
     return {};
   }
   const patch: Partial<PlayerState> = {};
   try {
-    const vol = await invoke<string | null>("db_get_setting", {
-      key: "volume",
-    });
+    const vol = await readSetting("volume");
     if (vol) {
       const parsed = parseFloat(vol);
       if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 100) {
@@ -224,27 +226,19 @@ export async function fetchSettingsFromDb(): Promise<Partial<PlayerState>> {
         patch.isMuted = parsed === 0;
       }
     }
-    const preset = await invoke<string | null>("db_get_setting", {
-      key: "anime4k_preset",
-    });
+    const preset = await readSetting("anime4k_preset");
     if (preset) {
       patch.anime4kPreset = resolveStoredPreset(preset);
     }
-    const a4k = await invoke<string | null>("db_get_setting", {
-      key: "anime4k_enabled",
-    });
+    const a4k = await readSetting("anime4k_enabled");
     if (a4k !== null) {
       patch.anime4kEnabled = a4k === "true";
     }
-    const qual = await invoke<string | null>("db_get_setting", {
-      key: "preferred_quality",
-    });
+    const qual = await readSetting("preferred_quality");
     if (qual === "1080p" || qual === "720p" || qual === "480p") {
       patch.preferredQuality = qual;
     }
-    const hk = await invoke<string | null>("db_get_setting", {
-      key: "hotkeys",
-    });
+    const hk = await readSetting("hotkeys");
     if (hk) {
       try {
         const parsed = JSON.parse(hk);

@@ -1,6 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isTauriRuntime } from "@/shared/lib/utils";
+import { call, inTauri } from "@/shared/lib/ipc";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 
 export function useAutoHide(isPlaying: boolean, isDrawerOpen: boolean) {
@@ -49,8 +48,8 @@ export function useAutoHide(isPlaying: boolean, isDrawerOpen: boolean) {
 }
 
 function fullscreenStatus(): Promise<boolean> {
-  if (isTauriRuntime()) {
-    return invoke<boolean>("app_is_fullscreen").then(Boolean);
+  if (inTauri()) {
+    return call<boolean>("app_is_fullscreen").then(Boolean);
   }
   if (typeof document !== "undefined") {
     return Promise.resolve(Boolean(document.fullscreenElement));
@@ -60,8 +59,8 @@ function fullscreenStatus(): Promise<boolean> {
 
 async function setWindowFullscreen(next: boolean) {
   try {
-    if (isTauriRuntime()) {
-      await invoke("app_set_fullscreen", { fullscreen: next });
+    if (inTauri()) {
+      await call("app_set_fullscreen", { fullscreen: next });
       return;
     }
   } catch {

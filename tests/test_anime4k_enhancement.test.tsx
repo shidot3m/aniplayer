@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
 import { playback } from "@/features/player/renderer/playbackSession";
 import { PlayerOverlay } from "@/features/player/ui/PlayerOverlay";
@@ -15,6 +15,7 @@ import {
   resetEnhancementStub,
 } from "./helpers/enhancementStubs";
 import { installMediaElementStub, resetHlsStub, setMediaDuration } from "./helpers/playbackStubs";
+import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
 
@@ -25,6 +26,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(() => Promise.resolve(() => {})),
 }));
+
+afterEach(uninstallTauriRuntime);
 
 const episode: EpisodeItem = {
   id: "ep-1",
@@ -71,6 +74,7 @@ async function pressPresetKey(digit: string) {
 
 /** The world every case here starts from: an open player, a stubbed media stack, no GPU. */
 function resetEnhancementWorld(): void {
+  installTauriRuntime();
   playback.close();
   resetHlsStub();
   resetEnhancementStub();

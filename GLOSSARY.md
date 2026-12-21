@@ -164,4 +164,8 @@ _Avoid_: file path, source string
 A named operation through which the WebView asks the Rust backend to act.
 _Avoid_: API call, RPC, endpoint
 
+**IPC adapter**:
+The one shared module through which WebView code reaches Rust (`src/shared/lib/ipc.ts`): it answers whether the page runs inside Tauri and turns a call made outside it into an explicit typed error instead of a silently dropped request.
+_Avoid_: invoke wrapper, Tauri helper
+
 See [docs/architecture.md](docs/architecture.md) for how these concepts map onto modules, and [docs/adr/](docs/adr/) for the decisions behind them.

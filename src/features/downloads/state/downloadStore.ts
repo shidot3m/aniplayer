@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
+import { call, inTauri } from "@/shared/lib/ipc";
 import type { DownloadedEpisodeMeta, DownloadProgressEvent } from "@/shared/types";
 
 interface DownloadState {
@@ -54,10 +54,10 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
   isLoading: false,
 
   fetchDownloadedEpisodes: async () => {
-    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    if (!inTauri()) return;
     set({ isLoading: true });
     try {
-      const items = await invoke<DownloadedEpisodeMeta[]>("db_get_all_downloaded_episodes");
+      const items = await call<DownloadedEpisodeMeta[]>("db_get_all_downloaded_episodes");
       set({ downloadedEpisodes: items || [], isLoading: false });
     } catch (err) {
       console.error("Failed to fetch downloaded episodes:", err);
@@ -66,9 +66,9 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
   },
 
   deleteDownloadedEpisode: async (episodeId: string, deleteFile = true) => {
-    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    if (!inTauri()) return;
     try {
-      await invoke("downloader_delete_episode", { episodeId, deleteFile });
+      await call("downloader_delete_episode", { episodeId, deleteFile });
       await get().fetchDownloadedEpisodes();
     } catch (err) {
       console.error("Failed to delete downloaded episode:", err);
@@ -76,16 +76,16 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
   },
 
   openDownloadsFolder: async (releaseId?: number) => {
-    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    if (!inTauri()) return;
     try {
-      await invoke("downloader_open_folder", { releaseId: releaseId ?? null });
+      await call("downloader_open_folder", { releaseId: releaseId ?? null });
     } catch (err) {
       console.error("Failed to open downloads folder:", err);
     }
   },
 
   listenToProgress: async () => {
-    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
+    if (!inTauri()) {
       return () => {
         // No-op cleanup for non-Tauri browser environment
       };
@@ -141,9 +141,9 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
       return { activeDownloads: copy };
     });
 
-    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+    if (inTauri()) {
       try {
-        await invoke("downloader_cancel_episode", { episodeId });
+        await call("downloader_cancel_episode", { episodeId });
       } catch (err) {
         console.error("Failed to cancel download:", err);
       }
@@ -152,9 +152,9 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
 
   cancelAllDownloads: async () => {
     set({ activeDownloads: {} });
-    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+    if (inTauri()) {
       try {
-        await invoke("downloader_cancel_all");
+        await call("downloader_cancel_all");
       } catch (err) {
         console.error("Failed to cancel all downloads:", err);
       }
@@ -204,9 +204,9 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
       });
       return;
     }
-    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    if (!inTauri()) return;
     try {
-      await invoke("downloader_start_episode", {
+      await call("downloader_start_episode", {
         releaseId: meta.release_id,
         episode: {
           episodeId: meta.episode_id,

@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { useDownloadStore } from "@/features/downloads";
+import { call } from "@/shared/lib/ipc";
 import type { EpisodeItem, Release } from "@/shared/types";
 
 /**
@@ -30,7 +30,7 @@ export function useReleaseDownloader(release: Release) {
         notifyFailure(failureNotice(release, ep.id, ep.ordinal, "Поток для скачивания не найден"));
         return;
       }
-      await invoke("downloader_start_episode", {
+      await call("downloader_start_episode", {
         releaseId: release.id,
         episode: {
           episodeId: ep.id,
@@ -82,7 +82,7 @@ export function useReleaseDownloader(release: Release) {
         edStop: ep.ending?.stop ?? null,
       }));
 
-      await invoke("downloader_start_release", { releaseId: release.id, episodes: payload });
+      await call("downloader_start_release", { releaseId: release.id, episodes: payload });
       // Each queued episode reports through the widget as its `download-progress` events arrive.
     } catch (err) {
       console.error("Failed to start batch download:", err);

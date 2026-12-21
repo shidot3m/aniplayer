@@ -1,7 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { API_BASE_URL } from "@/shared/lib/constants";
-import { isTauriRuntime } from "@/shared/lib/utils";
+import { call, inTauri } from "@/shared/lib/ipc";
 import type { PlayerHotkeysConfig, ReleaseDetails, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
@@ -23,6 +22,19 @@ export { DEFAULT_HOTKEYS };
 
 const asMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/**
+ * Best-effort Setting persistence: in the browser the Setting lives in localStorage only,
+ * so there is no backend to reach. A real backend error is still logged.
+ */
+async function persistSetting(key: string, value: string): Promise<void> {
+  if (!inTauri()) return;
+  try {
+    await call("db_save_setting", { key, value });
+  } catch (error) {
+    console.error(error);
+  }
+}
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   isPlayerOpen: false,
@@ -55,8 +67,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (!activeEpisode.hls_1080 && !activeEpisode.hls_720 && !activeEpisode.hls_480) {
       try {
         let fullRel: ReleaseDetails | null = null;
-        if (isTauriRuntime()) {
-          fullRel = await invoke<ReleaseDetails>("api_get_release", {
+        if (inTauri()) {
+          fullRel = await call<ReleaseDetails>("api_get_release", {
             idOrAlias: String(release.id),
           }).catch(() => null);
         }
@@ -167,14 +179,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       localStorage.setItem("aniplayer_volume", String(clamped));
     }
     playback.setVolume(clamped, muted);
-    try {
-      await invoke("db_save_setting", {
-        key: "volume",
-        value: String(clamped),
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    await persistSetting("volume", String(clamped));
   },
 
   toggleMute: async () => {
@@ -193,14 +198,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem("aniplayer_anime4k_preset", preset);
     }
-    try {
-      await invoke("db_save_setting", {
-        key: "anime4k_preset",
-        value: preset,
-      });
-    } catch (_e) {
-      // Browser mode without the Tauri IPC
-    }
+    await persistSetting("anime4k_preset", preset);
   },
 
   setAnime4kEnabled: async (enabled: boolean) => {
@@ -210,14 +208,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem("aniplayer_anime4k_enabled", String(enabled));
     }
-    try {
-      await invoke("db_save_setting", {
-        key: "anime4k_enabled",
-        value: String(enabled),
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    await persistSetting("anime4k_enabled", String(enabled));
   },
 
   setEnhancementFault: (fault: string | null) => {
@@ -256,14 +247,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem("aniplayer_preferred_quality", quality);
     }
-    try {
-      await invoke("db_save_setting", {
-        key: "preferred_quality",
-        value: quality,
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    await persistSetting("preferred_quality", quality);
   },
 
   setHotkey: async (action: keyof PlayerHotkeysConfig, code: string) => {
@@ -272,14 +256,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem("aniplayer_hotkeys", JSON.stringify(updated));
     }
-    try {
-      await invoke("db_save_setting", {
-        key: "hotkeys",
-        value: JSON.stringify(updated),
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    await persistSetting("hotkeys", JSON.stringify(updated));
   },
 
   resetHotkeys: async () => {
@@ -287,14 +264,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem("aniplayer_hotkeys", JSON.stringify(DEFAULT_HOTKEYS));
     }
-    try {
-      await invoke("db_save_setting", {
-        key: "hotkeys",
-        value: JSON.stringify(DEFAULT_HOTKEYS),
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    await persistSetting("hotkeys", JSON.stringify(DEFAULT_HOTKEYS));
   },
 
   initSettings: async () => {

@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
 import { getInitialAnime4kPreset } from "@/features/player/state/playerStoreDefaults";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
+import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -11,8 +12,13 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 describe("Player and upscaler fixes", () => {
   beforeEach(() => {
+    installTauriRuntime();
     vi.clearAllMocks();
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    uninstallTauriRuntime();
   });
 
   it("updates Play/Pause state without touching the backend", async () => {
