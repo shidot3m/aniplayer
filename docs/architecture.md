@@ -48,12 +48,12 @@ Two facts that shape the rest of this document:
 ### WebView UI
 
 - Entry point: `index.html` → `src/main.tsx`.
-- Application shell: `src/app/App.tsx` and `src/app/Header.tsx`. The shell only composes features: screen selection, store lifecycle effects, and shell chrome. Feature-specific markup lives inside the owning feature.
+- Application shell: `src/app/App.tsx` and `src/app/Header.tsx`. The shell only composes features: screen selection, store lifecycle effects, and shell chrome. Screen-selection state and the back-navigation policy live in `src/shared/lib/shell.ts`, because feature widgets request screen changes too; no feature store holds navigation state. Feature-specific markup lives inside the owning feature.
 - Feature slices under `src/features/`: `catalog`, `release`, `continue-watching`, `player`, `downloads`, `bookmarks`, `settings`. Each slice owns the UI, hooks, and state it needs, and exposes a public surface through its `index.ts`; not every slice has all three.
 - The catalog slice also owns the catalog gateway (`src/features/catalog/api/`): one operation per catalog method over two transports. It is the only place that decides which transport answers.
 - The player feature owns the renderer as well as the interface: `src/features/player/renderer/` holds the hls.js session (`playbackSession.ts`), the retry policy it hands the library (`retryPolicy.ts`), the source adapter (`sourceUrl.ts`), the Anime4K WebGPU renderer (`anime4kRenderer.ts`, the only module that reaches the GPU), the enhancement verdict (`useEnhancement.ts`) and the two hooks that connect the store and the media element (`usePlaybackEvents`, `usePlaybackSurface`). Nothing outside the feature touches them.
 - Shared layer: `src/shared/types` (API and domain types), `src/shared/ui` (Radix-based primitives), `src/shared/lib` (API base URLs, the IPC adapter, release helpers).
-- State is client-side and optimistic: `catalogStore` holds catalog screens, cached Releases, bookmarks, and history; `playerStore` holds playback state and Settings and drives the media element through the session; `downloadStore` holds downloads and subscribes to backend events.
+- State is client-side and optimistic: the shell store (`src/shared/lib/shell.ts`) holds the active screen, `catalogStore` holds cached Releases, bookmarks, and history; `playerStore` holds playback state and Settings and drives the media element through the session; `downloadStore` holds downloads and subscribes to backend events.
 - The UI also runs in a plain browser (`bun run dev` without Tauri) for catalog work. In that mode the catalog gateway uses direct `fetch`, bookmarks and settings fall back to browser storage, and downloads are unavailable.
 
 Boundary rule, enforced by `tests/test_feature_boundaries.test.ts`:

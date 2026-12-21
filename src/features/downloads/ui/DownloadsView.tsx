@@ -13,6 +13,7 @@ import { useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
 import { formatPosterUrl } from "@/shared/lib/releaseUtils";
+import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
 import type { DownloadedEpisodeMeta, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
@@ -244,7 +245,8 @@ function buildOfflineEpisodes(metas: DownloadedEpisodeMeta[]): EpisodeItem[] {
 }
 
 export function DownloadsView() {
-  const { latestReleases, bookmarks, history, setActiveScreen } = useCatalogStore();
+  const { latestReleases, bookmarks, history } = useCatalogStore();
+  const { showScreen } = useShellStore();
   const {
     downloadedEpisodes,
     fetchDownloadedEpisodes,
@@ -353,7 +355,7 @@ export function DownloadsView() {
           <p className="text-xs text-slate-400 max-w-sm mb-6">
             Вы можете скачивать серии для просмотра без подключения к интернету на странице аниме.
           </p>
-          <Button onClick={() => setActiveScreen("home")} className="gap-2">
+          <Button onClick={() => showScreen("home")} className="gap-2">
             <span>Перейти в каталог</span>
           </Button>
         </div>

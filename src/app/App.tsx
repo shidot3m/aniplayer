@@ -12,13 +12,12 @@ import { DownloadFloatingWidget, DownloadsView, useDownloadStore } from "@/featu
 import { LazyPlayerOverlay, usePlayerStore } from "@/features/player";
 import { ReleaseDetails } from "@/features/release";
 import { SettingsDialog } from "@/features/settings";
-import type { Release } from "@/shared/types";
+import { useShellStore } from "@/shared/lib/shell";
+import type { GenreItem, Release } from "@/shared/types";
 import { Header } from "./Header";
 
 export default function App() {
   const {
-    activeScreen,
-    setActiveScreen,
     selectedRelease,
     setSelectedRelease,
     selectReleaseWithDetails,
@@ -29,14 +28,13 @@ export default function App() {
     loadInitialData,
   } = useCatalogStore();
 
+  const { activeScreen, showScreen, showDetails, openDetails, backFromDetails } = useShellStore();
+
   const { isPlayerOpen, closePlayer, currentRelease, currentEpisode, initSettings } =
     usePlayerStore();
 
   const { listenToProgress, fetchDownloadedEpisodes } = useDownloadStore();
 
-  const [previousScreen, setPreviousScreen] = useState<
-    "home" | "bookmarks" | "genre" | "downloads"
-  >("home");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
@@ -54,10 +52,13 @@ export default function App() {
   }, [loadInitialData, initSettings, listenToProgress, fetchDownloadedEpisodes]);
 
   const handleSelectRelease = (release: Release) => {
-    if (activeScreen !== "details") {
-      setPreviousScreen(activeScreen);
-    }
+    openDetails();
     selectReleaseWithDetails(release);
+  };
+
+  const handleSelectGenre = (genre: GenreItem | null) => {
+    selectGenre(genre);
+    showScreen(genre ? "genre" : "home");
   };
 
   if (isPlayerOpen && currentRelease && currentEpisode) {
@@ -78,14 +79,14 @@ export default function App() {
           onBack={async () => {
             await closePlayer();
             if (selectedRelease) {
-              setActiveScreen("details");
+              showDetails();
             } else {
-              setActiveScreen("home");
+              showScreen("home");
             }
           }}
           onGoToRelease={async () => {
             setSelectedRelease(currentRelease);
-            setActiveScreen("details");
+            showDetails();
             await closePlayer();
           }}
         />
@@ -114,7 +115,7 @@ export default function App() {
 
             {/* Genres Section at the End */}
             {!searchQuery && (
-              <GenreSelector selectedGenre={selectedGenre} onSelectGenre={selectGenre} />
+              <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
             )}
           </div>
         )}
@@ -123,10 +124,7 @@ export default function App() {
           <GenreView
             genre={selectedGenre}
             onSelectRelease={handleSelectRelease}
-            onBack={() => {
-              selectGenre(null);
-              setActiveScreen("home");
-            }}
+            onBack={() => handleSelectGenre(null)}
           />
         )}
 
@@ -135,10 +133,7 @@ export default function App() {
         {activeScreen === "downloads" && <DownloadsView />}
 
         {activeScreen === "details" && selectedRelease && (
-          <ReleaseDetails
-            release={selectedRelease}
-            onBack={() => setActiveScreen(previousScreen)}
-          />
+          <ReleaseDetails release={selectedRelease} onBack={backFromDetails} />
         )}
       </main>
 

@@ -2,6 +2,7 @@ import { Bookmark, FolderDown, Home, Search, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { useDownloadStore } from "@/features/downloads";
+import { useShellStore } from "@/shared/lib/shell";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -28,8 +29,8 @@ function AniplayerLogoMark() {
 }
 
 export function Header({ onOpenSettings }: HeaderProps) {
-  const { activeScreen, setActiveScreen, bookmarks, searchQuery, setSearchQuery, performSearch } =
-    useCatalogStore();
+  const { bookmarks, searchQuery, setSearchQuery, performSearch } = useCatalogStore();
+  const { activeScreen, showScreen } = useShellStore();
   const { downloadedEpisodes, activeDownloads } = useDownloadStore();
 
   const [localQuery, setLocalQuery] = useState(searchQuery);
@@ -56,7 +57,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
       <div className="flex items-center gap-6">
         <button
           type="button"
-          onClick={() => setActiveScreen("home")}
+          onClick={() => showScreen("home")}
           className="flex items-center gap-2.5 text-left group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-xl cursor-pointer"
         >
           <AniplayerLogoMark />
@@ -72,7 +73,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
           <Button
             variant={activeScreen === "home" ? "secondary" : "ghost"}
             size="sm"
-            onClick={() => setActiveScreen("home")}
+            onClick={() => showScreen("home")}
             className="gap-2"
           >
             <Home className="h-4 w-4" />
@@ -82,7 +83,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
           <Button
             variant={activeScreen === "bookmarks" ? "secondary" : "ghost"}
             size="sm"
-            onClick={() => setActiveScreen("bookmarks")}
+            onClick={() => showScreen("bookmarks")}
             className="gap-2 relative"
           >
             <Bookmark className="h-4 w-4 text-rose-400" />
@@ -97,7 +98,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
           <Button
             variant={activeScreen === "downloads" ? "secondary" : "ghost"}
             size="sm"
-            onClick={() => setActiveScreen("downloads")}
+            onClick={() => showScreen("downloads")}
             className="gap-2 relative"
           >
             <FolderDown className="h-4 w-4 text-rose-400" />
@@ -129,7 +130,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
             onChange={(e) => {
               setLocalQuery(e.target.value);
               if (activeScreen !== "home" && e.target.value.trim().length > 0) {
-                setActiveScreen("home");
+                showScreen("home");
               }
             }}
             placeholder="Поиск аниме по названию..."

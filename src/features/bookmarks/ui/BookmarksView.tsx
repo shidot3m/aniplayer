@@ -1,6 +1,7 @@
 import { ArrowLeft, Bookmark, FolderHeart, Search } from "lucide-react";
 import { useState } from "react";
 import { AnimeCard, useCatalogStore } from "@/features/catalog";
+import { useShellStore } from "@/shared/lib/shell";
 import type { BookmarkCategory, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -21,7 +22,8 @@ const CATEGORIES: { id: BookmarkCategory; label: string }[] = [
 ];
 
 export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
-  const { bookmarks, setActiveScreen } = useCatalogStore();
+  const { bookmarks } = useCatalogStore();
+  const { showScreen } = useShellStore();
   const [activeCategory, setActiveCategory] = useState<BookmarkCategory>("WATCHING");
   const [query, setQuery] = useState("");
 
@@ -58,7 +60,7 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setActiveScreen("home")}
+            onClick={() => showScreen("home")}
             className="gap-2 text-slate-400 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -135,12 +137,7 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
             Добавляйте интересные тайтлы в закладки из каталога, чтобы быстро возвращаться к
             просмотру.
           </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setActiveScreen("home")}
-            className="mt-4"
-          >
+          <Button variant="secondary" size="sm" onClick={() => showScreen("home")} className="mt-4">
             Перейти в каталог
           </Button>
         </div>

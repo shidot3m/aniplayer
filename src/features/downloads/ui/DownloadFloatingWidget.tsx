@@ -8,7 +8,7 @@ import {
   Loader2,
   X,
 } from "lucide-react";
-import { useCatalogStore } from "@/features/catalog";
+import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
 import type { DownloadProgressEvent } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
@@ -85,7 +85,7 @@ function DownloadItemRow({
 }
 
 export function DownloadFloatingWidget() {
-  const { setActiveScreen } = useCatalogStore();
+  const { showScreen } = useShellStore();
   const {
     activeDownloads,
     isWidgetExpanded,
@@ -156,7 +156,7 @@ export function DownloadFloatingWidget() {
             <button
               type="button"
               onClick={() => {
-                setActiveScreen("downloads");
+                showScreen("downloads");
                 toggleWidgetExpanded();
               }}
               className="inline-flex items-center gap-1.5 text-rose-400 hover:text-rose-300 font-semibold cursor-pointer transition-colors"

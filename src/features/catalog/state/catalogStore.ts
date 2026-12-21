@@ -37,7 +37,6 @@ async function deleteBookmark(releaseId: number): Promise<void> {
 }
 
 interface CatalogState {
-  activeScreen: "home" | "bookmarks" | "details" | "genre" | "downloads";
   selectedRelease: Release | null;
   selectedGenre: GenreItem | null;
   genreReleases: Release[];
@@ -55,7 +54,6 @@ interface CatalogState {
   isLoading: boolean;
 
   // Actions
-  setActiveScreen: (screen: "home" | "bookmarks" | "details" | "genre" | "downloads") => void;
   setSelectedRelease: (release: Release | null) => void;
   selectReleaseWithDetails: (release: Release) => Promise<void>;
   selectGenre: (genre: GenreItem | null) => Promise<void>;
@@ -84,7 +82,6 @@ interface CatalogState {
 }
 
 export const useCatalogStore = create<CatalogState>((set, get) => ({
-  activeScreen: "home",
   selectedRelease: null,
   selectedGenre: null,
   genreReleases: [],
@@ -101,7 +98,6 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   isSearching: false,
   isLoading: false,
 
-  setActiveScreen: (screen) => set({ activeScreen: screen }),
   setSelectedRelease: (release) => set({ selectedRelease: release }),
   setSearchQuery: (query) => set({ searchQuery: query }),
 
@@ -114,7 +110,6 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
         genrePage: 1,
         genreTotalPages: 1,
         isLoadingGenre: false,
-        activeScreen: "home",
       });
       return;
     }
@@ -123,7 +118,6 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       genreReleases: [],
       genrePage: 1,
       genreTotalPages: 1,
-      activeScreen: "genre",
     });
     await get().loadGenrePage(1);
   },
@@ -151,7 +145,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   selectReleaseWithDetails: async (release: Release) => {
-    set({ selectedRelease: release, activeScreen: "details", isLoading: true });
+    set({ selectedRelease: release, isLoading: true });
     try {
       const fullRelease = await catalogApi.getRelease(String(release.id));
       set({ selectedRelease: fullRelease, isLoading: false });
