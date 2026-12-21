@@ -10,7 +10,6 @@ import {
   installMediaElementStub,
   resetHlsStub,
   setMediaDuration,
-  setMediaReadyState,
 } from "./helpers/playbackStubs";
 import { closePlayerShell } from "./helpers/playerShell";
 
@@ -235,28 +234,5 @@ describe("WebView playback", () => {
     expect(session.loadedSource).toBe(NEXT_EPISODE_1080);
     expect(FakeHls.instances).toHaveLength(1);
     expect(usePlayerStore.getState().currentEpisode?.id).toBe("ep-2");
-  });
-
-  it("promises a frame only while the media is starved, never while the user is paused", async () => {
-    const { video } = await openPlayer();
-
-    expect(screen.getByText("Загрузка видеопотока...")).toBeDefined();
-
-    setMediaReadyState(3);
-    await act(async () => {
-      video().dispatchEvent(new Event("canplay"));
-    });
-    expect(screen.queryByText("Загрузка видеопотока...")).toBeNull();
-
-    await act(async () => {
-      await usePlayerStore.getState().pause();
-    });
-    expect(screen.queryByText("Загрузка видеопотока...")).toBeNull();
-
-    setMediaReadyState(0);
-    await act(async () => {
-      video().dispatchEvent(new Event("waiting"));
-    });
-    expect(screen.getByText("Загрузка видеопотока...")).toBeDefined();
   });
 });

@@ -122,6 +122,14 @@ _Avoid_: badge, chip, tag, pill
 Playback position and Episode duration read as `mm:ss` — in the player's bottom bar, on the resume card and on the episode rows. The single tabular-numeral treatment across every duration and Ordinal is part of the night-cinema direction and is not in the current build.
 _Avoid_: mono labels, code font, counters
 
+**Control island**:
+One floating group of player controls serving a single function — seeking, transport, episode navigation, utilities, or the title. The player's chrome is a set of islands above the playing frame, not a single bar.
+_Avoid_: control bar, toolbar, panel, cluster
+
+**Frame scrim**:
+The dim layer laid over the playing frame while the settings surface or the episode drawer is open. It darkens the frame without blurring it, so the picture stays sharp behind the chrome; blur belongs to the glass surfaces themselves, never to the whole frame.
+_Avoid_: blur overlay, backdrop, veil, frosted screen
+
 ### Platform
 
 **Install channel**:

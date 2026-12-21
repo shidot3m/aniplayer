@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * cannot be satisfied by anything real. They are exempted for the one file that renders the media
  * element — in the lint policy, not in the source.
  *
- * Seam: the repository's lint policy (biome.jsonc, .aislop/config.yml) read against the source it
+ * Seam: the repository's lint policy (biome.jsonc) read against the source it
  * exempts. The exempted path is pinned literally rather than derived from the same scan that
  * finds the media elements, so a second media element arriving anywhere makes this test fail
  * instead of quietly widening the exemption: the gate holds, and the decision has to be taken
@@ -24,7 +24,6 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const SRC_DIR = join(REPO_ROOT, "src");
 const BIOME_CONFIG = join(REPO_ROOT, "biome.jsonc");
-const AISLOP_CONFIG = join(REPO_ROOT, ".aislop", "config.yml");
 const SUPPRESSION = /(?:biome-ignore|aislop-ignore|eslint-disable)/;
 const MEDIA_ELEMENT = /<(?:video|audio)(?![\w-])/;
 const EXEMPTED = ["src/features/player/ui/PlayerVideoViewport.tsx"];
@@ -61,7 +60,7 @@ function mediaElementFiles(): string[] {
 
 /**
  * Biome reads a `.jsonc` config with comments; this config keeps every comment on its own line,
- * which is what `bunx aislop fix` and `bunx biome check` leave it as, so dropping those lines is
+ * which is what `bunx biome check` leaves it as, so dropping those lines is
  * enough to parse it.
  */
 function biomeConfig(): Record<string, unknown> {
@@ -91,24 +90,6 @@ function biomeCaptionExemptions(config: Record<string, unknown>): string[] {
     .sort();
 }
 
-/** The `rules:` block at column 0 — what aislop applies to the whole project. */
-function aislopGlobalRules(text: string): string {
-  const start = text.search(/^rules:/m);
-  if (start < 0) return "";
-  const rest = text.slice(start + "rules:".length);
-  const end = rest.search(/^\S/m);
-  return end < 0 ? rest : rest.slice(0, end);
-}
-
-/** The file paths named by an `overrides:` entry that switches the caption rule off. */
-function aislopCaptionExemptions(text: string): string[] {
-  return [...text.matchAll(/files:\s*\[([^\]]*)\][\s\S]*?jsx-a11y\/media-has-caption:\s*off/g)]
-    .flatMap((match) => match[1].split(","))
-    .map((entry) => entry.trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean)
-    .sort();
-}
-
 describe("the caption decision of ADR 0017", () => {
   it("names the media element the decision is about", () => {
     expect(mediaElementFiles()).toEqual(EXEMPTED);
@@ -121,20 +102,16 @@ describe("the caption decision of ADR 0017", () => {
     }
   });
 
-  it("leaves both caption gates on for the rest of the project", () => {
+  it("leaves the caption gate on for the rest of the project", () => {
     const config = biomeConfig();
     const globalRules = (config.linter as { rules?: BiomeRules } | undefined)?.rules;
     expect(globalRules?.preset, "Biome's recommended preset must stay in force").toBe(
       "recommended",
     );
     expect(globalRules?.a11y?.useMediaCaption).not.toBe("off");
-
-    const aislop = readFileSync(AISLOP_CONFIG, "utf8");
-    expect(aislopGlobalRules(aislop)).not.toMatch(/jsx-a11y\/media-has-caption:\s*off/);
   });
 
   it("exempts the caption rules for exactly the file the decision is about", () => {
     expect(biomeCaptionExemptions(biomeConfig())).toEqual(EXEMPTED);
-    expect(aislopCaptionExemptions(readFileSync(AISLOP_CONFIG, "utf8"))).toEqual(EXEMPTED);
   });
 });

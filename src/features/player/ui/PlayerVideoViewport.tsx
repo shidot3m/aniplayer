@@ -23,7 +23,7 @@ export function PlayerVideoViewport({
   onTogglePlay,
   onToggleFullscreen,
 }: PlayerVideoViewportProps) {
-  const { videoRef, isBuffering } = usePlaybackSurface();
+  const videoRef = usePlaybackSurface();
   const [painted, setPainted] = useState(false);
 
   // The element stays visible until the canvas has a filtered frame on it, and the canvas
@@ -62,10 +62,6 @@ export function PlayerVideoViewport({
         <div className="absolute max-w-lg rounded-lg bg-black/85 px-6 py-4 text-center text-sm text-rose-300">
           <p className="mb-2 font-semibold">Не удалось воспроизвести эпизод</p>
           <p>{playbackError}</p>
-        </div>
-      ) : isBuffering ? (
-        <div className="rounded-lg bg-black/70 px-4 py-2 text-slate-300 text-sm">
-          Загрузка видеопотока...
         </div>
       ) : null}
     </div>
