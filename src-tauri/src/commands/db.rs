@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use tauri::State;
 
 use crate::db::models::{BookmarkItem, DownloadedEpisodeMeta, HistoryItem};
@@ -60,11 +62,10 @@ pub(crate) fn db_save_setting(
 }
 
 #[tauri::command]
-pub(crate) fn db_get_setting(
+pub(crate) fn db_get_settings(
     state: State<'_, AppState>,
-    key: String,
-) -> Result<Option<String>, String> {
-    state.db.get_setting(&key).map_err(|e| e.to_string())
+) -> Result<HashMap<String, String>, String> {
+    state.db.get_all_settings().map_err(|e| e.to_string())
 }
 
 #[tauri::command]

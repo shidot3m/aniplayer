@@ -101,8 +101,12 @@ An HLS Download whose process died before its task reached a terminal state, lea
 _Avoid_: stalled download, broken download, resume
 
 **Setting**:
-A persisted user preference, such as volume, preferred Quality, Anime4K preset, or hotkeys.
+A persisted user preference, such as volume, preferred Quality, Anime4K preset, or hotkeys. Every Setting is declared once in the Setting schema with its key, default and validation rules.
 _Avoid_: option, config
+
+**Setting schema**:
+The single declaration of every persisted Setting, with its storage key, default, parsing, validation and serialization. A stored row the schema does not name, or cannot validate, falls back to the default.
+_Avoid_: settings map, config object
 
 ### Design
 

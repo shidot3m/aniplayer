@@ -7,53 +7,36 @@ import { playback } from "../renderer/playbackSession";
 import { resolvePlayableUrl } from "../renderer/sourceUrl";
 import {
   DEFAULT_HOTKEYS,
-  fetchSettingsFromDb,
-  getInitialAnime4kEnabled,
-  getInitialAnime4kPreset,
-  getInitialHotkeys,
-  getInitialQuality,
-  getInitialVolume,
   type PlayerState,
   pickEpisodeSource,
   resolveEpisodeQuality,
 } from "./playerStoreDefaults";
+import { loadSettings, saveSetting } from "./settings/settings";
+import { SETTINGS } from "./settings/settingsSchema";
 
 export { DEFAULT_HOTKEYS };
 
 const asMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-/**
- * Best-effort Setting persistence: in the browser the Setting lives in localStorage only,
- * so there is no backend to reach. A real backend error is still logged.
- */
-async function persistSetting(key: string, value: string): Promise<void> {
-  if (!inTauri()) return;
-  try {
-    await call("db_save_setting", { key, value });
-  } catch (error) {
-    console.error(error);
-  }
-}
-
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   isPlayerOpen: false,
   isPlaying: false,
   currentTime: 0,
   duration: 0,
-  volume: getInitialVolume(),
+  volume: SETTINGS.volume.defaultValue,
   isMuted: false,
   speed: 1.0,
-  anime4kPreset: getInitialAnime4kPreset(),
-  anime4kEnabled: getInitialAnime4kEnabled(),
+  anime4kPreset: SETTINGS.anime4kPreset.defaultValue,
+  anime4kEnabled: SETTINGS.anime4kEnabled.defaultValue,
   enhancementFault: null,
   autoSkipOpening: true,
   autoSkipEnding: true,
   autoSkipOpEd: true,
   autoplayNext: true,
   activeQuality: "1080p",
-  preferredQuality: getInitialQuality(),
-  hotkeys: getInitialHotkeys(),
+  preferredQuality: SETTINGS.preferredQuality.defaultValue,
+  hotkeys: SETTINGS.hotkeys.defaultValue,
   currentRelease: null,
   currentEpisode: null,
   isDrawerOpen: false,
@@ -175,11 +158,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const clamped = Math.max(0, Math.min(100, volume));
     const muted = clamped === 0;
     set({ volume: clamped, isMuted: muted });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_volume", String(clamped));
-    }
     playback.setVolume(clamped, muted);
-    await persistSetting("volume", String(clamped));
+    await saveSetting("volume", clamped);
   },
 
   toggleMute: async () => {
@@ -195,20 +175,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setAnime4kPreset: async (preset: string) => {
     set({ anime4kPreset: preset });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_anime4k_preset", preset);
-    }
-    await persistSetting("anime4k_preset", preset);
+    await saveSetting("anime4kPreset", preset);
   },
 
   setAnime4kEnabled: async (enabled: boolean) => {
     // Asking for the enhancement again is a fresh attempt: the renderer's last refusal is
     // dropped, so a refused adapter can be retried without restarting the app.
     set({ anime4kEnabled: enabled, enhancementFault: enabled ? null : get().enhancementFault });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_anime4k_enabled", String(enabled));
-    }
-    await persistSetting("anime4k_enabled", String(enabled));
+    await saveSetting("anime4kEnabled", enabled);
   },
 
   setEnhancementFault: (fault: string | null) => {
@@ -244,34 +218,30 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setPreferredQuality: async (quality: VideoQuality) => {
     set({ preferredQuality: quality });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_preferred_quality", quality);
-    }
-    await persistSetting("preferred_quality", quality);
+    await saveSetting("preferredQuality", quality);
   },
 
   setHotkey: async (action: keyof PlayerHotkeysConfig, code: string) => {
     const updated = { ...get().hotkeys, [action]: code };
     set({ hotkeys: updated });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_hotkeys", JSON.stringify(updated));
-    }
-    await persistSetting("hotkeys", JSON.stringify(updated));
+    await saveSetting("hotkeys", updated);
   },
 
   resetHotkeys: async () => {
     set({ hotkeys: DEFAULT_HOTKEYS });
-    if (typeof window !== "undefined") {
-      localStorage.setItem("aniplayer_hotkeys", JSON.stringify(DEFAULT_HOTKEYS));
-    }
-    await persistSetting("hotkeys", JSON.stringify(DEFAULT_HOTKEYS));
+    await saveSetting("hotkeys", DEFAULT_HOTKEYS);
   },
 
   initSettings: async () => {
-    const patch = await fetchSettingsFromDb();
-    if (Object.keys(patch).length > 0) {
-      set(patch);
-    }
+    const settings = await loadSettings();
+    set({
+      volume: settings.volume,
+      isMuted: settings.volume === 0,
+      preferredQuality: settings.preferredQuality,
+      anime4kPreset: settings.anime4kPreset,
+      anime4kEnabled: settings.anime4kEnabled,
+      hotkeys: settings.hotkeys,
+    });
   },
 
   playNextEpisode: async () => {

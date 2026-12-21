@@ -1,4 +1,3 @@
-import { call, inTauri } from "@/shared/lib/ipc";
 import type {
   Anime4kPresetItem,
   EpisodeItem,
@@ -43,11 +42,6 @@ export const ANIME4K_PRESETS: Anime4kPresetItem[] = [
     description: "Удаление тяжелых шумов с последующим резким восстановлением контуров Mode A.",
   },
 ];
-
-/** A stored preset that no longer names a real pipeline falls back to the default. */
-export function resolveStoredPreset(preset: string | null | undefined): string {
-  return ANIME4K_PRESETS.find((item) => item.id === preset)?.id ?? DEFAULT_ANIME4K_PRESET;
-}
 
 export const DEFAULT_HOTKEYS: PlayerHotkeysConfig = {
   togglePlay: "Space",
@@ -121,61 +115,6 @@ export interface PlayerState {
   updateTime: (time: number, duration: number) => void;
 }
 
-export const getInitialVolume = (): number => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("aniplayer_volume");
-    if (saved !== null) {
-      const parsed = Number(saved);
-      if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 100) {
-        return parsed;
-      }
-    }
-  }
-  return 80;
-};
-
-export const getInitialQuality = (): VideoQuality => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("aniplayer_preferred_quality");
-    if (saved === "1080p" || saved === "720p" || saved === "480p") {
-      return saved;
-    }
-  }
-  return "1080p";
-};
-
-export const getInitialHotkeys = (): PlayerHotkeysConfig => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("aniplayer_hotkeys");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return { ...DEFAULT_HOTKEYS, ...parsed };
-      } catch (_e) {
-        // Fall back to default hotkeys on JSON parse error
-      }
-    }
-  }
-  return DEFAULT_HOTKEYS;
-};
-
-export const getInitialAnime4kEnabled = (): boolean => {
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem("aniplayer_anime4k_enabled");
-    if (saved !== null) {
-      return saved === "true";
-    }
-  }
-  return true;
-};
-
-export const getInitialAnime4kPreset = (): string => {
-  if (typeof window !== "undefined") {
-    return resolveStoredPreset(localStorage.getItem("aniplayer_anime4k_preset"));
-  }
-  return DEFAULT_ANIME4K_PRESET;
-};
-
 export function getAvailableQualities(episode: EpisodeItem | null | undefined): VideoQuality[] {
   if (!episode) return ["1080p", "720p", "480p"];
   const list: VideoQuality[] = [];
@@ -206,49 +145,4 @@ export function pickEpisodeSource(
   if (quality === "720p" && episode.hls_720) return episode.hls_720;
   if (quality === "480p" && episode.hls_480) return episode.hls_480;
   return episode.hls_1080 || episode.hls_720 || episode.hls_480 || "";
-}
-
-async function readSetting(key: string): Promise<string | null> {
-  return call<string | null>("db_get_setting", { key });
-}
-
-export async function fetchSettingsFromDb(): Promise<Partial<PlayerState>> {
-  if (!inTauri()) {
-    return {};
-  }
-  const patch: Partial<PlayerState> = {};
-  try {
-    const vol = await readSetting("volume");
-    if (vol) {
-      const parsed = parseFloat(vol);
-      if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 100) {
-        patch.volume = parsed;
-        patch.isMuted = parsed === 0;
-      }
-    }
-    const preset = await readSetting("anime4k_preset");
-    if (preset) {
-      patch.anime4kPreset = resolveStoredPreset(preset);
-    }
-    const a4k = await readSetting("anime4k_enabled");
-    if (a4k !== null) {
-      patch.anime4kEnabled = a4k === "true";
-    }
-    const qual = await readSetting("preferred_quality");
-    if (qual === "1080p" || qual === "720p" || qual === "480p") {
-      patch.preferredQuality = qual;
-    }
-    const hk = await readSetting("hotkeys");
-    if (hk) {
-      try {
-        const parsed = JSON.parse(hk);
-        patch.hotkeys = { ...DEFAULT_HOTKEYS, ...parsed };
-      } catch (_e) {
-        // Ignore invalid stored hotkey json
-      }
-    }
-  } catch (_e) {
-    // Backend not yet ready or table empty
-  }
-  return patch;
 }

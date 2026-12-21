@@ -11,13 +11,17 @@ fn test_database_settings_crud() {
     db.save_setting("anime4k_preset", "A+A")
         .expect("Save setting failed");
 
-    // Retrieve settings
-    assert_eq!(db.get_setting("volume").unwrap(), Some("85".to_string()));
-    assert_eq!(
-        db.get_setting("anime4k_preset").unwrap(),
-        Some("A+A".to_string())
-    );
-    assert_eq!(db.get_setting("non_existent").unwrap(), None);
+    // Retrieve every setting in one read
+    let settings = db.get_all_settings().expect("Get settings failed");
+    assert_eq!(settings.get("volume"), Some(&"85".to_string()));
+    assert_eq!(settings.get("anime4k_preset"), Some(&"A+A".to_string()));
+    assert!(!settings.contains_key("non_existent"));
+
+    // Saving an existing key replaces its value
+    db.save_setting("volume", "40")
+        .expect("Update setting failed");
+    let updated = db.get_all_settings().expect("Get settings failed");
+    assert_eq!(updated.get("volume"), Some(&"40".to_string()));
 }
 
 #[test]

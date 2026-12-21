@@ -131,7 +131,6 @@ describe("Anime4K enhancement hotkeys", () => {
     });
 
     expect(usePlayerStore.getState().anime4kEnabled).toBe(false);
-    expect(localStorage.getItem("aniplayer_anime4k_enabled")).toBe("false");
     expect(tauri.invoke).toHaveBeenCalledWith("db_save_setting", {
       key: "anime4k_enabled",
       value: "false",

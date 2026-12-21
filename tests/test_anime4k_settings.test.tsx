@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ANIME4K_PRESETS, usePlayerStore } from "@/features/player";
-import { getInitialAnime4kPreset } from "@/features/player/state/playerStoreDefaults";
+import { readSettings } from "@/features/player/state/settings/settingsSchema";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -42,8 +42,6 @@ describe("Anime4K preset list", () => {
   });
 
   it("comes back as a real preset when a stored one names a mode that does not exist", () => {
-    localStorage.setItem("aniplayer_anime4k_preset", "Mode Fast (APU)");
-
-    expect(getInitialAnime4kPreset()).toBe("Mode A+A (HQ)");
+    expect(readSettings({ anime4k_preset: "Mode Fast (APU)" }).anime4kPreset).toBe("Mode A+A (HQ)");
   });
 });

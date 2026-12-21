@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
-import { getInitialAnime4kPreset } from "@/features/player/state/playerStoreDefaults";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
 import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
@@ -39,7 +38,7 @@ describe("Player and upscaler fixes", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("persists the upscaler preset to localStorage and db_save_setting, even when disabled", async () => {
+  it("persists the upscaler preset through the settings adapter, even when disabled", async () => {
     vi.mocked(invoke).mockResolvedValue(null);
 
     usePlayerStore.setState({
@@ -60,11 +59,8 @@ describe("Player and upscaler fixes", () => {
     // Store must be updated
     expect(usePlayerStore.getState().anime4kPreset).toBe("Mode B+B (HQ)");
 
-    // LocalStorage must be saved
-    expect(localStorage.getItem("aniplayer_anime4k_preset")).toBe("Mode B+B (HQ)");
-
-    // getInitialAnime4kPreset must return saved value
-    expect(getInitialAnime4kPreset()).toBe("Mode B+B (HQ)");
+    // The Tauri adapter is the only writer: no second copy in browser storage
+    expect(localStorage.getItem("aniplayer_anime4k_preset")).toBeNull();
 
     // db_save_setting must have been invoked
     expect(invoke).toHaveBeenCalledWith("db_save_setting", {

@@ -45,7 +45,7 @@ fn run_with_state(state: AppState) -> Result<(), StartupError> {
             commands::db::db_get_continue_watching,
             commands::db::db_get_all_history,
             commands::db::db_save_setting,
-            commands::db::db_get_setting,
+            commands::db::db_get_settings,
             commands::db::db_save_download_meta,
             commands::db::db_get_download_meta,
             commands::db::db_get_all_downloaded_episodes,

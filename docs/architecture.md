@@ -143,7 +143,7 @@ The enhancement is a WebGPU renderer drawn over the media element ([ADR 0015](ad
 
 ### Settings
 
-`playerStore.initSettings` reads persisted Settings through `db_get_setting`. Volume, preferred Quality, Anime4K preset, Anime4K enabled, and hotkeys are written through `db_save_setting`. Auto-skip and autoplay toggles currently live only in the session state.
+Every persisted Setting is declared once in `src/features/player/state/settings/settingsSchema.ts`: its storage key, default, parse, validation and serialization. `playerStore.initSettings` loads them all with one read through `loadSettings()`; `saveSetting(key, value)` validates and writes one value back. The adapter behind that seam is chosen by runtime: `db_get_settings` / `db_save_setting` over SQLite inside Tauri, and `aniplayer_`-namespaced browser storage in the plain-browser mode. Volume, preferred Quality, Anime4K preset, Anime4K enabled, and hotkeys all take that path. A stored row the schema does not know, or one it cannot validate, falls back to the default instead of failing the start. Auto-skip and autoplay toggles currently live only in the session state.
 
 ## Runtime asset layout
 
