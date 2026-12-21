@@ -52,7 +52,7 @@ Two facts that shape the rest of this document:
 - Feature slices under `src/features/`: `catalog`, `release`, `continue-watching`, `player`, `downloads`, `bookmarks`, `settings`. Each slice owns the UI, hooks, and state it needs, and exposes a public surface through its `index.ts`; not every slice has all three.
 - The catalog slice also owns the catalog gateway (`src/features/catalog/api/`): one operation per catalog method over two transports. It is the only place that decides which transport answers.
 - The player feature owns the renderer as well as the interface: `src/features/player/renderer/` holds the hls.js session (`playbackSession.ts`), the retry policy it hands the library (`retryPolicy.ts`), the source adapter (`sourceUrl.ts`), the Anime4K WebGPU renderer (`anime4kRenderer.ts`, the only module that reaches the GPU), the enhancement verdict (`useEnhancement.ts`) and the two hooks that connect the store and the media element (`usePlaybackEvents`, `usePlaybackSurface`). Nothing outside the feature touches them.
-- Shared layer: `src/shared/types` (API and domain types), `src/shared/ui` (Radix-based primitives), `src/shared/lib` (API base URLs, the IPC adapter, release helpers).
+- Shared layer: `src/shared/types` (API and domain types), `src/shared/ui` (Radix-based primitives), `src/shared/lib` (API base URLs, the IPC adapter, release helpers, the Episode module).
 - State is client-side and optimistic: the shell store (`src/shared/lib/shell.ts`) holds the active screen, `catalogStore` holds cached Releases, bookmarks, and history; `playerStore` holds playback state and Settings and drives the media element through the session; `downloadStore` holds downloads and subscribes to backend events.
 - The UI also runs in a plain browser (`bun run dev` without Tauri) for catalog work. In that mode the catalog gateway uses direct `fetch`, bookmarks and settings fall back to browser storage, and downloads are unavailable.
 
@@ -102,7 +102,7 @@ Playback state needs no event channel: it is read off the media element the page
 1. `App` mounts and calls `catalogStore.loadInitialData()`: the latest Releases through the catalog gateway, history through `db_get_all_history` inside Tauri, then bookmarks and genres.
 2. Search, genre pagination, and release details call the catalog gateway (`catalogApi` in `src/features/catalog/api/`): one operation per catalog method. Inside Tauri the IPC transport asks the matching `api_*` command first and falls back to a direct `fetch` against the same AniLiberty base URL; in a plain browser HTTP is the only transport. The store never picks a transport. The catalog answers a Franchise with its Releases in storage order, so the gateway re-sorts them by `sort_order` for both transports before the Release page shows the related tabs.
 3. Release details are cached in the store and in browser storage; a bookmark stores a JSON snapshot of the Release.
-4. Bookmarks and watch progress are optimistic in the store and persisted through `db_save_bookmark` / `db_save_history`. Watch progress is saved at most every 4 seconds while playing and on pause/unmount; an Episode becomes completed at 90% of its duration.
+4. Bookmarks and watch progress are optimistic in the store and persisted through `db_save_bookmark` / `db_save_history`. Watch progress is saved at most every 4 seconds while playing and on pause/unmount; the Episode module decides completion at 90% of an Episode's duration, and Continue Watching applies the same threshold.
 
 ### Playback session
 
@@ -119,7 +119,7 @@ Playback state needs no event channel: it is read off the media element the page
 
 ### Offline playback
 
-1. `DownloadsView` reads the downloaded-episode index through `db_get_all_downloaded_episodes`.
+1. `DownloadsView` reads the downloaded-episode index through `db_get_all_downloaded_episodes`. Each COMPLETED row is projected by the Episode module's `offlineOf` into an Episode with one source, its Offline playlist, filed under the downloaded Quality.
 2. The stored `file_path` — an Offline playlist `index.m3u8`, or the single file a pre-playlist layout left behind — goes to `player_resolve_source` unchanged. It canonicalizes the path, refuses anything that is not a file inside the app's `downloads/` folder, and answers with the asset-protocol URL of that file. hls.js resolves segment, `#EXT-X-MAP` init and `#EXT-X-KEY` URIs against the same folder, so a downloaded Episode plays with the network off.
 3. Seeking, Quality, Skip timecodes and Watch progress are the same calls as online playback.
 

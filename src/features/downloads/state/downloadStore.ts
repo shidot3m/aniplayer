@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
+import type { EpisodeSource } from "@/shared/lib/episode";
 import { call, inTauri } from "@/shared/lib/ipc";
 import type { DownloadedEpisodeMeta, DownloadProgressEvent } from "@/shared/types";
 
@@ -39,11 +40,12 @@ interface DownloadState {
   /**
    * Starts a FAILED download again — the "докачать" action the offline library offers for an
    * episode the startup pass reconciled after its download was interrupted (issue #78). The row
-   * already carries the release, ordinal, quality and skip timecodes; only the HLS stream is not
-   * stored, so the caller supplies it from the catalog. An empty stream means the source could not
-   * be resolved: report it through the widget instead of starting a doomed download.
+   * already carries the release, ordinal and skip timecodes; the source comes from the catalog
+   * Episode resolved by the Episode module, so its Quality is the one the stream really is. An
+   * empty stream means the source could not be resolved: report it through the widget instead
+   * of starting a doomed download.
    */
-  retryDownload: (meta: DownloadedEpisodeMeta, m3u8Url: string) => Promise<void>;
+  retryDownload: (meta: DownloadedEpisodeMeta, source: EpisodeSource) => Promise<void>;
 }
 
 export const useDownloadStore = create<DownloadState>((set, get) => ({
@@ -194,8 +196,8 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
     }));
   },
 
-  retryDownload: async (meta, m3u8Url) => {
-    if (!m3u8Url) {
+  retryDownload: async (meta, source) => {
+    if (!source.url) {
       get().notifyFailure({
         episodeId: meta.episode_id,
         releaseId: meta.release_id,
@@ -211,8 +213,8 @@ export const useDownloadStore = create<DownloadState>((set, get) => ({
         episode: {
           episodeId: meta.episode_id,
           ordinal: meta.episode_ordinal,
-          m3u8Url,
-          quality: meta.quality || "1080p",
+          m3u8Url: source.url,
+          quality: source.quality,
           opStart: meta.opening_start ?? null,
           opStop: meta.opening_stop ?? null,
           edStart: meta.ending_start ?? null,

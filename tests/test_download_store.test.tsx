@@ -157,9 +157,10 @@ describe("resuming an interrupted download", () => {
       Promise.resolve(cmd === "db_get_all_downloaded_episodes" ? [] : null),
     );
 
-    await useDownloadStore
-      .getState()
-      .retryDownload(interruptedMeta(), "https://cdn/1080/index.m3u8");
+    await useDownloadStore.getState().retryDownload(interruptedMeta(), {
+      quality: "1080p",
+      url: "https://cdn/1080/index.m3u8",
+    });
 
     expect(invoke).toHaveBeenCalledWith("downloader_start_episode", {
       releaseId: 42,
@@ -185,7 +186,10 @@ describe("resuming an interrupted download", () => {
     installTauri();
     invoke.mockClear();
 
-    await useDownloadStore.getState().retryDownload(interruptedMeta(), "");
+    await useDownloadStore.getState().retryDownload(interruptedMeta(), {
+      quality: "720p",
+      url: "",
+    });
 
     expect(invoke).not.toHaveBeenCalledWith("downloader_start_episode", expect.anything());
   });

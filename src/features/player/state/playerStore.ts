@@ -1,15 +1,11 @@
 import { create } from "zustand";
 import { catalogApi } from "@/features/catalog";
+import { episodeSourceOf, hasEpisodeSource, pickEpisodeSource } from "@/shared/lib/episode";
 import type { PlayerHotkeysConfig, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
 import { resolvePlayableUrl } from "../renderer/sourceUrl";
-import {
-  DEFAULT_HOTKEYS,
-  type PlayerState,
-  pickEpisodeSource,
-  resolveEpisodeQuality,
-} from "./playerStoreDefaults";
+import { DEFAULT_HOTKEYS, type PlayerState } from "./playerStoreDefaults";
 import { loadSettings, saveSetting } from "./settings/settings";
 import { clampVolume, SETTINGS } from "./settings/settingsSchema";
 
@@ -46,7 +42,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     let activeRelease = release;
     let activeEpisode = episode;
 
-    if (!activeEpisode.hls_1080 && !activeEpisode.hls_720 && !activeEpisode.hls_480) {
+    if (!hasEpisodeSource(activeEpisode)) {
       try {
         const fullRel = await catalogApi.getRelease(String(release.id));
         if (fullRel?.episodes?.length) {
@@ -61,9 +57,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       }
     }
 
-    const resolvedQuality = resolveEpisodeQuality(activeEpisode, get().preferredQuality);
     const state = get();
-    const source = pickEpisodeSource(activeEpisode, resolvedQuality);
+    const { quality: resolvedQuality, url: source } = episodeSourceOf(
+      activeEpisode,
+      state.preferredQuality,
+    );
 
     set({
       isPlayerOpen: true,

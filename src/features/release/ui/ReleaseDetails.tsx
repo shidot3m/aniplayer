@@ -96,8 +96,8 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
             downloadingEpIds={downloadingEpIds}
             isDownloadingAll={isDownloadingAll}
             onPlay={handlePlay}
-            onToggleWatched={(episodeId, ordinal, completed) =>
-              setEpisodeWatched(release.id, episodeId, ordinal, completed)
+            onToggleWatched={(episode, completed) =>
+              setEpisodeWatched(release.id, episode, completed)
             }
             onDownload={handleDownload}
             onDownloadAll={handleDownloadAll}

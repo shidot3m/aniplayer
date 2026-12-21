@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useDownloadStore } from "@/features/downloads";
+import { episodeSourceOf, hasEpisodeSource } from "@/shared/lib/episode";
 import { call } from "@/shared/lib/ipc";
 import type { EpisodeItem, Release } from "@/shared/types";
 
@@ -25,7 +26,7 @@ export function useReleaseDownloader(release: Release) {
   const handleDownload = async (ep: EpisodeItem) => {
     setDownloadingEpIds((prev) => ({ ...prev, [ep.id]: true }));
     try {
-      const hlsUrl = ep.hls_1080 || ep.hls_720 || ep.hls_480;
+      const { quality, url: hlsUrl } = episodeSourceOf(ep, "1080p");
       if (!hlsUrl) {
         notifyFailure(failureNotice(release, ep.id, ep.ordinal, "Поток для скачивания не найден"));
         return;
@@ -36,7 +37,7 @@ export function useReleaseDownloader(release: Release) {
           episodeId: ep.id,
           ordinal: ep.ordinal,
           m3u8Url: hlsUrl,
-          quality: "1080p",
+          quality,
           opStart: ep.opening?.start ?? null,
           opStop: ep.opening?.stop ?? null,
           edStart: ep.ending?.start ?? null,
@@ -56,7 +57,7 @@ export function useReleaseDownloader(release: Release) {
   const handleDownloadAll = async () => {
     const batchId = `release-${release.id}`;
     const eps = release.episodes || [];
-    const downloadable = eps.filter((ep) => ep.hls_1080 || ep.hls_720 || ep.hls_480);
+    const downloadable = eps.filter(hasEpisodeSource);
     if (downloadable.length === 0) {
       notifyFailure(
         failureNotice(
@@ -71,16 +72,19 @@ export function useReleaseDownloader(release: Release) {
 
     setIsDownloadingAll(true);
     try {
-      const payload = downloadable.map((ep) => ({
-        episodeId: ep.id,
-        ordinal: ep.ordinal,
-        m3u8Url: ep.hls_1080 || ep.hls_720 || ep.hls_480 || "",
-        quality: ep.hls_1080 ? "1080p" : ep.hls_720 ? "720p" : "480p",
-        opStart: ep.opening?.start ?? null,
-        opStop: ep.opening?.stop ?? null,
-        edStart: ep.ending?.start ?? null,
-        edStop: ep.ending?.stop ?? null,
-      }));
+      const payload = downloadable.map((ep) => {
+        const { quality, url } = episodeSourceOf(ep, "1080p");
+        return {
+          episodeId: ep.id,
+          ordinal: ep.ordinal,
+          m3u8Url: url,
+          quality,
+          opStart: ep.opening?.start ?? null,
+          opStop: ep.opening?.stop ?? null,
+          edStart: ep.ending?.start ?? null,
+          edStop: ep.ending?.stop ?? null,
+        };
+      });
 
       await call("downloader_start_release", { releaseId: release.id, episodes: payload });
       // Each queued episode reports through the widget as its `download-progress` events arrive.

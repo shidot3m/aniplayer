@@ -114,35 +114,3 @@ export interface PlayerState {
   setSettingsOpen: (open: boolean) => void;
   updateTime: (time: number, duration: number) => void;
 }
-
-export function getAvailableQualities(episode: EpisodeItem | null | undefined): VideoQuality[] {
-  if (!episode) return ["1080p", "720p", "480p"];
-  const list: VideoQuality[] = [];
-  if (episode.hls_1080) list.push("1080p");
-  if (episode.hls_720) list.push("720p");
-  if (episode.hls_480) list.push("480p");
-  return list.length > 0 ? list : ["720p"];
-}
-
-export function resolveEpisodeQuality(episode: EpisodeItem, preferred: VideoQuality): VideoQuality {
-  const available = getAvailableQualities(episode);
-  if (available.includes(preferred)) {
-    return preferred;
-  }
-  return available[0] || "720p";
-}
-
-/**
- * The stream an Episode exposes at one Quality, falling back to the best the
- * Episode has when that tier is missing. Both the store (which opens the media element) and
- * the overlay (which shows what is playing) resolve a source the same way.
- */
-export function pickEpisodeSource(
-  episode: Pick<EpisodeItem, "hls_1080" | "hls_720" | "hls_480">,
-  quality: VideoQuality,
-): string {
-  if (quality === "1080p" && episode.hls_1080) return episode.hls_1080;
-  if (quality === "720p" && episode.hls_720) return episode.hls_720;
-  if (quality === "480p" && episode.hls_480) return episode.hls_480;
-  return episode.hls_1080 || episode.hls_720 || episode.hls_480 || "";
-}

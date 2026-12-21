@@ -1,3 +1,4 @@
+import { effectiveDuration, isCompleted } from "@/shared/lib/episode";
 import type { EpisodeItem, HistoryItem, Release } from "@/shared/types";
 
 export interface ContinueWatchingCardItem {
@@ -13,6 +14,11 @@ export interface ContinueWatchingCardItem {
   updatedAt: string;
 }
 
+/** A stored entry counts as finished when it says so or when its position passes the one threshold. */
+function entryIsCompleted(item: HistoryItem): boolean {
+  return item.is_completed || isCompleted(item.last_position, item.duration);
+}
+
 export function buildContinueWatchingItems(
   releaseHistoryMap: Map<number, HistoryItem[]>,
   cachedReleases: Record<number, Release>,
@@ -25,17 +31,17 @@ export function buildContinueWatchingItems(
       cachedReleases[releaseId] || latestReleases.find((item) => item.id === releaseId) || null;
     const sortedEpisodes = [...(release?.episodes || [])].sort((a, b) => a.ordinal - b.ordinal);
     const completedEpisodeIds = new Set(
-      items.filter((item) => item.is_completed).map((item) => item.episode_id),
+      items.filter(entryIsCompleted).map((item) => item.episode_id),
     );
 
-    const inProgress = items.find((item) => !item.is_completed && item.last_position > 0);
+    const inProgress = items.find((item) => !entryIsCompleted(item) && item.last_position > 0);
     if (inProgress) {
       const episode =
         sortedEpisodes.find(
           (item) =>
             item.id === inProgress.episode_id || item.ordinal === inProgress.episode_ordinal,
         ) || null;
-      const duration = inProgress.duration || (episode ? 1440 : 0);
+      const duration = effectiveDuration(inProgress.duration || episode?.duration);
       const position = inProgress.last_position;
       result.push({
         releaseId,
@@ -52,7 +58,7 @@ export function buildContinueWatchingItems(
       continue;
     }
 
-    const lastCompleted = items.find((item) => item.is_completed);
+    const lastCompleted = items.find(entryIsCompleted);
     if (!lastCompleted) continue;
 
     const nextEpisode =
@@ -69,7 +75,7 @@ export function buildContinueWatchingItems(
         isCompleted: false,
         isNextEpisode: true,
         lastPosition: 0,
-        duration: 1440,
+        duration: effectiveDuration(nextEpisode.duration),
         progressPercent: 0,
         updatedAt: lastCompleted.updated_at || "",
       });

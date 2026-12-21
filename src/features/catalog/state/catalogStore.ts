@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { historyEntryOf, watchedHistoryEntryOf } from "@/shared/lib/episode";
 import { call, inTauri } from "@/shared/lib/ipc";
 import type {
   BookmarkCategory,
@@ -75,8 +76,7 @@ interface CatalogState {
   removeBookmark: (releaseId: number) => Promise<void>;
   setEpisodeWatched: (
     releaseId: number,
-    episodeId: string,
-    episodeOrdinal: number,
+    episode: EpisodeItem,
     isCompleted: boolean,
   ) => Promise<void>;
 }
@@ -214,15 +214,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     position: number,
     duration: number,
   ) => {
-    const isCompleted = duration > 0 && position / duration >= 0.9;
-    const item: HistoryItem = {
-      release_id: release.id,
-      episode_id: episode.id,
-      episode_ordinal: episode.ordinal,
-      last_position: Math.max(0, Math.round(position)),
-      duration: Math.max(0, Math.round(duration)),
-      is_completed: isCompleted,
-    };
+    const item = historyEntryOf(release.id, episode, position, duration);
 
     get().cacheReleases([release]);
 
@@ -313,20 +305,13 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     }
   },
 
-  setEpisodeWatched: async (releaseId, episodeId, episodeOrdinal, isCompleted) => {
-    const item: HistoryItem = {
-      release_id: releaseId,
-      episode_id: episodeId,
-      episode_ordinal: episodeOrdinal,
-      last_position: isCompleted ? 1440 : 0,
-      duration: 1440,
-      is_completed: isCompleted,
-    };
+  setEpisodeWatched: async (releaseId, episode, isCompleted) => {
+    const item = watchedHistoryEntryOf(releaseId, episode, isCompleted);
 
     // Optimistically update store history immediately
     set((state) => {
       const existing = state.history.filter(
-        (h) => !(h.release_id === releaseId && h.episode_id === episodeId),
+        (h) => !(h.release_id === releaseId && h.episode_id === episode.id),
       );
       return { history: [item, ...existing] };
     });

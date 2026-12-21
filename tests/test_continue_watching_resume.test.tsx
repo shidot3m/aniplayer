@@ -71,6 +71,27 @@ describe("ContinueWatching resume position", () => {
     expect(playEpisode).toHaveBeenCalledWith(mockRelease, episode2, 76);
   });
 
+  it("treats an entry past the completion threshold as finished even when its flag says otherwise", () => {
+    useCatalogStore.setState({
+      history: [
+        baseHistoryItem({
+          episode_id: "ep-1",
+          episode_ordinal: 1,
+          last_position: 2924,
+          duration: 2924,
+          is_completed: false,
+        }),
+      ],
+    });
+    const playEpisode = vi.fn().mockResolvedValue(undefined);
+    usePlayerStore.setState({ playEpisode });
+
+    render(<ContinueWatching onSelectRelease={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /Начать серию/ }));
+
+    expect(playEpisode).toHaveBeenCalledWith(mockRelease, episode2, 0);
+  });
+
   it("starts the next unwatched episode from the beginning", () => {
     useCatalogStore.setState({
       history: [

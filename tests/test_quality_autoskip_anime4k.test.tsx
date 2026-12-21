@@ -1,10 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  getAvailableQualities,
-  resolveEpisodeQuality,
-} from "@/features/player/state/playerStoreDefaults";
 import { SeekBar } from "@/features/player/ui/SeekBar";
+import { getAvailableQualities, resolveEpisodeQuality } from "@/shared/lib/episode";
 import type { EpisodeItem } from "../src/shared/types";
 
 vi.mock("@tauri-apps/api/core", () => ({

@@ -135,8 +135,8 @@ describe("WebView playback", () => {
     const offline: EpisodeItem = {
       ...first,
       hls_1080: OFFLINE_PLAYLIST,
-      hls_720: OFFLINE_PLAYLIST,
-      hls_480: OFFLINE_PLAYLIST,
+      hls_720: undefined,
+      hls_480: undefined,
     };
     resolveSources({ [OFFLINE_PLAYLIST]: OFFLINE_ASSET_URL });
 

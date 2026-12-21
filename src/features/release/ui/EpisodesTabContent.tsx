@@ -11,7 +11,7 @@ interface EpisodesTabContentProps {
   downloadingEpIds: Record<string, boolean>;
   isDownloadingAll: boolean;
   onPlay: (ep: EpisodeItem) => void;
-  onToggleWatched: (episodeId: string, ordinal: number, completed: boolean) => void;
+  onToggleWatched: (episode: EpisodeItem, completed: boolean) => void;
   onDownload: (ep: EpisodeItem) => void;
   onDownloadAll: () => void;
 }
@@ -85,9 +85,7 @@ export function EpisodesTabContent({
               isWatched={!!episodeHistory?.is_completed}
               isDownloading={!!downloadingEpIds[episode.id]}
               onPlay={() => onPlay(episode)}
-              onToggleWatched={() =>
-                onToggleWatched(episode.id, episode.ordinal, !episodeHistory?.is_completed)
-              }
+              onToggleWatched={() => onToggleWatched(episode, !episodeHistory?.is_completed)}
               onDownload={() => onDownload(episode)}
             />
           );

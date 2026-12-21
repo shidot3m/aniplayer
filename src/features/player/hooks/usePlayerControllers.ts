@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useCatalogStore } from "@/features/catalog";
+import { effectiveDuration, getAvailableQualities } from "@/shared/lib/episode";
 import type { EpisodeItem, Release, VideoQuality } from "@/shared/types";
 import { usePlaybackEvents } from "../renderer/usePlaybackEvents";
 import { usePlayerStore } from "../state/playerStore";
-import { getAvailableQualities } from "../state/playerStoreDefaults";
 import { usePlayerHotkeys } from "./usePlayerHotkeys";
 
 interface UsePlayerControllersOptions {
@@ -140,7 +140,8 @@ export function usePlayerControllers({
 
   const handleEnded = useCallback(() => {
     const position = playbackPositionRef.current;
-    saveProgress(position.duration || 1440, position.duration || 1440);
+    const duration = effectiveDuration(position.duration);
+    saveProgress(duration, duration);
     if (hasNext) handleNext();
   }, [handleNext, hasNext, saveProgress]);
 

@@ -92,6 +92,10 @@ _Avoid_: local file, cached episode
 The `index.m3u8` inside a downloaded Episode folder, whose segment, init-segment, and key URIs point at the local files beside it. The webview plays it over the asset protocol, without the network.
 _Avoid_: cached playlist, manifest file
 
+**Offline Episode**:
+The Episode a Downloaded episode plays as: one source, its Offline playlist, filed under the downloaded Quality. It is a projection of the stored record, not a second copy of it.
+_Avoid_: fake episode, local episode
+
 **Download status**:
 One of PENDING, DOWNLOADING, COMPLETED, or FAILED. `DOWNLOADING` is owned by a live task; `FAILED` covers both a download that errored and an Interrupted download the app reconciled at startup.
 _Avoid_: state, phase
