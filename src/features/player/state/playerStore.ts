@@ -1,7 +1,6 @@
 import { create } from "zustand";
-import { API_BASE_URL } from "@/shared/lib/constants";
-import { call, inTauri } from "@/shared/lib/ipc";
-import type { PlayerHotkeysConfig, ReleaseDetails, VideoQuality } from "@/shared/types";
+import { catalogApi } from "@/features/catalog";
+import type { PlayerHotkeysConfig, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
 import { resolvePlayableUrl } from "../renderer/sourceUrl";
@@ -49,16 +48,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
     if (!activeEpisode.hls_1080 && !activeEpisode.hls_720 && !activeEpisode.hls_480) {
       try {
-        let fullRel: ReleaseDetails | null = null;
-        if (inTauri()) {
-          fullRel = await call<ReleaseDetails>("api_get_release", {
-            idOrAlias: String(release.id),
-          }).catch(() => null);
-        }
-        if (!fullRel) {
-          const res = await fetch(`${API_BASE_URL}/anime/releases/${release.id}`).catch(() => null);
-          if (res?.ok) fullRel = await res.json();
-        }
+        const fullRel = await catalogApi.getRelease(String(release.id));
         if (fullRel?.episodes?.length) {
           activeRelease = fullRel;
           const found = fullRel.episodes.find(

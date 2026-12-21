@@ -18,12 +18,7 @@ import {
   saveCachedReleases,
   upsertBrowserBookmark,
 } from "./catalogCache";
-import {
-  beginGenreRequest,
-  GENRE_PAGE_SIZE,
-  invalidateGenreRequests,
-  isLatestGenreRequest,
-} from "./genreApi";
+import { fetchGenrePage, invalidateGenreRequests } from "./genreApi";
 
 /** Bookmarks live in SQLite inside Tauri and in browser storage otherwise: one branch per direction. */
 async function readBookmarks(): Promise<BookmarkItem[]> {
@@ -138,23 +133,21 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     if (!genre) return;
 
     const previousPage = get().genrePage;
-    const requestId = beginGenreRequest();
     set({ genrePage: page, isLoadingGenre: true });
 
-    try {
-      const result = await catalogApi.getGenreReleasesPage(genre.id, page, GENRE_PAGE_SIZE);
-      if (!isLatestGenreRequest(requestId)) return;
-      set({
-        genreReleases: result.releases,
-        genrePage: Math.max(1, result.pagination.current_page),
-        genreTotalPages: Math.max(1, result.pagination.total_pages),
-        isLoadingGenre: false,
-      });
-    } catch (e) {
-      if (!isLatestGenreRequest(requestId)) return;
-      console.error("Failed to load genre releases:", e);
+    const outcome = await fetchGenrePage(genre.id, page);
+    if (outcome.status === "stale") return;
+    if (outcome.status === "failed") {
+      console.error("Failed to load genre releases:", outcome.error);
       set({ genrePage: previousPage, isLoadingGenre: false });
+      return;
     }
+    set({
+      genreReleases: outcome.page.releases,
+      genrePage: Math.max(1, outcome.page.pagination.current_page),
+      genreTotalPages: Math.max(1, outcome.page.pagination.total_pages),
+      isLoadingGenre: false,
+    });
   },
 
   selectReleaseWithDetails: async (release: Release) => {

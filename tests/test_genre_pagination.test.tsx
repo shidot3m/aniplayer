@@ -91,6 +91,43 @@ describe("catalogStore genre pagination", () => {
     expect(state.isLoadingGenre).toBe(false);
   });
 
+  it("ignores a stale page response when pages are flipped quickly", async () => {
+    useCatalogStore.setState({ selectedGenre: GENRE, genrePage: 1, genreTotalPages: 3 });
+    let resolveSlowPage: (response: Response) => void = () => {};
+    const slowPage = new Promise<Response>((resolve) => {
+      resolveSlowPage = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => slowPage)
+      .mockResolvedValueOnce(
+        jsonResponse({
+          data: [makeRelease(302)],
+          meta: {
+            pagination: { total: 65, count: 1, per_page: 30, current_page: 3, total_pages: 3 },
+          },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const slowLoad = useCatalogStore.getState().loadGenrePage(2);
+    await useCatalogStore.getState().loadGenrePage(3);
+    resolveSlowPage(
+      jsonResponse({
+        data: [makeRelease(201)],
+        meta: {
+          pagination: { total: 65, count: 1, per_page: 30, current_page: 2, total_pages: 3 },
+        },
+      }),
+    );
+    await slowLoad;
+
+    const state = useCatalogStore.getState();
+    expect(state.genreReleases.map((release) => release.id)).toEqual([302]);
+    expect(state.genrePage).toBe(3);
+    expect(state.isLoadingGenre).toBe(false);
+  });
+
   it("ignores a stale page response after switching genres", async () => {
     let resolveFirstPage: (response: Response) => void = () => {};
     const firstPage = new Promise<Response>((resolve) => {

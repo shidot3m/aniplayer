@@ -1,4 +1,10 @@
-import type { FranchiseItem, GenreItem, GenreReleasesPage, Release } from "@/shared/types";
+import type {
+  FranchiseItem,
+  FranchiseReleaseItem,
+  GenreItem,
+  GenreReleasesPage,
+  Release,
+} from "@/shared/types";
 import { type CatalogTransport, defaultCatalogTransport } from "./catalogTransports";
 
 /** What catalog consumers see: one parsed operation per catalog method. */
@@ -51,6 +57,24 @@ function parseGenreReleasesPage(data: unknown, limit: number): GenreReleasesPage
   };
 }
 
+/**
+ * The catalog returns a Franchise's Releases in storage order; `sort_order` is the
+ * chronological position the Franchise means. Unnumbered Releases keep their order at the end.
+ */
+function orderFranchiseReleases(franchises: FranchiseItem[]): FranchiseItem[] {
+  const position = (item: FranchiseReleaseItem) => item.sort_order ?? Number.MAX_SAFE_INTEGER;
+  return franchises.map((franchise) =>
+    franchise.franchise_releases
+      ? {
+          ...franchise,
+          franchise_releases: [...franchise.franchise_releases].sort(
+            (a, b) => position(a) - position(b),
+          ),
+        }
+      : franchise,
+  );
+}
+
 /** The gateway itself: operations over one transport, each parsing its own answer. */
 export function createCatalogApi(transport: CatalogTransport): CatalogApi {
   return {
@@ -60,7 +84,9 @@ export function createCatalogApi(transport: CatalogTransport): CatalogApi {
     getGenreReleasesPage: async (genreId, page, limit) =>
       parseGenreReleasesPage(await transport.genreReleases(genreId, page, limit), limit),
     getReleaseFranchises: async (releaseId) =>
-      parseList<FranchiseItem>(await transport.releaseFranchises(releaseId)),
+      orderFranchiseReleases(
+        parseList<FranchiseItem>(await transport.releaseFranchises(releaseId)),
+      ),
     searchReleases: async (query) => parseList<Release>(await transport.searchReleases(query)),
   };
 }

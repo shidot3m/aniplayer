@@ -75,6 +75,34 @@ describe("catalog transport policy", () => {
   });
 });
 
+describe("catalog api franchises", () => {
+  it("orders a franchise's releases by sort_order, keeping unnumbered ones last and stable", async () => {
+    const api = createCatalogApi({
+      ...fakeTransport("ipc"),
+      releaseFranchises: vi.fn(async () => [
+        {
+          id: "f1",
+          franchise_releases: [
+            { id: "tail-b" },
+            { id: "second", sort_order: 2 },
+            { id: "tail-a" },
+            { id: "first", sort_order: 1 },
+          ],
+        },
+      ]),
+    });
+
+    const [franchise] = await api.getReleaseFranchises(7);
+
+    expect(franchise.franchise_releases?.map((item) => item.id)).toEqual([
+      "first",
+      "second",
+      "tail-b",
+      "tail-a",
+    ]);
+  });
+});
+
 describe("catalog api genre page", () => {
   it("normalizes the wrapped pagination into one page", async () => {
     const api = createCatalogApi({

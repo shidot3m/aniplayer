@@ -114,6 +114,23 @@ describe("WebView playback", () => {
     expect(FakeHls.instances).toHaveLength(1);
   });
 
+  it("loads full Release details through the catalog gateway when the Episode has no HLS source", async () => {
+    const bare: EpisodeItem = { id: "ep-bare", ordinal: 7, name: "Серия 7", duration: 1440 };
+    const detailed: EpisodeItem = { ...bare, hls_1080: EPISODE_1080 };
+    tauri.invoke.mockImplementation(async (command: string, args?: Record<string, unknown>) => {
+      if (command === "api_get_release") return { ...release, episodes: [detailed] };
+      if (command === "player_resolve_source") return String(args?.source ?? "");
+      return null;
+    });
+
+    await openPlayer(bare);
+
+    expect(tauri.invoke).toHaveBeenCalledWith("api_get_release", {
+      idOrAlias: String(release.id),
+    });
+    expect(usePlayerStore.getState().currentEpisode?.hls_1080).toBe(EPISODE_1080);
+  });
+
   it("plays a downloaded Offline playlist from disk over the asset protocol", async () => {
     const offline: EpisodeItem = {
       ...first,
