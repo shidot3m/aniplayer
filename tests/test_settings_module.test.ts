@@ -1,15 +1,27 @@
+import { readFileSync } from "node:fs";
 import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
 import { playback } from "@/features/player/renderer/playbackSession";
 import { loadSettings, saveSetting } from "@/features/player/state/settings/settings";
-import { readSettings } from "@/features/player/state/settings/settingsSchema";
+import {
+  readSettings,
+  SETTINGS,
+  type SettingKey,
+} from "@/features/player/state/settings/settingsSchema";
 import type { VideoQuality } from "@/shared/types";
+import { listSourceFiles, SRC_DIR, toSrcRelative } from "./helpers/srcTree";
 import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
 }));
+
+/** Clears the persisted rows and the backend mock between tests. */
+function resetSettingsStorage(): void {
+  localStorage.clear();
+  vi.mocked(invoke).mockReset();
+}
 
 describe("Setting schema", () => {
   it("answers every Setting with its default when nothing is stored", () => {
@@ -69,11 +81,37 @@ describe("Setting schema", () => {
     expect(values.hotkeys.togglePlay).toBe("KeyX");
     expect(values.hotkeys.seekBack).toBe("ArrowLeft");
   });
+
+  it("keeps every known action when the stored hotkeys hold an unknown one", () => {
+    const values = readSettings({
+      hotkeys: JSON.stringify({ togglePlay: "KeyX", timeTravel: "KeyT" }),
+    });
+
+    expect(values.hotkeys.togglePlay).toBe("KeyX");
+    expect(values.hotkeys.seekBack).toBe("ArrowLeft");
+    expect(values.hotkeys).not.toHaveProperty("timeTravel");
+  });
+
+  it("repairs only the broken hotkey action and keeps the rest", () => {
+    const values = readSettings({
+      hotkeys: JSON.stringify({ togglePlay: 42, volumeUp: "", seekBack: "KeyB" }),
+    });
+
+    expect(values.hotkeys.togglePlay).toBe("Space");
+    expect(values.hotkeys.volumeUp).toBe("ArrowUp");
+    expect(values.hotkeys.seekBack).toBe("KeyB");
+  });
+
+  it("falls back to every default hotkey when the stored JSON is broken or not an object", () => {
+    expect(readSettings({ hotkeys: "{not json" }).hotkeys).toEqual(SETTINGS.hotkeys.defaultValue);
+    expect(readSettings({ hotkeys: "[1,2,3]" }).hotkeys).toEqual(SETTINGS.hotkeys.defaultValue);
+    expect(readSettings({ hotkeys: "null" }).hotkeys).toEqual(SETTINGS.hotkeys.defaultValue);
+  });
 });
 
 describe("Setting persistence", () => {
   beforeEach(() => {
-    localStorage.clear();
+    resetSettingsStorage();
   });
 
   it("round-trips Settings through browser storage", async () => {
@@ -118,8 +156,7 @@ describe("Setting persistence", () => {
 describe("Setting persistence in Tauri", () => {
   beforeEach(() => {
     installTauriRuntime();
-    localStorage.clear();
-    vi.mocked(invoke).mockReset();
+    resetSettingsStorage();
   });
 
   afterEach(() => {
@@ -150,9 +187,8 @@ describe("Setting persistence in Tauri", () => {
 
 describe("Volume end-to-end", () => {
   beforeEach(() => {
-    localStorage.clear();
+    resetSettingsStorage();
     usePlayerStore.setState({ volume: 80, isMuted: false });
-    vi.mocked(invoke).mockReset();
   });
 
   afterEach(() => {
@@ -186,5 +222,133 @@ describe("Volume end-to-end", () => {
     await usePlayerStore.getState().setVolume(20);
 
     expect(localStorage.getItem("aniplayer_volume")).toBe("20");
+  });
+});
+
+type PlayerSnapshot = ReturnType<typeof usePlayerStore.getState>;
+
+/** The store's Setting fields at their schema defaults: a fresh process before initSettings. */
+const DEFAULT_SETTINGS = Object.fromEntries(
+  Object.entries(SETTINGS).map(([name, definition]) => [name, definition.defaultValue]),
+) as Partial<PlayerSnapshot>;
+
+function resetPlayerSettings(): void {
+  usePlayerStore.setState({ ...DEFAULT_SETTINGS, isMuted: false });
+}
+
+interface RestartCase {
+  setting: SettingKey;
+  change: () => Promise<void>;
+  expected: Partial<PlayerSnapshot>;
+}
+
+const RESTART_CASES: RestartCase[] = [
+  {
+    setting: "volume",
+    change: () => usePlayerStore.getState().setVolume(37),
+    expected: { volume: 37 },
+  },
+  {
+    setting: "preferredQuality",
+    change: () => usePlayerStore.getState().setPreferredQuality("720p"),
+    expected: { preferredQuality: "720p" },
+  },
+  {
+    setting: "anime4kPreset",
+    change: () => usePlayerStore.getState().setAnime4kPreset("Mode B (HQ)"),
+    expected: { anime4kPreset: "Mode B (HQ)" },
+  },
+  {
+    setting: "anime4kEnabled",
+    change: () => usePlayerStore.getState().setAnime4kEnabled(false),
+    expected: { anime4kEnabled: false },
+  },
+  {
+    setting: "hotkeys",
+    change: () => usePlayerStore.getState().setHotkey("togglePlay", "KeyX"),
+    expected: { hotkeys: { ...SETTINGS.hotkeys.defaultValue, togglePlay: "KeyX" } },
+  },
+];
+
+describe.each([
+  { runtime: "browser storage", backend: false },
+  { runtime: "the SQLite backend", backend: true },
+])("Every Setting survives a restart in $runtime", ({ backend }) => {
+  const rows = new Map<string, string>();
+
+  /** Resets the in-memory Setting values, then boots the store from what was persisted. */
+  const restart = async (): Promise<void> => {
+    resetPlayerSettings();
+    await usePlayerStore.getState().initSettings();
+  };
+
+  beforeEach(() => {
+    rows.clear();
+    localStorage.clear();
+    vi.mocked(invoke).mockReset();
+    resetPlayerSettings();
+    if (!backend) {
+      uninstallTauriRuntime();
+      return;
+    }
+    installTauriRuntime();
+    vi.mocked(invoke).mockImplementation(async (command, args) => {
+      if (command === "db_get_settings") return Object.fromEntries(rows);
+      if (command === "db_save_setting") {
+        const { key, value } = args as { key: string; value: string };
+        rows.set(key, value);
+      }
+      return null;
+    });
+  });
+
+  afterEach(() => {
+    resetPlayerSettings();
+    uninstallTauriRuntime();
+  });
+
+  it("covers every declared Setting", () => {
+    expect(RESTART_CASES.map(({ setting }) => setting).sort()).toEqual(
+      (Object.keys(SETTINGS) as SettingKey[]).sort(),
+    );
+  });
+
+  it.each(RESTART_CASES)("$setting survives a restart", async ({ change, expected }) => {
+    await change();
+
+    await restart();
+
+    expect(usePlayerStore.getState()).toMatchObject(expected);
+  });
+});
+
+describe("Setting storage ownership", () => {
+  const modulePrefix = "features/player/state/settings/";
+
+  it("no code outside the settings module touches Setting storage directly", () => {
+    // The catalog cache also uses browser storage, but for releases and bookmarks, not Settings.
+    const storageKeys = Object.values(SETTINGS)
+      .map((definition) => definition.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|");
+    const directStorage = new RegExp(
+      `db_(?:get_settings|save_setting)|aniplayer_(?:${storageKeys})\\b`,
+    );
+
+    const offenders = listSourceFiles(SRC_DIR)
+      .filter((file) => !toSrcRelative(file).startsWith(modulePrefix))
+      .filter((file) => directStorage.test(readFileSync(file, "utf8")))
+      .map(toSrcRelative);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("leaves no shim of the retired Setting getters", () => {
+    const retired = /fetchSettingsFromDb|getInitial(?:Volume|Hotkeys|Quality|Anime4k|Settings)/;
+
+    const offenders = listSourceFiles(SRC_DIR)
+      .filter((file) => retired.test(readFileSync(file, "utf8")))
+      .map(toSrcRelative);
+
+    expect(offenders).toEqual([]);
   });
 });
