@@ -2,62 +2,52 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { effectiveDuration, getAvailableQualities } from "@/shared/lib/episode";
 import { followingWatchTarget } from "@/shared/lib/watchProgress";
-import type { EpisodeItem, Release, VideoQuality } from "@/shared/types";
+import type { EpisodeItem, Release } from "@/shared/types";
 import { usePlaybackEvents } from "../renderer/usePlaybackEvents";
 import { usePlayerStore } from "../state/playerStore";
+import {
+  seekRelative,
+  seekTo,
+  setVolume,
+  toggleMute,
+  togglePlay,
+  useActiveQuality,
+  useCurrentTime,
+  useDuration,
+  useVolume,
+} from "../state/playerTransport";
 import { usePlayerHotkeys } from "./usePlayerHotkeys";
 
 interface UsePlayerControllersOptions {
   release: Release;
   episode: EpisodeItem;
-  currentTime: number;
-  duration: number;
-  activeQuality: VideoQuality;
-  setQuality: (q: VideoQuality) => Promise<void>;
-  autoSkipOpEd: boolean;
-  autoplayNext: boolean;
-  isPlaying: boolean;
-  volume: number;
-  seekTo: (pos: number) => Promise<void>;
-  togglePlay: () => Promise<void>;
-  setVolume: (vol: number) => Promise<void>;
-  toggleMute: () => Promise<void>;
-  setAnime4kPreset: (preset: string) => Promise<void>;
-  setAnime4kEnabled: (enabled: boolean) => Promise<void>;
-  playEpisode: (release: Release, ep: EpisodeItem, startPos?: number) => Promise<void>;
-  updateTime: (cur: number, dur: number) => void;
-  handleUserActivity: () => void;
+  onBack: () => void;
+  onUserActivity: () => void;
+  isFullscreen: boolean;
   toggleFullscreen: () => void;
   exitFullscreen?: () => void | Promise<void>;
-  isFullscreen?: boolean;
-  onBack?: () => void;
 }
 
 export function usePlayerControllers({
   release,
   episode,
-  currentTime,
-  duration,
-  activeQuality,
-  setQuality,
-  autoSkipOpEd,
-  autoplayNext,
-  isPlaying,
-  volume,
-  seekTo,
-  togglePlay,
-  setVolume,
-  toggleMute,
-  setAnime4kPreset,
-  setAnime4kEnabled,
-  playEpisode,
-  updateTime,
-  handleUserActivity,
+  onBack,
+  onUserActivity,
+  isFullscreen,
   toggleFullscreen,
   exitFullscreen,
-  isFullscreen,
-  onBack,
 }: UsePlayerControllersOptions) {
+  const currentTime = useCurrentTime();
+  const duration = useDuration();
+  const volume = useVolume();
+  const activeQuality = useActiveQuality();
+  const setQuality = usePlayerStore((state) => state.setQuality);
+  const autoSkipOpEd = usePlayerStore((state) => state.autoSkipOpEd);
+  const autoplayNext = usePlayerStore((state) => state.autoplayNext);
+  const setAnime4kPreset = usePlayerStore((state) => state.setAnime4kPreset);
+  const setAnime4kEnabled = usePlayerStore((state) => state.setAnime4kEnabled);
+  const playEpisode = usePlayerStore((state) => state.playEpisode);
+  const updateTime = usePlayerStore((state) => state.updateTime);
   const orderedEpisodes = useMemo(
     () => [...release.episodes].sort((a, b) => a.ordinal - b.ordinal),
     [release.episodes],
@@ -151,7 +141,7 @@ export function usePlayerControllers({
         saveProgress(cur, dur);
       }
     },
-    [autoSkipOpEd, episode, saveProgress, seekTo, updateTime],
+    [autoSkipOpEd, episode, saveProgress, updateTime],
   );
 
   const handleEnded = useCallback(() => {
@@ -183,29 +173,13 @@ export function usePlayerControllers({
     };
   }, []);
 
-  const handleSeek = useCallback(
-    (pos: number) => {
-      void seekTo(pos);
-    },
-    [seekTo],
-  );
-
-  const handleSeekRelative = useCallback(
-    (offset: number) => {
-      const totalDuration = duration || 999999;
-      const newPosition = Math.max(0, Math.min(totalDuration, currentTime + offset));
-      void seekTo(newPosition);
-    },
-    [currentTime, duration, seekTo],
-  );
+  const handleSeek = useCallback((pos: number) => {
+    seekTo(pos);
+  }, []);
 
   const handleTogglePlay = useCallback(() => {
-    if (isPlaying) {
-      const position = playbackPositionRef.current;
-      saveProgress(position.currentTime, position.duration);
-    }
-    void togglePlay();
-  }, [isPlaying, saveProgress, togglePlay]);
+    togglePlay();
+  }, []);
 
   const isInsideOpening =
     episode.opening?.start != null &&
@@ -220,10 +194,10 @@ export function usePlayerControllers({
     currentTime <= episode.ending.stop;
 
   usePlayerHotkeys({
-    onUserActivity: handleUserActivity,
-    togglePlay: handleTogglePlay,
-    seekRelative: handleSeekRelative,
-    seekTo: handleSeek,
+    onUserActivity,
+    togglePlay,
+    seekRelative,
+    seekTo,
     setVolume,
     volume,
     toggleMute,

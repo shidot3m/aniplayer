@@ -1,5 +1,5 @@
 import { Sparkles, Tv, Volume2 } from "lucide-react";
-import { ANIME4K_PRESETS, useEnhancement, usePlayerStore } from "@/features/player";
+import { ANIME4K_PRESETS, setVolume, useEnhancement, usePlayerStore } from "@/features/player";
 import type { VideoQuality } from "@/shared/types";
 import { Slider } from "@/shared/ui/slider";
 import { Switch } from "@/shared/ui/switch";
@@ -13,7 +13,6 @@ const QUALITY_OPTIONS: { id: VideoQuality; title: string; desc: string }[] = [
 export function PlaybackTab() {
   const {
     volume,
-    setVolume,
     preferredQuality,
     setPreferredQuality,
     anime4kPreset,

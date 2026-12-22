@@ -5,11 +5,7 @@ import { usePlayerStore } from "@/features/player/state/playerStore";
 import { usePlayerUiStore } from "@/features/player/state/playerUiStore";
 import { PlayerOverlay } from "@/features/player/ui/PlayerOverlay";
 import type { EpisodeItem, Release } from "@/shared/types";
-import {
-  installMediaElementStub,
-  resetHlsStub,
-  setMediaDuration,
-} from "./helpers/playbackStubs";
+import { installMediaElementStub, resetHlsStub, setMediaDuration } from "./helpers/playbackStubs";
 import { closePlayerShell } from "./helpers/playerShell";
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));

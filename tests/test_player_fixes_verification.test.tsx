@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
+import { pause, play, togglePlay } from "@/features/player/state/playerTransport";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
 import { installTauriRuntime, uninstallTauriRuntime } from "./helpers/tauriRuntime";
 
@@ -23,16 +24,16 @@ describe("Player and upscaler fixes", () => {
   it("updates Play/Pause state without touching the backend", async () => {
     usePlayerStore.setState({ isPlaying: false });
 
-    await usePlayerStore.getState().play();
+    await play();
     expect(usePlayerStore.getState().isPlaying).toBe(true);
 
-    await usePlayerStore.getState().pause();
+    await pause();
     expect(usePlayerStore.getState().isPlaying).toBe(false);
 
-    await usePlayerStore.getState().togglePlay();
+    await togglePlay();
     expect(usePlayerStore.getState().isPlaying).toBe(true);
 
-    await usePlayerStore.getState().togglePlay();
+    await togglePlay();
     expect(usePlayerStore.getState().isPlaying).toBe(false);
 
     expect(invoke).not.toHaveBeenCalled();

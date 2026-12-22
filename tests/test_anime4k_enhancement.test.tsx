@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
 import { playback } from "@/features/player/renderer/playbackSession";
+import { pause, play, seekTo } from "@/features/player/state/playerTransport";
+import { usePlayerUiStore } from "@/features/player/state/playerUiStore";
 import { PlayerOverlay } from "@/features/player/ui/PlayerOverlay";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
 import type { EpisodeItem, Release } from "@/shared/types";
@@ -101,6 +103,7 @@ function resetEnhancementWorld(): void {
     currentRelease: null,
     currentEpisode: null,
   });
+  usePlayerUiStore.setState({ isDrawerOpen: false, isSettingsOpen: false });
 }
 
 describe("Anime4K enhancement hotkeys", () => {
@@ -263,17 +266,17 @@ describe("Applying the enhancement to a live Episode", () => {
     await waitFor(() => expect(canvas()).not.toBeNull());
 
     await act(async () => {
-      await usePlayerStore.getState().seekTo(420);
+      await seekTo(420);
     });
     expect(video().currentTime).toBe(420);
 
     await act(async () => {
-      await usePlayerStore.getState().pause();
+      await pause();
     });
     expect(video().paused).toBe(true);
 
     await act(async () => {
-      await usePlayerStore.getState().play();
+      await play();
     });
     expect(video().paused).toBe(false);
 

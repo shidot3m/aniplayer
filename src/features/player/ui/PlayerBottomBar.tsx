@@ -1,23 +1,17 @@
 import { formatTime } from "@/shared/lib/utils";
 import type { EpisodeItem } from "@/shared/types";
+import { seekTo, useCurrentTime, useDuration } from "../state/playerTransport";
 import { ControlsBar } from "./ControlsBar";
 import { SeekBar } from "./SeekBar";
 
 export interface PlayerBottomBarProps {
   isVisible: boolean;
   episode: EpisodeItem;
-  currentTime: number;
-  duration: number;
-  isPlaying: boolean;
-  volume: number;
   hasPrev: boolean;
   hasNext: boolean;
   isFullscreen: boolean;
-  onSeek: (seconds: number) => void;
-  onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onVolumeChange: (vol: number) => void;
   onToggleFullscreen: () => void;
   onGoToRelease: () => void;
 }
@@ -25,21 +19,17 @@ export interface PlayerBottomBarProps {
 export function PlayerBottomBar({
   isVisible,
   episode,
-  currentTime,
-  duration,
-  isPlaying,
-  volume,
   hasPrev,
   hasNext,
   isFullscreen,
-  onSeek,
-  onTogglePlay,
   onPrev,
   onNext,
-  onVolumeChange,
   onToggleFullscreen,
   onGoToRelease,
 }: PlayerBottomBarProps) {
+  const currentTime = useCurrentTime();
+  const duration = useDuration();
+
   return (
     <div
       className={`absolute bottom-0 left-0 right-0 z-30 bg-linear-to-t/srgb from-black/90 via-black/60 to-transparent px-6 pb-6 pt-12 transition-opacity duration-300 ${
@@ -73,20 +63,16 @@ export function PlayerBottomBar({
           duration={duration}
           opening={episode.opening}
           ending={episode.ending}
-          onSeek={onSeek}
+          onSeek={seekTo}
         />
       </div>
 
       <ControlsBar
-        isPlaying={isPlaying}
-        volume={volume}
         hasPrev={hasPrev}
         hasNext={hasNext}
         isFullscreen={isFullscreen}
-        onTogglePlay={onTogglePlay}
         onPrev={onPrev}
         onNext={onNext}
-        onVolumeChange={onVolumeChange}
         onToggleFullscreen={onToggleFullscreen}
         onGoToRelease={onGoToRelease}
       />

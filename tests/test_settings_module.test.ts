@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player";
 import { playback } from "@/features/player/renderer/playbackSession";
+import { setVolume } from "@/features/player/state/playerTransport";
 import { loadSettings, saveSetting } from "@/features/player/state/settings/settings";
 import {
   readSettings,
@@ -212,14 +213,14 @@ describe("Volume end-to-end", () => {
     installTauriRuntime();
     vi.mocked(invoke).mockResolvedValue(null);
 
-    await usePlayerStore.getState().setVolume(150);
+    await setVolume(150);
 
     expect(usePlayerStore.getState().volume).toBe(100);
     expect(invoke).toHaveBeenCalledWith("db_save_setting", { key: "volume", value: "100" });
   });
 
   it("keeps Volume in browser storage when there is no backend", async () => {
-    await usePlayerStore.getState().setVolume(20);
+    await setVolume(20);
 
     expect(localStorage.getItem("aniplayer_volume")).toBe("20");
   });
@@ -245,7 +246,7 @@ interface RestartCase {
 const RESTART_CASES: RestartCase[] = [
   {
     setting: "volume",
-    change: () => usePlayerStore.getState().setVolume(37),
+    change: () => setVolume(37),
     expected: { volume: 37 },
   },
   {

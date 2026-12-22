@@ -1,7 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStore } from "@/features/player/state/playerStore";
+import { pause, play, seekTo, setSpeed, setVolume } from "@/features/player/state/playerTransport";
 import { PlayerOverlay } from "@/features/player/ui/PlayerOverlay";
 import type { EpisodeItem, Release } from "@/shared/types";
 import {
@@ -186,10 +187,10 @@ describe("WebView playback", () => {
     await whenReady(element);
 
     await act(async () => {
-      await usePlayerStore.getState().setVolume(40);
-      await usePlayerStore.getState().setSpeed(1.5);
-      await usePlayerStore.getState().seekTo(90);
-      await usePlayerStore.getState().pause();
+      await setVolume(40);
+      await setSpeed(1.5);
+      await seekTo(90);
+      await pause();
     });
 
     expect(element.volume).toBeCloseTo(0.4);
@@ -199,8 +200,22 @@ describe("WebView playback", () => {
     expect(usePlayerStore.getState().isPlaying).toBe(false);
 
     await act(async () => {
-      await usePlayerStore.getState().play();
+      await play();
     });
+    expect(element.paused).toBe(false);
+  });
+
+  it("moves play/pause through the one transport, from the button and from the hotkey", async () => {
+    const { video } = await openPlayer();
+    const element = video();
+    await whenReady(element);
+
+    fireEvent.click(screen.getByTestId("player-play-pause-btn"));
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+    expect(element.paused).toBe(true);
+
+    fireEvent.keyDown(window, { code: "Space" });
+    expect(usePlayerStore.getState().isPlaying).toBe(true);
     expect(element.paused).toBe(false);
   });
 

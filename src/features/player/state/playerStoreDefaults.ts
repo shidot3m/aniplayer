@@ -85,15 +85,6 @@ export interface PlayerState {
   closePlayer: () => Promise<void>;
   /** Ends the session after playback failed, keeping the overlay to show why. */
   reportFault: (message: string) => Promise<void>;
-  play: () => Promise<void>;
-  pause: () => Promise<void>;
-  togglePlay: () => Promise<void>;
-  seek: (seconds: number) => Promise<void>;
-  seekTo: (seconds: number) => Promise<void>;
-  seekRelative: (offset: number) => Promise<void>;
-  setVolume: (volume: number) => Promise<void>;
-  toggleMute: () => Promise<void>;
-  setSpeed: (speed: number) => Promise<void>;
   setAnime4kPreset: (preset: string) => Promise<void>;
   setAnime4kEnabled: (enabled: boolean) => Promise<void>;
   setEnhancementFault: (fault: string | null) => void;

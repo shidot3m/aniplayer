@@ -1,5 +1,6 @@
 import { playback } from "@/features/player/renderer/playbackSession";
 import { usePlayerStore } from "@/features/player/state/playerStore";
+import { usePlayerUiStore } from "@/features/player/state/playerUiStore";
 
 /**
  * The application shell with no player open. The playback session is a singleton and the store
@@ -9,6 +10,7 @@ import { usePlayerStore } from "@/features/player/state/playerStore";
 export function closePlayerShell(): void {
   playback.close();
   localStorage.clear();
+  usePlayerUiStore.setState({ isDrawerOpen: false, isSettingsOpen: false });
   usePlayerStore.setState({
     isPlayerOpen: false,
     isPlaying: false,

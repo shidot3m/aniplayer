@@ -8,7 +8,7 @@ import { playback } from "../renderer/playbackSession";
 import { resolvePlayableUrl } from "../renderer/sourceUrl";
 import { DEFAULT_HOTKEYS, type PlayerState } from "./playerStoreDefaults";
 import { loadSettings, saveSetting } from "./settings/settings";
-import { clampVolume, SETTINGS } from "./settings/settingsSchema";
+import { SETTINGS } from "./settings/settingsSchema";
 
 export { DEFAULT_HOTKEYS };
 
@@ -107,57 +107,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // it is the second half of the same rule: the store ends the session, not the view.
     set({ isPlaying: false, playbackError: message });
     playback.close();
-  },
-
-  play: async () => {
-    set({ isPlaying: true });
-    playback.setPaused(false);
-  },
-
-  pause: async () => {
-    set({ isPlaying: false });
-    playback.setPaused(true);
-  },
-
-  togglePlay: async () => {
-    if (get().isPlaying) {
-      await get().pause();
-    } else {
-      await get().play();
-    }
-  },
-
-  seek: async (seconds: number) => {
-    set({ currentTime: seconds });
-    playback.seek(seconds);
-  },
-
-  seekTo: async (seconds: number) => {
-    await get().seek(seconds);
-  },
-
-  seekRelative: async (offset: number) => {
-    const newPos = Math.max(0, get().currentTime + offset);
-    await get().seek(newPos);
-  },
-
-  setVolume: async (volume: number) => {
-    const clamped = clampVolume(volume) ?? SETTINGS.volume.defaultValue;
-    const muted = clamped === 0;
-    set({ volume: clamped, isMuted: muted });
-    playback.setVolume(clamped, muted);
-    await saveSetting("volume", clamped);
-  },
-
-  toggleMute: async () => {
-    const isMuted = !get().isMuted;
-    set({ isMuted });
-    playback.setVolume(get().volume, isMuted);
-  },
-
-  setSpeed: async (speed: number) => {
-    set({ speed });
-    playback.setSpeed(speed);
   },
 
   setAnime4kPreset: async (preset: string) => {

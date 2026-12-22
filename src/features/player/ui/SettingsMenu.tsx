@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared
 import { Switch } from "@/shared/ui/switch";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
+import { setSpeed } from "../state/playerTransport";
 import { usePlayerUiStore } from "../state/playerUiStore";
 
 const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
@@ -14,7 +15,6 @@ export function SettingsMenu() {
   const setSettingsOpen = usePlayerUiStore((state) => state.setSettingsOpen);
 
   const speed = usePlayerStore((state) => state.speed);
-  const setSpeed = usePlayerStore((state) => state.setSpeed);
   const setAnime4kEnabled = usePlayerStore((state) => state.setAnime4kEnabled);
   const autoSkipOpEd = usePlayerStore((state) => state.autoSkipOpEd);
   const setAutoSkipOpEd = usePlayerStore((state) => state.setAutoSkipOpEd);

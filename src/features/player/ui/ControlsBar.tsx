@@ -12,45 +12,40 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Slider } from "@/shared/ui/slider";
+import { setVolume, togglePlay, useIsPlaying, useVolume } from "../state/playerTransport";
 import { usePlayerUiStore } from "../state/playerUiStore";
 import { SettingsMenu } from "./SettingsMenu";
 
 interface ControlsBarProps {
-  isPlaying: boolean;
-  volume: number;
   hasPrev: boolean;
   hasNext: boolean;
   isFullscreen: boolean;
-  onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onVolumeChange: (vol: number) => void;
   onToggleFullscreen: () => void;
   onGoToRelease: () => void;
 }
 
 export function ControlsBar({
-  isPlaying,
-  volume,
   hasPrev,
   hasNext,
   isFullscreen,
-  onTogglePlay,
   onPrev,
   onNext,
-  onVolumeChange,
   onToggleFullscreen,
   onGoToRelease,
 }: ControlsBarProps) {
+  const isPlaying = useIsPlaying();
+  const volume = useVolume();
   const setDrawerOpen = usePlayerUiStore((state) => state.setDrawerOpen);
   const [prevVolume, setPrevVolume] = useState(volume || 100);
 
   const toggleMute = () => {
     if (volume > 0) {
       setPrevVolume(volume);
-      onVolumeChange(0);
+      void setVolume(0);
     } else {
-      onVolumeChange(prevVolume > 0 ? prevVolume : 100);
+      void setVolume(prevVolume > 0 ? prevVolume : 100);
     }
   };
 
@@ -95,7 +90,7 @@ export function ControlsBar({
         <button
           type="button"
           data-testid="player-play-pause-btn"
-          onClick={onTogglePlay}
+          onClick={togglePlay}
           title={isPlaying ? "Пауза (Space)" : "Воспроизведение (Space)"}
           className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-500 hover:scale-105 active:scale-95 transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
@@ -141,7 +136,7 @@ export function ControlsBar({
               max={100}
               step={1}
               ariaLabel="Громкость"
-              onChange={onVolumeChange}
+              onChange={setVolume}
             />
           </div>
         </div>

@@ -6,6 +6,7 @@ import { usePlayerControllers } from "../hooks/usePlayerControllers";
 import { useAutoHide, useFullscreen } from "../hooks/usePlayerOverlayState";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
+import { useIsPlaying } from "../state/playerTransport";
 import { usePlayerUiStore } from "../state/playerUiStore";
 import { EpisodeDrawer } from "./EpisodeDrawer";
 import { PlayerBottomBar } from "./PlayerBottomBar";
@@ -21,12 +22,16 @@ interface PlayerOverlayProps {
 }
 
 export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: PlayerOverlayProps) {
-  const { history } = useCatalogStore();
-  const playerStore = usePlayerStore();
+  const history = useCatalogStore((state) => state.history);
+  const isPlaying = useIsPlaying();
+  const playbackError = usePlayerStore((state) => state.playbackError);
+  const anime4kPreset = usePlayerStore((state) => state.anime4kPreset);
+  const autoSkipOpEd = usePlayerStore((state) => state.autoSkipOpEd);
+  const playEpisode = usePlayerStore((state) => state.playEpisode);
   const { active: isEnhancementActive } = useEnhancement();
 
   const isDrawerOpen = usePlayerUiStore((state) => state.isDrawerOpen);
-  const { isVisible, handleUserActivity } = useAutoHide(playerStore.isPlaying, isDrawerOpen);
+  const { isVisible, handleUserActivity } = useAutoHide(isPlaying, isDrawerOpen);
   const { isFullscreen, toggleFullscreen, exitFullscreen, exitFullscreenSideEffect } =
     useFullscreen();
 
@@ -60,27 +65,11 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
   } = usePlayerControllers({
     release,
     episode,
-    currentTime: playerStore.currentTime,
-    duration: playerStore.duration,
-    activeQuality: playerStore.activeQuality,
-    setQuality: playerStore.setQuality,
-    autoSkipOpEd: playerStore.autoSkipOpEd,
-    autoplayNext: playerStore.autoplayNext,
-    isPlaying: playerStore.isPlaying,
-    volume: playerStore.volume,
-    seekTo: playerStore.seekTo,
-    togglePlay: playerStore.togglePlay,
-    setVolume: playerStore.setVolume,
-    toggleMute: playerStore.toggleMute,
-    setAnime4kPreset: playerStore.setAnime4kPreset,
-    setAnime4kEnabled: playerStore.setAnime4kEnabled,
-    playEpisode: playerStore.playEpisode,
-    updateTime: playerStore.updateTime,
-    handleUserActivity,
+    onBack: handleBack,
+    onUserActivity: handleUserActivity,
+    isFullscreen,
     toggleFullscreen,
     exitFullscreen,
-    isFullscreen,
-    onBack: handleBack,
   });
 
   const watchedEpIds = useMemo(() => watchedEpisodeIds(history, release.id), [history, release.id]);
@@ -88,9 +77,9 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black select-none font-sans">
       <PlayerVideoViewport
-        playbackError={playerStore.playbackError}
+        playbackError={playbackError}
         enhancementActive={isEnhancementActive}
-        anime4kPreset={playerStore.anime4kPreset}
+        anime4kPreset={anime4kPreset}
         onTogglePlay={handleTogglePlay}
         onToggleFullscreen={toggleFullscreen}
       />
@@ -98,7 +87,7 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
       <PlayerTopBar isVisible={isVisible} release={release} onBack={handleBack} />
 
       <PlayerSkipToasts
-        autoSkipOpEd={playerStore.autoSkipOpEd}
+        autoSkipOpEd={autoSkipOpEd}
         isInsideOpening={isInsideOpening}
         isInsideEnding={isInsideEnding}
         openingStop={episode.opening?.stop}
@@ -112,18 +101,11 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
       <PlayerBottomBar
         isVisible={isVisible}
         episode={episode}
-        currentTime={playerStore.currentTime}
-        duration={playerStore.duration}
-        isPlaying={playerStore.isPlaying}
-        volume={playerStore.volume}
         hasPrev={hasPrev}
         hasNext={hasNext}
         isFullscreen={isFullscreen}
-        onSeek={handleSeek}
-        onTogglePlay={handleTogglePlay}
         onPrev={handlePrev}
         onNext={handleNext}
-        onVolumeChange={playerStore.setVolume}
         onToggleFullscreen={toggleFullscreen}
         onGoToRelease={handleGoToRelease}
       />
@@ -132,7 +114,7 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
         release={release}
         currentEpisode={episode}
         watchedEpIds={watchedEpIds}
-        onSelectEpisode={(ep) => playerStore.playEpisode(release, ep)}
+        onSelectEpisode={(ep) => playEpisode(release, ep)}
       />
     </div>
   );
