@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /** The screens the application shell can show. */
-export type Screen = "home" | "bookmarks" | "details" | "genre" | "downloads";
+export type Screen = "home" | "genres" | "genre" | "search" | "bookmarks" | "downloads" | "details";
 
 /** Every screen except details: the one the shell can remember as `previousScreen`. */
 export type RootScreen = Exclude<Screen, "details">;

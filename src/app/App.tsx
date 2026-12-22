@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { BookmarksView } from "@/features/bookmarks";
 import {
-  GenreSelector,
+  GenresView,
   GenreView,
   HeroCarousel,
   ReleaseSchedule,
   ReleasesGrid,
+  SearchView,
   useCatalogStore,
 } from "@/features/catalog";
 import { ContinueWatching } from "@/features/continue-watching";
@@ -56,9 +57,9 @@ export default function App() {
     selectReleaseWithDetails(release);
   };
 
-  const handleSelectGenre = (genre: GenreItem | null) => {
+  const handleSelectGenre = (genre: GenreItem) => {
     selectGenre(genre);
-    showScreen(genre ? "genre" : "home");
+    showScreen("genre");
   };
 
   if (isPlayerOpen && currentRelease && currentEpisode) {
@@ -111,18 +112,22 @@ export default function App() {
               <ReleasesGrid onSelectRelease={handleSelectRelease} />
 
               <ReleaseSchedule onSelectRelease={handleSelectRelease} />
-
-              <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
             </div>
+          )}
+
+          {activeScreen === "genres" && (
+            <GenresView selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
           )}
 
           {activeScreen === "genre" && selectedGenre && (
             <GenreView
               genre={selectedGenre}
               onSelectRelease={handleSelectRelease}
-              onBack={() => handleSelectGenre(null)}
+              onBack={() => showScreen("genres")}
             />
           )}
+
+          {activeScreen === "search" && <SearchView onSelectRelease={handleSelectRelease} />}
 
           {activeScreen === "bookmarks" && <BookmarksView onSelectRelease={handleSelectRelease} />}
 

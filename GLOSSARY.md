@@ -225,7 +225,7 @@ The one module through which WebView code reaches the AniLiberty catalog (`catal
 _Avoid_: API client, fetch wrapper, catalog service
 
 **Shell**:
-The application composition root (`src/app`) that shows one screen at a time and wires feature stores. Screen-selection state and the back-navigation policy live in the shared layer (`src/shared/lib/shell.ts`) because feature widgets request screen changes, and a feature never depends on the shell.
+The application composition root (`src/app`) that shows one screen at a time - Home, Genres, one Genre, Search, Bookmarks, Downloads or Release details - and wires feature stores. Screen-selection state and the back-navigation policy live in the shared layer (`src/shared/lib/shell.ts`) because feature widgets request screen changes, and a feature never depends on the shell.
 _Avoid_: router, page manager
 
 See [docs/architecture.md](docs/architecture.md) for how these concepts map onto modules, and [docs/adr/](docs/adr/) for the decisions behind them.

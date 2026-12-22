@@ -2,9 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AnimeCard,
+  GenresView,
   HeroCarousel,
   ReleaseSchedule,
   ReleasesGrid,
+  SearchView,
   useCatalogStore,
 } from "@/features/catalog";
 import type {
@@ -263,5 +265,70 @@ describe("ReleaseSchedule", () => {
 
     expect(screen.getByText(/Расписание на неделю пока пусто/)).toBeDefined();
     expect(screen.queryByRole("tab")).toBeNull();
+  });
+});
+
+describe("GenresView", () => {
+  it("shows every genre with its Release count and opens one", () => {
+    const onSelectGenre = vi.fn();
+    useCatalogStore.setState({
+      genres: [
+        { id: 1, name: "Экшн", total_releases: 12 },
+        { id: 2, name: "Драма", total_releases: 3 },
+      ],
+    });
+    render(<GenresView onSelectGenre={onSelectGenre} />);
+
+    expect(screen.getByRole("heading", { name: "Жанры" })).toBeDefined();
+    expect(screen.getByText("12 релизов")).toBeDefined();
+    expect(screen.getByText(/3 релиза/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Жанр Экшн" }));
+    expect(onSelectGenre).toHaveBeenCalledWith({ id: 1, name: "Экшн", total_releases: 12 });
+  });
+
+  it("says so when the catalog has no genres", () => {
+    useCatalogStore.setState({ genres: [] });
+    render(<GenresView onSelectGenre={() => {}} />);
+
+    expect(screen.getByText(/Жанры появятся здесь/)).toBeDefined();
+  });
+});
+
+describe("SearchView", () => {
+  it("renders the search results as Release cards", () => {
+    useCatalogStore.setState({
+      searchQuery: "второй",
+      searchResults: [release(2, "Второй")],
+      isSearching: false,
+      bookmarks: EMPTY_BOOKMARKS,
+    });
+    const onSelectRelease = vi.fn();
+    render(<SearchView onSelectRelease={onSelectRelease} />);
+
+    expect(screen.getByText("1 релиз по запросу «второй»")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Открыть Второй" }));
+    expect(onSelectRelease).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+  });
+
+  it("never renders the catalog grid", () => {
+    useCatalogStore.setState({
+      latestReleases: [release(1, "Первый")],
+      searchQuery: "",
+      searchResults: [],
+      isSearching: false,
+    });
+    render(<SearchView onSelectRelease={() => {}} />);
+
+    expect(screen.queryByText("Первый")).toBeNull();
+    expect(screen.getByText("Начните вводить запрос")).toBeDefined();
+  });
+
+  it("distinguishes an empty query from no matches", () => {
+    useCatalogStore.setState({ searchQuery: "ничего", searchResults: [], isSearching: false });
+    render(<SearchView onSelectRelease={() => {}} />);
+
+    expect(screen.getByText("Ничего не нашлось")).toBeDefined();
   });
 });

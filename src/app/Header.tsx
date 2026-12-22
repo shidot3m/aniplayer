@@ -1,167 +1,178 @@
-import { Bookmark, FolderDown, Home, Search, Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Search, Settings, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { useDownloadStore } from "@/features/downloads";
-import { useShellStore } from "@/shared/lib/shell";
-import { Badge } from "@/shared/ui/badge";
+import { type RootScreen, type Screen, useShellStore } from "@/shared/lib/shell";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { SlidingIndicator } from "@/shared/ui/sliding-indicator";
 
 interface HeaderProps {
   onOpenSettings?: () => void;
 }
 
-function AniplayerLogoMark() {
-  return (
-    <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br/srgb from-rose-600 to-rose-700 shadow-md shadow-rose-900/30 border border-white/20 transition-transform group-hover:scale-105">
-      <svg
-        viewBox="0 0 32 32"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="h-5 w-5"
-        aria-hidden="true"
-      >
-        <path d="M16 4L27.5 27H21.5L16 15.5L10.5 27H4.5L16 4Z" fill="white" />
-        <path d="M13.5 18L19.5 21.5L13.5 25V18Z" fill="#E11D48" />
-      </svg>
-    </div>
-  );
-}
+const NAV_ITEMS: { screen: RootScreen; label: string }[] = [
+  { screen: "home", label: "Каталог" },
+  { screen: "genres", label: "Жанры" },
+  { screen: "bookmarks", label: "Закладки" },
+  { screen: "downloads", label: "Загрузки" },
+];
 
+/** The link a screen belongs to; screens without one leave the indicator hidden. */
+const NAV_OF_SCREEN: Partial<Record<Screen, RootScreen>> = {
+  home: "home",
+  genres: "genres",
+  genre: "genres",
+  bookmarks: "bookmarks",
+  downloads: "downloads",
+};
+
+const SEARCH_TRIGGER_CLASS =
+  "flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-left text-xs text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:border-white/20 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent cursor-pointer";
+
+/**
+ * The shell chrome: the brand, the screens' links with one sliding indicator,
+ * and the search and settings tools. The search field is a trigger outside the
+ * search screen and the query editor on it, so the home screen never filters.
+ */
 export function Header({ onOpenSettings }: HeaderProps) {
-  const { bookmarks, searchQuery, setSearchQuery, performSearch } = useCatalogStore();
+  const { searchQuery, setSearchQuery, performSearch } = useCatalogStore();
   const { activeScreen, showScreen } = useShellStore();
-  const { downloadedEpisodes, activeDownloads } = useDownloadStore();
+  const activeDownloads = useDownloadStore(
+    (state) =>
+      Object.values(state.activeDownloads).filter((download) => download.status === "DOWNLOADING")
+        .length,
+  );
 
-  const [localQuery, setLocalQuery] = useState(searchQuery);
+  const linkRefs = useRef(new Map<RootScreen, HTMLButtonElement>());
+  const [indicatorTarget, setIndicatorTarget] = useState<HTMLElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Debounce search query 300ms
+  const isSearchScreen = activeScreen === "search";
+
+  useLayoutEffect(() => {
+    const activeLink = NAV_OF_SCREEN[activeScreen];
+    setIndicatorTarget(activeLink ? (linkRefs.current.get(activeLink) ?? null) : null);
+  }, [activeScreen]);
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchQuery(localQuery);
-      if (localQuery.trim().length > 0) {
-        performSearch(localQuery.trim());
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [localQuery, setSearchQuery, performSearch]);
+    if (isSearchScreen) searchInputRef.current?.focus();
+  }, [isSearchScreen]);
 
-  const totalBookmarks = Object.values(bookmarks).reduce((acc, list) => acc + list.length, 0);
-  const activeDownloadsCount = Object.values(activeDownloads).filter(
-    (d) => d.status === "DOWNLOADING",
-  ).length;
+  // While the search screen is open the field edits the query and the Catalog
+  // gateway is asked once the typing settles; elsewhere the field only opens it.
+  useEffect(() => {
+    if (!isSearchScreen) return;
+    searchTimer.current = setTimeout(() => performSearch(searchQuery.trim()), 300);
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    };
+  }, [isSearchScreen, searchQuery, performSearch]);
+
+  const searchNow = () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    performSearch(searchQuery.trim());
+  };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center justify-between border-b border-white/10 bg-background/80 px-6 backdrop-blur-xl">
-      {/* Left: Logo & Nav */}
-      <div className="flex items-center gap-6">
-        <button
-          type="button"
-          onClick={() => showScreen("home")}
-          className="flex items-center gap-2.5 text-left group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-xl cursor-pointer"
-        >
-          <AniplayerLogoMark />
-          <div>
-            <span className="text-base font-bold tracking-tight text-white">
-              Ani<span className="text-rose-500">player</span>
-            </span>
-            <span className="block text-[10px] text-slate-400 -mt-0.5">4K Anime Player</span>
-          </div>
-        </button>
+    <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-8 border-b border-border bg-background/80 px-6 backdrop-blur-xl">
+      <button
+        type="button"
+        onClick={() => showScreen("home")}
+        className="cursor-pointer rounded-lg text-[15px] font-bold tracking-tight text-foreground transition-colors duration-[var(--motion-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+      >
+        Aniplayer
+      </button>
 
-        <nav className="flex items-center gap-2">
-          <Button
-            variant={activeScreen === "home" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => showScreen("home")}
-            className="gap-2"
-          >
-            <Home className="h-4 w-4" />
-            <span>Каталог</span>
-          </Button>
-
-          <Button
-            variant={activeScreen === "bookmarks" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => showScreen("bookmarks")}
-            className="gap-2 relative"
-          >
-            <Bookmark className="h-4 w-4 text-rose-400" />
-            <span>Закладки</span>
-            {totalBookmarks > 0 && (
-              <Badge variant="rose" className="h-5 px-1.5 text-[10px]">
-                {totalBookmarks}
-              </Badge>
-            )}
-          </Button>
-
-          <Button
-            variant={activeScreen === "downloads" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => showScreen("downloads")}
-            className="gap-2 relative"
-          >
-            <FolderDown className="h-4 w-4 text-rose-400" />
-            <span>Скачанные</span>
-            {downloadedEpisodes.length > 0 && (
-              <Badge
-                variant="secondary"
-                className="h-5 px-1.5 text-[10px] bg-white/10 text-slate-300"
-              >
-                {downloadedEpisodes.length}
-              </Badge>
-            )}
-            {activeDownloadsCount > 0 && (
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
-              </span>
-            )}
-          </Button>
-        </nav>
-      </div>
-
-      {/* Center: Search Bar */}
-      <div className="flex-1 max-w-md mx-6">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-          <Input
-            value={localQuery}
-            onChange={(e) => {
-              setLocalQuery(e.target.value);
-              if (activeScreen !== "home" && e.target.value.trim().length > 0) {
-                showScreen("home");
-              }
-            }}
-            placeholder="Поиск аниме по названию..."
-            className="pl-9 pr-8 bg-white/5 border-white/10 text-xs h-9 focus:border-rose-500 rounded-xl backdrop-blur-md"
-          />
-          {localQuery && (
-            <button
-              type="button"
-              aria-label="Очистить поиск"
-              onClick={() => {
-                setLocalQuery("");
-                setSearchQuery("");
-              }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-rose-500 rounded"
-            >
-              ✕
-            </button>
+      <nav aria-label="Основная навигация" className="relative flex items-center gap-6">
+        <SlidingIndicator
+          target={indicatorTarget}
+          className={cn(
+            "-bottom-1.5 h-px bg-foreground transition-opacity duration-[var(--motion-hover)]",
+            indicatorTarget ? "opacity-100" : "opacity-0",
           )}
-        </div>
-      </div>
+        />
+        {NAV_ITEMS.map(({ screen, label }) => {
+          const isCurrent = NAV_OF_SCREEN[activeScreen] === screen;
+          return (
+            <button
+              key={screen}
+              ref={(element) => {
+                if (element) linkRefs.current.set(screen, element);
+                else linkRefs.current.delete(screen);
+              }}
+              type="button"
+              aria-current={isCurrent ? "page" : undefined}
+              onClick={() => showScreen(screen)}
+              className={cn(
+                "relative z-10 cursor-pointer rounded-sm py-1 text-[13px] transition-colors duration-[var(--motion-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden",
+                isCurrent ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+              {screen === "downloads" && activeDownloads > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent"
+                />
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Right: Actions / Settings */}
-      <div className="flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-3">
+        {isSearchScreen ? (
+          <div className="flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-muted-foreground transition-colors duration-[var(--motion-hover)] focus-within:border-white/25">
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchNow();
+              }}
+              placeholder="Поиск по каталогу"
+              aria-label="Поиск по каталогу"
+              className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-faint"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Очистить поиск"
+                onClick={() => {
+                  setSearchQuery("");
+                  performSearch("");
+                }}
+                className="grid cursor-pointer place-items-center text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => showScreen("search")}
+            aria-label="Поиск по каталогу"
+            className={SEARCH_TRIGGER_CLASS}
+          >
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Поиск по каталогу</span>
+          </button>
+        )}
+
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={onOpenSettings}
+          aria-label="Настройки"
           title="Настройки"
-          className="rounded-xl border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-md"
+          className="rounded-lg text-muted-foreground hover:text-foreground"
         >
-          <Settings className="h-4 w-4 text-slate-300" />
+          <Settings className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </header>
