@@ -1,8 +1,6 @@
 import { CheckCircle2, Download, MoreVertical, Play } from "lucide-react";
-import { useState } from "react";
-import { formatPosterUrl } from "@/shared/lib/releaseUtils";
 import { formatTime } from "@/shared/lib/utils";
-import type { EpisodeItem } from "@/shared/types";
+import type { EpisodeItem, ImageSource } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
 import {
   DropdownMenu,
@@ -10,10 +8,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { Poster } from "@/shared/ui/poster";
 
 export interface EpisodeCardProps {
   ep: EpisodeItem;
-  fallbackPoster?: string;
+  fallbackSource?: ImageSource | null;
   isWatched: boolean;
   isDownloading: boolean;
   onPlay: () => void;
@@ -23,25 +22,13 @@ export interface EpisodeCardProps {
 
 export function EpisodeCard({
   ep,
-  fallbackPoster,
+  fallbackSource,
   isWatched,
   isDownloading,
   onPlay,
   onToggleWatched,
   onDownload,
 }: EpisodeCardProps) {
-  const [imgError, setImgError] = useState(false);
-  const rawThumb =
-    ep.preview?.optimized?.src ||
-    ep.preview?.src ||
-    ep.preview?.optimized?.preview ||
-    ep.preview?.preview ||
-    ep.preview?.optimized?.thumbnail ||
-    ep.preview?.thumbnail;
-
-  const primaryThumb = formatPosterUrl(rawThumb);
-  const finalThumb = imgError ? fallbackPoster : primaryThumb || fallbackPoster;
-
   return (
     <div
       className={`group relative aspect-video w-full overflow-hidden rounded-2xl border ${
@@ -59,23 +46,13 @@ export function EpisodeCard({
       />
 
       {/* Preview Image with Fallback */}
-      {finalThumb ? (
-        <img
-          src={finalThumb}
-          alt={`Эпизод ${ep.ordinal}`}
-          loading="lazy"
-          className="pointer-events-none h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={() => {
-            if (!imgError && fallbackPoster && primaryThumb !== fallbackPoster) {
-              setImgError(true);
-            }
-          }}
-        />
-      ) : (
-        <div className="pointer-events-none flex h-full w-full items-center justify-center bg-linear-to-br/srgb from-black to-[#121318] p-4 text-center">
-          <span className="text-xs text-slate-400">Эпизод {ep.ordinal}</span>
-        </div>
-      )}
+      <Poster
+        source={ep}
+        fallback={fallbackSource}
+        size="card"
+        alt={`Эпизод ${ep.ordinal}`}
+        className="pointer-events-none transition-transform duration-500 group-hover:scale-105"
+      />
 
       {/* Persistent Watched Visual Indicator (Always visible) */}
       {isWatched && (

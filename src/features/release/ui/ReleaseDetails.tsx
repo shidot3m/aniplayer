@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
-import { findBookmarkCategory, formatPosterUrl, isReleaseWatched } from "@/shared/lib/releaseUtils";
+import { findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
 import { resumePositionOf } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
@@ -43,9 +43,6 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
     playEpisode(release, episode, position ?? resumePositionOf(history, release.id, episode.id));
   };
 
-  const fallbackPoster = formatPosterUrl(
-    release.poster?.preview || release.poster?.src || release.poster?.thumbnail,
-  );
   const currentCategory = findBookmarkCategory(bookmarks, release.id);
   const isWatched = isReleaseWatched(release, history, currentCategory);
   const totalRelatedCount = franchises.reduce(
@@ -93,7 +90,7 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
           <EpisodesTabContent
             episodes={release.episodes}
             releaseId={release.id}
-            fallbackPoster={fallbackPoster}
+            fallbackSource={release.poster}
             history={history}
             downloadingEpIds={downloadingEpIds}
             isDownloadingAll={isDownloadingAll}

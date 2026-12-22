@@ -1,5 +1,4 @@
 import { Bookmark, CheckCircle2, Play } from "lucide-react";
-import { CDN_BASE_URL } from "@/shared/lib/constants";
 import { CATEGORY_NAMES, findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
 import type { BookmarkCategory, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
@@ -9,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { Poster } from "@/shared/ui/poster";
 import { useCatalogStore } from "../state/catalogStore";
 
 interface AnimeCardProps {
@@ -21,15 +21,6 @@ export function AnimeCard({ release, onClick }: AnimeCardProps) {
 
   const currentCategory = findBookmarkCategory(bookmarks, release.id);
   const isWatched = isReleaseWatched(release, history, currentCategory);
-
-  const posterUrl =
-    release.poster?.src || release.poster?.preview || release.poster?.thumbnail || "";
-  const formattedPoster =
-    posterUrl.startsWith("http") || posterUrl.startsWith("data:")
-      ? posterUrl
-      : posterUrl
-        ? `${CDN_BASE_URL}${posterUrl}`
-        : "";
 
   const totalEps = release.episodes_total
     ? `${release.episodes_total} эп.`
@@ -54,22 +45,12 @@ export function AnimeCard({ release, onClick }: AnimeCardProps) {
       />
 
       {/* Poster Image */}
-      {formattedPoster ? (
-        <img
-          src={formattedPoster}
-          alt={release.name.main}
-          loading="lazy"
-          className="pointer-events-none h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={(e) => {
-            // Fallback if image load fails
-            (e.target as HTMLElement).style.display = "none";
-          }}
-        />
-      ) : (
-        <div className="pointer-events-none flex h-full w-full items-center justify-center bg-linear-to-br/srgb from-black to-[#121318] p-4 text-center">
-          <span className="text-xs text-slate-400 line-clamp-3">{release.name.main}</span>
-        </div>
-      )}
+      <Poster
+        source={release}
+        size="card"
+        alt={release.name.main}
+        className="pointer-events-none transition-transform duration-500 group-hover:scale-105"
+      />
 
       {/* Persistent Watched Visual Indicator (Always visible) */}
       {isWatched && (

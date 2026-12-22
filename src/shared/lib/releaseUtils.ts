@@ -1,5 +1,4 @@
 import type { BookmarkCategory, BookmarkItem, HistoryItem, Release } from "../types";
-import { CDN_BASE_URL } from "./constants";
 import { areAllEpisodesWatched } from "./watchProgress";
 
 export const CATEGORY_NAMES: Record<BookmarkCategory, string> = {
@@ -11,13 +10,6 @@ export const CATEGORY_NAMES: Record<BookmarkCategory, string> = {
   FAVORITES: "Любимое",
   WATCHED: "Просмотрено",
 };
-
-export function formatPosterUrl(rawUrl?: string | null): string {
-  if (!rawUrl) return "";
-  if (rawUrl.startsWith("http") || rawUrl.startsWith("data:")) return rawUrl;
-  const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
-  return `${CDN_BASE_URL}${cleanPath}`;
-}
 
 export function findBookmarkCategory(
   bookmarks: Record<BookmarkCategory, BookmarkItem[]>,

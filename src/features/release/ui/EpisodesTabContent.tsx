@@ -1,13 +1,13 @@
 import { CheckCircle2, Download } from "lucide-react";
 import { historyEntryFor, historyIsCompleted, watchedEpisodeIds } from "@/shared/lib/watchProgress";
-import type { EpisodeItem, HistoryItem } from "@/shared/types";
+import type { EpisodeItem, HistoryItem, ImageSource } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
 import { EpisodeCard } from "./EpisodeCard";
 
 interface EpisodesTabContentProps {
   episodes?: EpisodeItem[];
   releaseId: number;
-  fallbackPoster?: string;
+  fallbackSource?: ImageSource | null;
   history: HistoryItem[];
   downloadingEpIds: Record<string, boolean>;
   isDownloadingAll: boolean;
@@ -20,7 +20,7 @@ interface EpisodesTabContentProps {
 export function EpisodesTabContent({
   episodes,
   releaseId,
-  fallbackPoster,
+  fallbackSource,
   history,
   downloadingEpIds,
   isDownloadingAll,
@@ -77,7 +77,7 @@ export function EpisodesTabContent({
             <EpisodeCard
               key={episode.id}
               ep={episode}
-              fallbackPoster={fallbackPoster}
+              fallbackSource={fallbackSource}
               isWatched={isWatched}
               isDownloading={!!downloadingEpIds[episode.id]}
               onPlay={() => onPlay(episode)}

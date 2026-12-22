@@ -154,6 +154,10 @@ _Avoid_: controls, playback controller
 What the player's chrome has open — the Episode drawer and the settings menu — owned by `playerUiStore`. Opening it re-renders only the surfaces that read it, never the Transport, and it never reaches the Playback session.
 _Avoid_: overlay state, modal state
 
+**Poster**:
+The one shared media component (`src/shared/ui/poster.tsx`) that turns a Release, a bookmark snapshot, an Episode or an ImageSource into an image: it picks the image variant, joins the CDN base and draws the common placeholder. Its size vocabulary is `card`, `hero` and `row`.
+_Avoid_: thumbnail, cover, image widget
+
 ### Platform
 
 **Install channel**:

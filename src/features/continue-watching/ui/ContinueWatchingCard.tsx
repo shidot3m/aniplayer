@@ -1,7 +1,7 @@
 import { Play } from "lucide-react";
-import { formatPosterUrl } from "@/shared/lib/releaseUtils";
 import { formatTime } from "@/shared/lib/utils";
 import type { EpisodeItem, Release } from "@/shared/types";
+import { Poster } from "@/shared/ui/poster";
 import type { ContinueWatchingCardItem } from "./continueWatchingItems";
 
 interface ContinueWatchingCardProps {
@@ -17,14 +17,6 @@ export function ContinueWatchingCard({
 }: ContinueWatchingCardProps) {
   const { release, targetEpisode } = item;
   const title = release?.name?.main || `Аниме #${item.releaseId}`;
-  const poster =
-    release?.poster?.src ||
-    release?.poster?.preview ||
-    release?.poster?.optimized?.src ||
-    release?.poster?.optimized?.preview ||
-    release?.poster?.thumbnail ||
-    "";
-  const formattedPoster = formatPosterUrl(poster);
 
   const handlePlay = () => {
     if (release && targetEpisode) {
@@ -37,19 +29,13 @@ export function ContinueWatchingCard({
   return (
     <div className="group relative flex w-[310px] sm:w-[330px] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#12131A] p-3 transition-all duration-300 hover:border-rose-500/40 hover:bg-[#161824] hover:shadow-xl hover:shadow-rose-950/20">
       <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-black/50 border border-white/10">
-        {formattedPoster ? (
-          <img
-            src={formattedPoster}
-            alt={title}
-            loading="eager"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-slate-900 text-[10px] text-slate-500">
-            N/A
-          </div>
-        )}
+        <Poster
+          source={release}
+          size="card"
+          alt={title}
+          loading="eager"
+          className="transition-transform duration-300 group-hover:scale-105"
+        />
         <button
           type="button"
           aria-label="Воспроизвести эпизод"

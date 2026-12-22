@@ -1,17 +1,11 @@
 import { Sparkles } from "lucide-react";
-import { CDN_BASE_URL } from "@/shared/lib/constants";
 import type { GenreItem } from "@/shared/types";
+import { Poster } from "@/shared/ui/poster";
 import { useCatalogStore } from "../state/catalogStore";
 
 interface GenreSelectorProps {
   selectedGenre: GenreItem | null;
   onSelectGenre: (genre: GenreItem | null) => void;
-}
-
-function formatGenreImageUrl(rawUrl?: string | null): string {
-  if (!rawUrl) return "";
-  if (rawUrl.startsWith("http") || rawUrl.startsWith("data:")) return rawUrl;
-  return `${CDN_BASE_URL}${rawUrl}`;
 }
 
 export function GenreSelector({ selectedGenre, onSelectGenre }: GenreSelectorProps) {
@@ -42,9 +36,6 @@ export function GenreSelector({ selectedGenre, onSelectGenre }: GenreSelectorPro
       <div className="grid grid-cols-2 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {genres.map((g: GenreItem) => {
           const isSelected = selectedGenre?.id === g.id;
-          const imgUrl = formatGenreImageUrl(
-            g.image?.optimized?.preview || g.image?.preview || g.image?.thumbnail,
-          );
 
           return (
             <button
@@ -59,19 +50,12 @@ export function GenreSelector({ selectedGenre, onSelectGenre }: GenreSelectorPro
               }`}
             >
               {/* Genre Background Image with exact 2:3 vertical poster proportions */}
-              {imgUrl ? (
-                <img
-                  src={imgUrl}
-                  alt={g.name}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br/srgb from-black to-[#121318]" />
-              )}
+              <Poster
+                source={g.image}
+                size="card"
+                alt={g.name}
+                className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"
+              />
 
               {/* Dark subtle gradient overlay to keep text readable */}
               <div className="absolute inset-0 bg-linear-to-t/srgb from-black/95 via-black/40 to-transparent" />

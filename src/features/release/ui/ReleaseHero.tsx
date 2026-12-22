@@ -1,6 +1,6 @@
 import { Bookmark, CheckCircle2, ChevronDown, Clock, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORY_NAMES, formatPosterUrl } from "@/shared/lib/releaseUtils";
+import { CATEGORY_NAMES } from "@/shared/lib/releaseUtils";
 import { formatDurationMinutes, formatTotalWatchTime } from "@/shared/lib/utils";
 import type { BookmarkCategory, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { Poster } from "@/shared/ui/poster";
 
 interface ReleaseHeroProps {
   release: Release;
@@ -60,9 +61,6 @@ export function ReleaseHero({
     };
   }, [descText]);
 
-  const formattedPoster = formatPosterUrl(
-    release.poster?.src || release.poster?.preview || release.poster?.thumbnail,
-  );
   const totalEpisodesCount = release.episodes_total || release.episodes?.length || 0;
   const avgDuration = release.average_duration_of_episode || 24;
   const watchTimeStr = formatTotalWatchTime(totalEpisodesCount, avgDuration);
@@ -70,17 +68,7 @@ export function ReleaseHero({
   return (
     <div className="mb-10 flex flex-col gap-8 md:flex-row">
       <div className="relative aspect-[2/3] w-full max-w-[280px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#12131A] shadow-2xl mx-auto md:mx-0">
-        {formattedPoster ? (
-          <img
-            src={formattedPoster}
-            alt={release.name.main}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-slate-500">
-            Нет постера
-          </div>
-        )}
+        <Poster source={release} size="hero" alt={release.name.main} loading="eager" />
         {isWatched && (
           <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-md border border-emerald-500/50 bg-emerald-950/90 px-2.5 py-1 text-xs font-semibold text-emerald-400 backdrop-blur-xl shadow-lg shadow-black/50">
             <CheckCircle2 className="h-3.5 w-3.5" />

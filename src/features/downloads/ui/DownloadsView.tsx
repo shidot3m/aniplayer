@@ -14,13 +14,13 @@ import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
 import { type DownloadRequest, downloadRequestOf } from "@/shared/lib/downloadRequest";
 import { offlineOf, qualityOf } from "@/shared/lib/episode";
-import { formatPosterUrl } from "@/shared/lib/releaseUtils";
 import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
 import { watchedEpisodeIdsByRelease } from "@/shared/lib/watchProgress";
 import type { DownloadedEpisodeMeta, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Poster } from "@/shared/ui/poster";
 import { useDownloadStore } from "../state/downloadStore";
 
 const NO_WATCHED_EPISODES: ReadonlySet<string> = new Set();
@@ -155,13 +155,6 @@ function DownloadedReleaseCard({
 }) {
   const preferredQuality = usePlayerStore((s) => s.preferredQuality);
   const title = release?.name?.main || `Аниме #${releaseId}`;
-  const poster = formatPosterUrl(
-    release?.poster?.src ||
-      release?.poster?.preview ||
-      release?.poster?.optimized?.src ||
-      release?.poster?.optimized?.preview ||
-      release?.poster?.thumbnail,
-  );
   // Only completed episodes count as offline: an interrupted download is indexed but has no
   // playlist, and the header must not present it as a series ready to watch (issue #78).
   const completed = items.filter((item) => item.download_status === "COMPLETED");
@@ -179,13 +172,7 @@ function DownloadedReleaseCard({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-black/40 border border-white/10">
-            {poster ? (
-              <img src={poster} alt={title} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-500">
-                N/A
-              </div>
-            )}
+            <Poster source={release} size="row" alt={title} />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-white truncate">{title}</h3>

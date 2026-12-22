@@ -1,7 +1,7 @@
 import { CheckCircle2, Play, X } from "lucide-react";
-import { CDN_BASE_URL } from "@/shared/lib/constants";
 import { formatTime } from "@/shared/lib/utils";
 import type { EpisodeItem, Release } from "@/shared/types";
+import { Poster } from "@/shared/ui/poster";
 import { usePlayerUiStore } from "../state/playerUiStore";
 
 interface EpisodeDrawerProps {
@@ -57,22 +57,6 @@ export function EpisodeDrawer({
             const isCurrent = ep.id === currentEpisode.id;
             const isWatched = watchedEpIds.has(ep.id);
 
-            const rawThumb =
-              ep.preview?.optimized?.src ||
-              ep.preview?.src ||
-              ep.preview?.optimized?.preview ||
-              ep.preview?.preview ||
-              ep.preview?.optimized?.thumbnail ||
-              ep.preview?.thumbnail;
-            const fallbackPoster =
-              release.poster?.preview || release.poster?.src || release.poster?.thumbnail;
-            const targetThumb = rawThumb || fallbackPoster;
-            const formattedThumb = targetThumb?.startsWith("http")
-              ? targetThumb
-              : targetThumb
-                ? `${CDN_BASE_URL}${targetThumb.startsWith("/") ? targetThumb : `/${targetThumb}`}`
-                : "";
-
             return (
               <button
                 key={ep.id}
@@ -89,17 +73,12 @@ export function EpisodeDrawer({
               >
                 {/* Thumbnail */}
                 <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-black/40">
-                  {formattedThumb ? (
-                    <img
-                      src={formattedThumb}
-                      alt={`Эпизод ${ep.ordinal}`}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-500">
-                      #{ep.ordinal}
-                    </div>
-                  )}
+                  <Poster
+                    source={ep}
+                    fallback={release.poster}
+                    size="row"
+                    alt={`Эпизод ${ep.ordinal}`}
+                  />
 
                   {isCurrent && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-rose-400">
