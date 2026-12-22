@@ -1,9 +1,6 @@
-import { CheckCircle2, Play } from "lucide-react";
-import { findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
+import { CATEGORY_NAMES, findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
 import type { Release } from "@/shared/types";
-import { Badge } from "@/shared/ui/badge";
-import { BookmarkMenu } from "@/shared/ui/bookmark-menu";
-import { Poster } from "@/shared/ui/poster";
+import { PosterOverlay, type PosterOverlayStatus } from "@/shared/ui/poster-overlay";
 import { useCatalogStore } from "../state/catalogStore";
 
 interface AnimeCardProps {
@@ -11,113 +8,57 @@ interface AnimeCardProps {
   onClick: () => void;
 }
 
+/**
+ * A Release in the night-cinema grid: the shared Poster overlay with the Bookmark
+ * status, the content facts and the quick Bookmark action, and the title under it.
+ * The whole poster opens the Release; the Bookmark trigger sits above that target,
+ * so saving a Release never opens it.
+ */
 export function AnimeCard({ release, onClick }: AnimeCardProps) {
   const { bookmarks, history, setBookmark, removeBookmark } = useCatalogStore();
 
   const currentCategory = findBookmarkCategory(bookmarks, release.id);
   const isWatched = isReleaseWatched(release, history, currentCategory);
+  const title = release.name.main;
 
-  const totalEps = release.episodes_total
-    ? `${release.episodes_total} эп.`
-    : release.episodes?.length
-      ? `${release.episodes.length} эп.`
-      : "Онгоинг";
+  const episodes = release.episodes_total ?? release.episodes?.length ?? null;
+  const facts = release.type?.description ?? undefined;
+
+  const status: PosterOverlayStatus | undefined = currentCategory
+    ? { label: CATEGORY_NAMES[currentCategory], tone: "accent" }
+    : isWatched
+      ? { label: "Просмотрено", tone: "success" }
+      : release.is_ongoing
+        ? { label: "Онгоинг", tone: "neutral" }
+        : undefined;
 
   return (
-    <div
-      className={`group relative aspect-[2/3] w-full overflow-hidden rounded-2xl border ${
-        isWatched
-          ? "border-emerald-500/30 hover:border-emerald-500/60 shadow-emerald-950/20"
-          : "border-white/10 hover:border-white/25"
-      } bg-white/[0.02] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl`}
-    >
-      {/* Clickable Card Action */}
-      <button
-        type="button"
-        aria-label={`Открыть ${release.name.main}`}
-        onClick={onClick}
-        className="absolute inset-0 z-10 h-full w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-      />
-
-      {/* Poster Image */}
-      <Poster
+    <div className="group card-tone min-w-0">
+      <PosterOverlay
         source={release}
-        size="card"
-        alt={release.name.main}
-        className="pointer-events-none transition-transform duration-500 group-hover:scale-105"
-      />
-
-      {/* Persistent Watched Visual Indicator (Always visible) */}
-      {isWatched && (
-        <div className="absolute left-2.5 top-2.5 z-20 flex items-center gap-1 rounded-md border border-emerald-500/50 bg-emerald-950/85 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 backdrop-blur-xl shadow-lg shadow-black/40">
-          <CheckCircle2 className="h-3 w-3 shrink-0" />
-          <span>Просмотрено</span>
-        </div>
-      )}
-
-      {/* Watched Bottom Accent Bar */}
-      {isWatched && (
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-emerald-500/80 z-20" />
-      )}
-
-      {/* Top Badges - Only visible on hover */}
-      <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between pointer-events-none z-10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300">
-        {!isWatched && release.type?.description ? (
-          <Badge
-            variant="secondary"
-            className="backdrop-blur-xl bg-black/70 text-[10px] py-0.5 px-2 border-white/15 text-white"
-          >
-            {release.type.description}
-          </Badge>
-        ) : (
-          <div />
-        )}
-        <Badge
-          variant="outline"
-          className="backdrop-blur-xl bg-black/70 text-[10px] py-0.5 px-2 border-white/15 text-slate-200"
-        >
-          {totalEps}
-        </Badge>
-      </div>
-
-      {/* Quick Bookmark Action Menu - Only visible on hover */}
-      <div className="absolute right-2.5 top-10 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300">
-        <BookmarkMenu
-          currentCategory={currentCategory}
-          onSelect={(category) => setBookmark(release.id, category, release)}
-          onRemove={() => removeBookmark(release.id)}
-          align="right"
+        alt={title}
+        status={status}
+        facts={facts}
+        bookmark={{
+          currentCategory,
+          onSelect: (category) => setBookmark(release.id, category, release),
+          onRemove: () => removeBookmark(release.id),
+        }}
+        className="aspect-[2/3]"
+      >
+        <button
+          type="button"
+          aria-label={`Открыть ${title}`}
+          onClick={onClick}
+          className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
         />
-      </div>
-
-      {/* Hover Glass Darkening Overlay with Details - Only visible on hover */}
-      <div className="absolute inset-0 z-10 flex flex-col justify-end bg-linear-to-t/srgb from-black/95 via-black/75 to-transparent p-3.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none">
-        <h4 className="text-xs font-bold text-white line-clamp-2 leading-tight">
-          {release.name.main}
-        </h4>
-        {(release.name.english || release.name.alternative) && (
-          <p className="mt-0.5 text-[10px] text-slate-300 line-clamp-1">
-            {release.name.english || release.name.alternative}
-          </p>
-        )}
-
-        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/15">
-          <span>{release.year || "—"}</span>
-          <span className="flex items-center gap-1.5 text-rose-400 group-hover:text-rose-300 font-medium">
-            {isWatched ? (
-              <>
-                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                <span className="text-emerald-300">Пересмотреть</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3 w-3 fill-current" />
-                <span>Смотреть</span>
-              </>
-            )}
-          </span>
-        </div>
-      </div>
+      </PosterOverlay>
+      <p className="mt-2 line-clamp-2 text-xs leading-snug text-foreground" title={title}>
+        {title}
+      </p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">
+        {[release.year, episodes !== null ? `${episodes} эп.` : null].filter(Boolean).join(" · ")}
+      </p>
     </div>
   );
 }

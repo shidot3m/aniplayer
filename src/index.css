@@ -219,6 +219,61 @@ body {
   }
 }
 
+/* The poster grid shared by the home sections: the reference's auto-fill tracks. */
+@utility poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+  column-gap: 18px;
+  row-gap: 22px;
+}
+
+/* Card hover is a tone change, no scale (ADR 0018), gated by pointer and motion. */
+@media (hover: hover) {
+  .card-tone img {
+    transition: filter var(--motion-hover) var(--ease-out-strong);
+  }
+
+  .card-tone:hover img,
+  .card-tone:focus-within img {
+    filter: brightness(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-tone img {
+    transition: none;
+  }
+}
+
+/* The hero's scrims: a vertical fade into the page and a left wash that keeps the
+   title readable over any artwork; the glow is the runtime accent the artwork set. */
+.hero-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-background) 72%, transparent) 0%,
+      color-mix(in srgb, var(--color-background) 12%, transparent) 30%,
+      color-mix(in srgb, var(--color-background) 55%, transparent) 62%,
+      var(--color-background) 100%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-background) 86%, transparent),
+      transparent 62%
+    );
+}
+
+.hero-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    70% 55% at 18% 72%,
+    color-mix(in srgb, var(--accent) 45%, transparent),
+    transparent 72%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .screen-enter,
   .panel-enter {

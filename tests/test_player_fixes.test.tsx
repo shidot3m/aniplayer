@@ -176,12 +176,9 @@ describe("User Bug Fixes Verification", () => {
     // Must render Continue Watching section
     expect(screen.getByText("Продолжить просмотр")).toBeDefined();
 
-    // Must have carousel scroll navigation buttons
-    expect(screen.getByLabelText("Прокрутить назад")).toBeDefined();
-    expect(screen.getByLabelText("Прокрутить вперед")).toBeDefined();
-
-    // Must show next episode 5
+    // The strip is a grid now: no scroll arrows, and the next Episode is offered explicitly.
+    expect(screen.queryByLabelText("Прокрутить назад")).toBeNull();
     expect(screen.getByText("Серия 5")).toBeDefined();
-    expect(screen.getByText("Следующая")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Начать серию" })).toBeDefined();
   });
 });

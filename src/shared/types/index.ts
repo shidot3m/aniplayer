@@ -89,6 +89,19 @@ export interface ReleaseDetails extends ReleasePreview {
 
 export type Release = ReleaseDetails;
 
+/** A Release airing this week, as the Schedule names it: the preview plus its weekday. */
+export interface ScheduleRelease extends ReleasePreview {
+  publish_day?: ReleaseType | null;
+}
+
+/** One airing of a Release in the week's Schedule, with the Episode it shows or owes. */
+export interface ScheduleWeekEntry {
+  release: ScheduleRelease | null;
+  full_season_is_released: boolean | null;
+  published_release_episode: EpisodeItem | null;
+  next_release_episode_number: number | null;
+}
+
 export interface BookmarkItem {
   release_id: number;
   category: BookmarkCategory;

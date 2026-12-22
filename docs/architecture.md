@@ -102,7 +102,7 @@ Playback state needs no event channel: it is read off the media element the page
 
 ### Catalog and library
 
-1. `App` mounts and calls `catalogStore.loadInitialData()`: the latest Releases through the catalog gateway, history through `db_get_all_history` inside Tauri, then bookmarks and genres.
+1. `App` mounts and calls `catalogStore.loadInitialData()`: the latest Releases through the catalog gateway, history through `db_get_all_history` inside Tauri, then bookmarks, genres and the week Schedule.
 2. Search, genre pagination, and release details call the catalog gateway (`catalogApi` in `src/features/catalog/api/`): one operation per catalog method. Inside Tauri the IPC transport asks the matching `api_*` command first and falls back to a direct `fetch` against the same AniLiberty base URL; in a plain browser HTTP is the only transport. The store never picks a transport. The catalog answers a Franchise with its Releases in storage order, so the gateway re-sorts them by `sort_order` for both transports before the Release page shows the related tabs.
 3. Release details are cached in the store and in browser storage; a bookmark stores a JSON snapshot of the Release.
 4. Bookmarks and watch progress are optimistic in the store and persisted through `db_save_bookmark` / `db_save_history`. Watch progress is saved at most every 4 seconds while playing and on pause/unmount; the Episode module decides completion at 90% of an Episode's duration, and the Watch progress module owns that verdict for every surface that reads watched-ness.

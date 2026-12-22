@@ -1,9 +1,12 @@
 import type {
+  EpisodeItem,
   FranchiseItem,
   FranchiseReleaseItem,
   GenreItem,
   GenreReleasesPage,
   Release,
+  ScheduleRelease,
+  ScheduleWeekEntry,
 } from "@/shared/types";
 import { type CatalogTransport, defaultCatalogTransport } from "./catalogTransports";
 
@@ -15,6 +18,7 @@ export interface CatalogApi {
   getGenreReleasesPage(genreId: number, page: number, limit: number): Promise<GenreReleasesPage>;
   getReleaseFranchises(releaseId: number): Promise<FranchiseItem[]>;
   searchReleases(query: string): Promise<Release[]>;
+  scheduleWeek(): Promise<ScheduleWeekEntry[]>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,6 +79,26 @@ function orderFranchiseReleases(franchises: FranchiseItem[]): FranchiseItem[] {
   );
 }
 
+/**
+ * The week answers as an envelope of airings; a bare list is accepted too. Each airing is
+ * normalized so the UI never reads a missing field: a Release, the Episode shown or owed,
+ * and the flags the API leaves optional all arrive as null instead of undefined.
+ */
+function parseScheduleWeek(data: unknown): ScheduleWeekEntry[] {
+  const payload = isRecord(data) ? (data as { data?: unknown }).data : data;
+  if (!Array.isArray(payload)) return [];
+  return payload.filter(isRecord).map((raw) => ({
+    release: isRecord(raw.release) ? (raw.release as unknown as ScheduleRelease) : null,
+    full_season_is_released:
+      typeof raw.full_season_is_released === "boolean" ? raw.full_season_is_released : null,
+    published_release_episode: isRecord(raw.published_release_episode)
+      ? (raw.published_release_episode as unknown as EpisodeItem)
+      : null,
+    next_release_episode_number:
+      typeof raw.next_release_episode_number === "number" ? raw.next_release_episode_number : null,
+  }));
+}
+
 /** The gateway itself: operations over one transport, each parsing its own answer. */
 export function createCatalogApi(transport: CatalogTransport): CatalogApi {
   return {
@@ -88,6 +112,7 @@ export function createCatalogApi(transport: CatalogTransport): CatalogApi {
         parseList<FranchiseItem>(await transport.releaseFranchises(releaseId)),
       ),
     searchReleases: async (query) => parseList<Release>(await transport.searchReleases(query)),
+    scheduleWeek: async () => parseScheduleWeek(await transport.scheduleWeek()),
   };
 }
 

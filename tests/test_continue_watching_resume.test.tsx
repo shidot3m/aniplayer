@@ -123,4 +123,27 @@ describe("ContinueWatching resume position", () => {
     expect(screen.getByText("0%")).toBeDefined();
     expect(screen.queryByText("24:00")).toBeNull();
   });
+
+  it("opens the Release from the card", () => {
+    useCatalogStore.setState({ history: [baseHistoryItem({ last_position: 76 })] });
+    const onSelectRelease = vi.fn();
+    render(<ContinueWatching onSelectRelease={onSelectRelease} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Открыть Тестовый тайтл" }));
+
+    expect(onSelectRelease).toHaveBeenCalledWith(mockRelease);
+  });
+
+  it("keeps the quick Bookmark from playing or opening the Release", () => {
+    useCatalogStore.setState({ history: [baseHistoryItem({ last_position: 76 })] });
+    const playEpisode = vi.fn().mockResolvedValue(undefined);
+    usePlayerStore.setState({ playEpisode });
+    const onSelectRelease = vi.fn();
+    render(<ContinueWatching onSelectRelease={onSelectRelease} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Добавить в закладки" }));
+
+    expect(playEpisode).not.toHaveBeenCalled();
+    expect(onSelectRelease).not.toHaveBeenCalled();
+  });
 });

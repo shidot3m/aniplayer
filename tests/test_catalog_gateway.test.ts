@@ -14,6 +14,7 @@ function fakeTransport(label: string): CatalogTransport {
     genreReleases: vi.fn(async () => ({ data: [`${label}:genre`] })),
     releaseFranchises: vi.fn(async () => [`${label}:franchises`]),
     searchReleases: vi.fn(async () => [`${label}:search`]),
+    scheduleWeek: vi.fn(async () => ({ data: [`${label}:schedule`] })),
   };
 }
 
@@ -29,6 +30,7 @@ function brokenTransport(error: Error): CatalogTransport {
     genreReleases: vi.fn(fail),
     releaseFranchises: vi.fn(fail),
     searchReleases: vi.fn(fail),
+    scheduleWeek: vi.fn(fail),
   };
 }
 
@@ -72,6 +74,17 @@ describe("catalog transport policy", () => {
     });
 
     await expect(transport.genres()).rejects.toBe(httpError);
+  });
+
+  it("routes the schedule week through the same policy as every operation", async () => {
+    const ipc = fakeTransport("ipc");
+    const http = fakeTransport("http");
+    const insideTauri = resilientCatalogTransport({ ipc, http, isTauri: () => true });
+    const browser = resilientCatalogTransport({ ipc, http, isTauri: () => false });
+
+    await expect(insideTauri.scheduleWeek()).resolves.toEqual({ data: ["ipc:schedule"] });
+    expect(http.scheduleWeek).not.toHaveBeenCalled();
+    await expect(browser.scheduleWeek()).resolves.toEqual({ data: ["http:schedule"] });
   });
 });
 
@@ -146,5 +159,63 @@ describe("catalog api genre page", () => {
       releases: [{ id: 7 }],
       pagination: { total: 1, count: 1, per_page: 30, current_page: 1, total_pages: 1 },
     });
+  });
+});
+
+describe("catalog api schedule week", () => {
+  it("unwraps the schedule envelope and normalizes every entry", async () => {
+    const api = createCatalogApi({
+      ...fakeTransport("ipc"),
+      scheduleWeek: vi.fn(async () => ({
+        data: [
+          {
+            release: {
+              id: 5,
+              name: { main: "Пламенный" },
+              publish_day: { value: 1, description: "Понедельник" },
+            },
+            next_release_episode_number: 3,
+          },
+          { release: null, next_release_episode_number: null },
+          "junk",
+        ],
+      })),
+    });
+
+    await expect(api.scheduleWeek()).resolves.toEqual([
+      {
+        release: {
+          id: 5,
+          name: { main: "Пламенный" },
+          publish_day: { value: 1, description: "Понедельник" },
+        },
+        full_season_is_released: null,
+        published_release_episode: null,
+        next_release_episode_number: 3,
+      },
+      {
+        release: null,
+        full_season_is_released: null,
+        published_release_episode: null,
+        next_release_episode_number: null,
+      },
+    ]);
+  });
+
+  it("accepts a bare list and answers an empty week for anything else", async () => {
+    const bare = createCatalogApi({
+      ...fakeTransport("ipc"),
+      scheduleWeek: vi.fn(async () => [{ release: { id: 9, name: { main: "Bare" } } }]),
+    });
+    const junk = createCatalogApi({
+      ...fakeTransport("ipc"),
+      scheduleWeek: vi.fn(async () => "not a schedule"),
+    });
+
+    await expect(bare.scheduleWeek()).resolves.toHaveLength(1);
+    await expect(bare.scheduleWeek()).resolves.toMatchObject([
+      { release: { id: 9 }, next_release_episode_number: null },
+    ]);
+    await expect(junk.scheduleWeek()).resolves.toEqual([]);
   });
 });

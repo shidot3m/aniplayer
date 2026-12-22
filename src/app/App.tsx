@@ -3,6 +3,7 @@ import { BookmarksView } from "@/features/bookmarks";
 import {
   GenreSelector,
   GenreView,
+  HeroCarousel,
   ReleaseSchedule,
   ReleasesGrid,
   useCatalogStore,
@@ -22,7 +23,6 @@ export default function App() {
     setSelectedRelease,
     selectReleaseWithDetails,
     latestReleases,
-    searchQuery,
     selectedGenre,
     selectGenre,
     loadInitialData,
@@ -104,21 +104,15 @@ export default function App() {
         <div key={activeScreen} className="screen-enter">
           {activeScreen === "home" && (
             <div className="mx-auto max-w-7xl px-6 py-6">
-              {/* TODO(#111): the home hero consumes useArtworkTheme once HeroCarousel lands. */}
-              {/* Continue Watching Section */}
-              {!searchQuery && <ContinueWatching onSelectRelease={handleSelectRelease} />}
+              <HeroCarousel releases={latestReleases} onSelectRelease={handleSelectRelease} />
+
+              <ContinueWatching onSelectRelease={handleSelectRelease} />
 
               <ReleasesGrid onSelectRelease={handleSelectRelease} />
 
-              {/* Release Schedule Section (Section 5.3 of spec) */}
-              {!searchQuery && latestReleases.length > 0 && (
-                <ReleaseSchedule releases={latestReleases} onSelectRelease={handleSelectRelease} />
-              )}
+              <ReleaseSchedule onSelectRelease={handleSelectRelease} />
 
-              {/* Genres Section at the End */}
-              {!searchQuery && (
-                <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
-              )}
+              <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
             </div>
           )}
 

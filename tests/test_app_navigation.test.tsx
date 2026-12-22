@@ -17,6 +17,7 @@ vi.mock("@/features/catalog/api/catalogApi", () => ({
     })),
     getReleaseFranchises: vi.fn(async () => []),
     searchReleases: vi.fn(async () => []),
+    scheduleWeek: vi.fn(async () => []),
   },
 }));
 
@@ -32,6 +33,7 @@ afterEach(() => {
     selectedRelease: null,
     genres: [],
     latestReleases: [],
+    scheduleWeek: [],
     history: [],
     searchQuery: "",
     searchResults: [],

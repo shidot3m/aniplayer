@@ -8,6 +8,7 @@ import type {
   GenreItem,
   HistoryItem,
   Release,
+  ScheduleWeekEntry,
 } from "@/shared/types";
 import { catalogApi } from "../api/catalogApi";
 import {
@@ -47,6 +48,7 @@ interface CatalogState {
   searchQuery: string;
   searchResults: Release[];
   latestReleases: Release[];
+  scheduleWeek: ScheduleWeekEntry[];
   genres: GenreItem[];
   history: HistoryItem[];
   cachedReleases: Record<number, Release>;
@@ -62,6 +64,7 @@ interface CatalogState {
   setSearchQuery: (query: string) => void;
   performSearch: (query: string) => Promise<void>;
   loadInitialData: () => Promise<void>;
+  loadScheduleWeek: () => Promise<void>;
   loadGenres: () => Promise<void>;
   fetchAllBookmarks: () => Promise<void>;
   cacheReleases: (releases: Release[]) => void;
@@ -91,6 +94,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   searchQuery: "",
   searchResults: [],
   latestReleases: [],
+  scheduleWeek: [],
   genres: [],
   history: [],
   cachedReleases: getInitialCachedReleases(),
@@ -160,6 +164,14 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       set({ genres: await catalogApi.getGenres() });
     } catch (e) {
       console.error("Failed to load genres:", e);
+    }
+  },
+
+  loadScheduleWeek: async () => {
+    try {
+      set({ scheduleWeek: await catalogApi.scheduleWeek() });
+    } catch (e) {
+      console.warn("Failed to load the week schedule:", e);
     }
   },
 
@@ -268,7 +280,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
         history: historyItems,
         isLoading: false,
       });
-      await Promise.all([get().fetchAllBookmarks(), get().loadGenres()]);
+      await Promise.all([get().fetchAllBookmarks(), get().loadGenres(), get().loadScheduleWeek()]);
 
       // Asynchronously fetch release details for recent history items missing from cache
       for (const h of historyItems.slice(0, 10)) {

@@ -12,6 +12,7 @@ export interface CatalogTransport {
   genreReleases(genreId: number, page: number, limit: number): Promise<unknown>;
   releaseFranchises(releaseId: number): Promise<unknown>;
   searchReleases(query: string): Promise<unknown>;
+  scheduleWeek(): Promise<unknown>;
 }
 
 async function getJson(path: string): Promise<unknown> {
@@ -30,6 +31,7 @@ function httpCatalogTransport(): CatalogTransport {
       getJson(`/anime/genres/${genreId}/releases?page=${page}&limit=${limit}`),
     releaseFranchises: (releaseId) => getJson(`/anime/franchises/release/${releaseId}`),
     searchReleases: (query) => getJson(`/app/search/releases?query=${encodeURIComponent(query)}`),
+    scheduleWeek: () => getJson("/anime/schedule/week"),
   };
 }
 
@@ -43,6 +45,7 @@ function ipcCatalogTransport(): CatalogTransport {
       call("api_get_genre_releases", { genreId, page, limit }),
     releaseFranchises: (releaseId) => call("api_get_release_franchises", { releaseId }),
     searchReleases: (query) => call("api_search_releases", { query }),
+    scheduleWeek: () => call("api_get_schedule_week"),
   };
 }
 
@@ -79,6 +82,7 @@ export function resilientCatalogTransport(options: {
     genreReleases: route(ipc.genreReleases, http.genreReleases),
     releaseFranchises: route(ipc.releaseFranchises, http.releaseFranchises),
     searchReleases: route(ipc.searchReleases, http.searchReleases),
+    scheduleWeek: route(ipc.scheduleWeek, http.scheduleWeek),
   };
 }
 

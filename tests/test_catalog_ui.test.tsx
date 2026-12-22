@@ -1,7 +1,127 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { AnimeCard } from "@/features/catalog";
-import type { Release } from "../src/shared/types";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AnimeCard,
+  HeroCarousel,
+  ReleaseSchedule,
+  ReleasesGrid,
+  useCatalogStore,
+} from "@/features/catalog";
+import type {
+  BookmarkCategory,
+  BookmarkItem,
+  Release,
+  ScheduleWeekEntry,
+} from "../src/shared/types";
+
+const EMPTY_BOOKMARKS: Record<BookmarkCategory, BookmarkItem[]> = {
+  WATCHING: [],
+  PLANNED: [],
+  POSTPONED: [],
+  ABANDONED: [],
+  NOT_INTERESTED: [],
+  FAVORITES: [],
+  WATCHED: [],
+};
+
+const WEEKDAYS = [
+  "Понедельник",
+  "Вторник",
+  "Среда",
+  "Четверг",
+  "Пятница",
+  "Суббота",
+  "Воскресенье",
+];
+
+function scheduleEntry(id: number, title: string, day: number, ordinal: number): ScheduleWeekEntry {
+  return {
+    release: {
+      id,
+      name: { main: title },
+      type: { value: "tv", description: "ТВ" },
+      year: 2025,
+      poster: { src: `/p/${id}.jpg` },
+      publish_day: { value: String(day), description: WEEKDAYS[day - 1] },
+    },
+    full_season_is_released: false,
+    published_release_episode: null,
+    next_release_episode_number: ordinal,
+  };
+}
+
+function release(id: number, title: string): Release {
+  return {
+    id,
+    name: { main: title },
+    type: { value: "tv", description: "ТВ" },
+    year: 2025,
+    poster: { src: `/p/${id}.jpg` },
+    description: `Описание ${title}`,
+    episodes_total: 12,
+    episodes: [],
+  };
+}
+
+describe("HeroCarousel", () => {
+  const slides = [release(1, "Первый"), release(2, "Второй"), release(3, "Третий")];
+
+  it("shows one slide at a time and moves with the arrows", () => {
+    render(<HeroCarousel releases={slides} onSelectRelease={() => {}} />);
+
+    expect(screen.getByRole("heading", { name: "Первый" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Второй" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Следующий слайд" }));
+    expect(screen.getByRole("heading", { name: "Второй" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Первый" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Предыдущий слайд" }));
+    expect(screen.getByRole("heading", { name: "Первый" })).toBeDefined();
+  });
+
+  it("moves with the keyboard and wraps around", () => {
+    render(<HeroCarousel releases={slides} onSelectRelease={() => {}} />);
+    const hero = screen.getByRole("region", { name: "Последние релизы" });
+
+    fireEvent.keyDown(hero, { key: "ArrowLeft" });
+    expect(screen.getByRole("heading", { name: "Третий" })).toBeDefined();
+
+    fireEvent.keyDown(hero, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "Первый" })).toBeDefined();
+  });
+
+  it("jumps through the dots", () => {
+    render(<HeroCarousel releases={slides} onSelectRelease={() => {}} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Слайд 3: Третий" }));
+
+    expect(screen.getByRole("heading", { name: "Третий" })).toBeDefined();
+  });
+
+  it("keeps a single slide without arrows or dots", () => {
+    render(<HeroCarousel releases={[slides[0]]} onSelectRelease={() => {}} />);
+
+    expect(screen.getByRole("heading", { name: "Первый" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Следующий слайд" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Слайд 1/ })).toBeNull();
+  });
+
+  it("shows an empty state when the catalog has no releases", () => {
+    render(<HeroCarousel releases={[]} onSelectRelease={() => {}} />);
+
+    expect(screen.getByText(/Последние релизы появятся здесь/)).toBeDefined();
+  });
+
+  it("opens the active Release", () => {
+    const onSelectRelease = vi.fn();
+    render(<HeroCarousel releases={slides} onSelectRelease={onSelectRelease} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Смотреть" }));
+
+    expect(onSelectRelease).toHaveBeenCalledWith(slides[0]);
+  });
+});
 
 describe("AnimeCard", () => {
   it("renders correctly with API fields without fallback artifacts", () => {
@@ -35,7 +155,113 @@ describe("AnimeCard", () => {
 
     render(<AnimeCard release={mockRelease} onClick={() => {}} />);
     expect(screen.getByText("Адский режим")).toBeDefined();
-    expect(screen.getByText("ТВ")).toBeDefined();
+    expect(screen.getByText(/ТВ/)).toBeDefined();
     expect(screen.getByText(/12 эп/)).toBeDefined();
+  });
+
+  it("opens the Release from the card", () => {
+    const onClick = vi.fn();
+    render(<AnimeCard release={release(5, "Пятый")} onClick={onClick} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Открыть Пятый" }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the quick Bookmark from opening the Release", () => {
+    const onClick = vi.fn();
+    useCatalogStore.setState({ bookmarks: EMPTY_BOOKMARKS });
+    render(<AnimeCard release={release(5, "Пятый")} onClick={onClick} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Добавить в закладки" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("states the Bookmark category as a plate on the poster", () => {
+    useCatalogStore.setState({
+      bookmarks: {
+        ...EMPTY_BOOKMARKS,
+        WATCHING: [{ release_id: 5, category: "WATCHING", release_data_json: "{}" }],
+      },
+    });
+    render(<AnimeCard release={release(5, "Пятый")} onClick={() => {}} />);
+
+    expect(screen.getByText("Смотрю")).toBeDefined();
+  });
+});
+
+describe("ReleasesGrid", () => {
+  beforeEach(() => {
+    useCatalogStore.setState({
+      latestReleases: [release(1, "Первый")],
+      searchQuery: "второй",
+      searchResults: [release(2, "Второй")],
+      bookmarks: EMPTY_BOOKMARKS,
+    });
+  });
+
+  it("keeps the catalog grid when a search query is set", () => {
+    render(<ReleasesGrid onSelectRelease={() => {}} />);
+
+    expect(screen.getByText("Первый")).toBeDefined();
+    expect(screen.queryByText("Второй")).toBeNull();
+  });
+
+  it("shows an empty state without releases", () => {
+    useCatalogStore.setState({ latestReleases: [] });
+    render(<ReleasesGrid onSelectRelease={() => {}} />);
+
+    expect(screen.getByText(/Релизы появятся/)).toBeDefined();
+  });
+});
+
+describe("ReleaseSchedule", () => {
+  beforeEach(() => {
+    useCatalogStore.setState({
+      scheduleWeek: [
+        scheduleEntry(1, "Понедельничный", 1, 2),
+        scheduleEntry(2, "Вторничный", 2, 3),
+      ],
+      bookmarks: EMPTY_BOOKMARKS,
+    });
+  });
+
+  it("counts the airings of each weekday in its tab", () => {
+    render(<ReleaseSchedule onSelectRelease={() => {}} />);
+
+    expect(screen.getByText(/2 серии · 2 дня/)).toBeDefined();
+    expect(screen.getByRole("tab", { name: /Пн/ }).textContent).toContain("1");
+    expect(screen.getByRole("tab", { name: /Вт/ }).textContent).toContain("1");
+    expect(screen.getByRole("tab", { name: /Ср/ }).textContent).toContain("0");
+  });
+
+  it("shows the airings of the selected day and a message for an empty one", () => {
+    render(<ReleaseSchedule onSelectRelease={() => {}} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Вт/ }));
+    expect(screen.getByText("Вторничный")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Ср/ }));
+    expect(screen.getByText("В этот день новых серий нет")).toBeDefined();
+    expect(screen.queryByText("Вторничный")).toBeNull();
+  });
+
+  it("opens the Release of an airing", () => {
+    const onSelectRelease = vi.fn();
+    render(<ReleaseSchedule onSelectRelease={onSelectRelease} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Пн/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Открыть Понедельничный/ }));
+
+    expect(onSelectRelease).toHaveBeenCalledWith(expect.objectContaining({ id: 1, episodes: [] }));
+  });
+
+  it("says so when the week has no airings", () => {
+    useCatalogStore.setState({ scheduleWeek: [] });
+    render(<ReleaseSchedule onSelectRelease={() => {}} />);
+
+    expect(screen.getByText(/Расписание на неделю пока пусто/)).toBeDefined();
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 });

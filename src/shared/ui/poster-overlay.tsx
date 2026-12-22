@@ -87,7 +87,7 @@ export function PosterOverlay({
       )}
 
       {bookmark && (
-        <div className={cn("absolute right-2", hasPlates ? "top-9" : "top-2")}>
+        <div className={cn("absolute right-2 z-10", hasPlates ? "top-9" : "top-2")}>
           <BookmarkMenu {...bookmark} />
         </div>
       )}
