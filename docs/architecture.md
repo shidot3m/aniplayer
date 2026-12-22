@@ -86,17 +86,17 @@ Playback state needs no event channel: it is read off the media element the page
 
 `AppState` holds `Arc`s to the database, API client, HLS downloader, and the application directory.
 
-| Module                    | Responsibility                                                                                                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/`                    | `reqwest` client for AniLiberty endpoints, response models, URL encoding.                                                                                                  |
-| `commands/`               | Thin IPC adapters: validation, locking, delegation, event emission. No business logic beyond argument shaping.                                                             |
-| `db/`                     | `Database` (one `Mutex<Connection>`), schema creation, repository methods, row models.                                                                                     |
-| `downloader/hls.rs`       | Orchestration of HLS downloads: starts Release queues and Episode tasks, cancels them, and backs the `downloader_*` commands.                                              |
+| Module                    | Responsibility                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api/`                    | `reqwest` client for AniLiberty endpoints, response models, URL encoding.                                                                                                                  |
+| `commands/`               | Thin IPC adapters: validation, locking, delegation, event emission. No business logic beyond argument shaping.                                                                             |
+| `db/`                     | `Database` (one `Mutex<Connection>`), schema creation, repository methods, row models.                                                                                                     |
+| `downloader/hls.rs`       | Orchestration of HLS downloads: starts Release queues and Episode tasks, cancels them, and backs the `downloader_*` commands.                                                              |
 | `downloader/episode.rs`   | One Episode's HLS download: fetches the media playlist, segments, init and key resources, writes the folder, persists status and Skip timecodes, emits progress with bytes and throughput. |
-| `downloader/queue.rs`     | Cancel state of Release queues and running Episode tasks: begin/end, supersede on restart, cancel one Episode versus cancel all.                                            |
-| `downloader/playlist.rs`  | Rewrites a fetched media playlist into an Offline playlist: local segment names, init/key resources, ENDLIST; rejects master and byte-range playlists.                     |
-| `playback.rs`             | The one gate on what may be played: `resolve_source` re-parses a stream URL or canonicalizes a downloaded file inside `downloads/`, and refuses everything else.           |
-| `startup.rs` / `state.rs` | Bootstrap, path resolution, the legacy-download purge, fatal-error reporting, and the managed application state.                                                           |
+| `downloader/queue.rs`     | Cancel state of Release queues and running Episode tasks: begin/end, supersede on restart, cancel one Episode versus cancel all.                                                           |
+| `downloader/playlist.rs`  | Rewrites a fetched media playlist into an Offline playlist: local segment names, init/key resources, ENDLIST; rejects master and byte-range playlists.                                     |
+| `playback.rs`             | The one gate on what may be played: `resolve_source` re-parses a stream URL or canonicalizes a downloaded file inside `downloads/`, and refuses everything else.                           |
+| `startup.rs` / `state.rs` | Bootstrap, path resolution, the legacy-download purge, fatal-error reporting, and the managed application state.                                                                           |
 
 ## Data flows
 
