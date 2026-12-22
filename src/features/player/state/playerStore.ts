@@ -6,6 +6,7 @@ import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
 import { resolvePlayableUrl } from "../renderer/sourceUrl";
 import { DEFAULT_HOTKEYS, type PlayerState } from "./playerStoreDefaults";
+import { usePlayerUiStore } from "./playerUiStore";
 import { loadSettings, saveSetting } from "./settings/settings";
 import { SETTINGS } from "./settings/settingsSchema";
 
@@ -66,7 +67,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentRelease: activeRelease,
       currentEpisode: activeEpisode,
       isPlaying: true,
-      activeQuality: resolvedQuality,
       playbackError: null,
     });
 
@@ -77,6 +77,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         muted: state.isMuted,
         speed: state.speed,
       });
+      // The invariant: a Quality is active only once its URL actually loaded.
+      set({ activeQuality: resolvedQuality });
     } catch (error) {
       set({ isPlaying: false, playbackError: asMessage(error) });
     }
@@ -89,6 +91,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   closePlayer: async () => {
     playback.close();
     await exitAnyFullscreen();
+    usePlayerUiStore.setState({ isDrawerOpen: false, isSettingsOpen: false });
 
     set({
       isPlayerOpen: false,
@@ -137,10 +140,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setQuality: async (quality: VideoQuality) => {
     const state = get();
     const episode = state.currentEpisode;
-    if (!episode || !state.isPlayerOpen) {
-      set({ activeQuality: quality });
-      return;
-    }
+    if (!episode || !state.isPlayerOpen) return;
     try {
       const url = await resolvePlayableUrl(pickEpisodeSource(episode, quality));
       // The session survives the switch: hls.js reloads the tier's playlist under the live

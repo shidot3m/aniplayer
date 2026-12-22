@@ -90,7 +90,21 @@ describe("player chrome UI state", () => {
     expect(screen.getByText("Скорость")).toBeDefined();
   });
 
-  it("does not touch the transport state or the playback session when the chrome opens", async () => {
+  it("resets the chrome when the player closes instead of the overlay unmounting", async () => {
+    renderOverlay();
+    await act(async () => {});
+    fireEvent.click(screen.getByTestId("player-episode-drawer-btn"));
+    expect(usePlayerUiStore.getState().isDrawerOpen).toBe(true);
+
+    await act(async () => {
+      await usePlayerStore.getState().closePlayer();
+    });
+
+    expect(usePlayerUiStore.getState().isDrawerOpen).toBe(false);
+    expect(screen.queryByRole("heading", { name: "Список эпизодов" })).toBeNull();
+  });
+
+  it("keeps one chrome surface open at a time and leaves the transport alone", async () => {
     const setPaused = vi.spyOn(playback, "setPaused");
     const seek = vi.spyOn(playback, "seek");
     const setVolume = vi.spyOn(playback, "setVolume");
@@ -99,9 +113,14 @@ describe("player chrome UI state", () => {
     const before = usePlayerStore.getState();
 
     fireEvent.click(screen.getByTestId("player-episode-drawer-btn"));
+    expect(usePlayerUiStore.getState().isDrawerOpen).toBe(true);
+
     fireEvent.click(screen.getByTitle("Настройки плеера"));
+    expect(usePlayerUiStore.getState().isSettingsOpen).toBe(true);
+    expect(usePlayerUiStore.getState().isDrawerOpen).toBe(false);
+
     fireEvent.click(screen.getByTitle("Настройки плеера"));
-    fireEvent.click(screen.getByLabelText("Закрыть окно"));
+    expect(usePlayerUiStore.getState().isSettingsOpen).toBe(false);
 
     const after = usePlayerStore.getState();
     expect(after.isPlaying).toBe(before.isPlaying);

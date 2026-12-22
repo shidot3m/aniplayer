@@ -3,7 +3,8 @@ import { create } from "zustand";
 /**
  * The player chrome's own state: which surface is open. It is separate from the playback
  * store so opening a menu or the Episode drawer cannot re-render the transport, and it never
- * reaches the Playback session.
+ * reaches the Playback session. The drawer and the settings panel are mutually exclusive
+ * (ADR 0021): one Frame scrim, one surface at a time.
  */
 interface PlayerUiState {
   isDrawerOpen: boolean;
@@ -15,6 +16,8 @@ interface PlayerUiState {
 export const usePlayerUiStore = create<PlayerUiState>((set) => ({
   isDrawerOpen: false,
   isSettingsOpen: false,
-  setDrawerOpen: (open) => set({ isDrawerOpen: open }),
-  setSettingsOpen: (open) => set({ isSettingsOpen: open }),
+  setDrawerOpen: (open) =>
+    set(open ? { isDrawerOpen: true, isSettingsOpen: false } : { isDrawerOpen: false }),
+  setSettingsOpen: (open) =>
+    set(open ? { isSettingsOpen: true, isDrawerOpen: false } : { isSettingsOpen: false }),
 }));

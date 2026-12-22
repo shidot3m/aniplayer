@@ -1,6 +1,5 @@
 import { Settings, Sparkles, Zap } from "lucide-react";
 import { getAvailableQualities } from "@/shared/lib/episode";
-import type { VideoQuality } from "@/shared/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Switch } from "@/shared/ui/switch";
 import { useEnhancement } from "../renderer/useEnhancement";
@@ -24,10 +23,7 @@ export function SettingsMenu() {
   const setQuality = usePlayerStore((state) => state.setQuality);
   const currentEpisode = usePlayerStore((state) => state.currentEpisode);
 
-  const availableQualities = currentEpisode ? getAvailableQualities(currentEpisode) : [];
-  const qualities: VideoQuality[] = availableQualities.length
-    ? availableQualities
-    : ["1080p", "720p", "480p"];
+  const qualities = getAvailableQualities(currentEpisode);
   const { active, blocked, fault } = useEnhancement();
   const upscalerHint = blocked ?? fault ?? (active ? "Включен" : "Выключен");
 

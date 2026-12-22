@@ -10,9 +10,15 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useState } from "react";
 import { Slider } from "@/shared/ui/slider";
-import { setVolume, togglePlay, useIsPlaying, useVolume } from "../state/playerTransport";
+import {
+  setVolume,
+  toggleMute,
+  togglePlay,
+  useIsMuted,
+  useIsPlaying,
+  useVolume,
+} from "../state/playerTransport";
 import { usePlayerUiStore } from "../state/playerUiStore";
 import { SettingsMenu } from "./SettingsMenu";
 
@@ -37,17 +43,9 @@ export function ControlsBar({
 }: ControlsBarProps) {
   const isPlaying = useIsPlaying();
   const volume = useVolume();
+  const isMuted = useIsMuted();
   const setDrawerOpen = usePlayerUiStore((state) => state.setDrawerOpen);
-  const [prevVolume, setPrevVolume] = useState(volume || 100);
-
-  const toggleMute = () => {
-    if (volume > 0) {
-      setPrevVolume(volume);
-      void setVolume(0);
-    } else {
-      void setVolume(prevVolume > 0 ? prevVolume : 100);
-    }
-  };
+  const muted = isMuted || volume === 0;
 
   return (
     <div className="flex items-center justify-between pt-1">
@@ -121,9 +119,9 @@ export function ControlsBar({
             type="button"
             onClick={toggleMute}
             className="text-slate-300 hover:text-white transition-colors cursor-pointer rounded-lg p-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
-            title={volume === 0 ? "Включить звук" : "Без звука"}
+            title={muted ? "Включить звук" : "Без звука"}
           >
-            {volume === 0 ? (
+            {muted ? (
               <VolumeX className="h-4 w-4 text-rose-400" />
             ) : (
               <Volume2 className="h-4 w-4" />

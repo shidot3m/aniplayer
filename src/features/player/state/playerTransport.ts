@@ -14,6 +14,7 @@ export const useIsPlaying = () => usePlayerStore((state) => state.isPlaying);
 export const useCurrentTime = () => usePlayerStore((state) => state.currentTime);
 export const useDuration = () => usePlayerStore((state) => state.duration);
 export const useVolume = () => usePlayerStore((state) => state.volume);
+export const useIsMuted = () => usePlayerStore((state) => state.isMuted);
 export const useSpeed = () => usePlayerStore((state) => state.speed);
 export const useActiveQuality = () => usePlayerStore((state) => state.activeQuality);
 
@@ -42,16 +43,14 @@ export function togglePlay(): void {
   else play();
 }
 
-export function seek(seconds: number): void {
+export function seekTo(seconds: number): void {
   playback.seek(seconds);
 }
-
-export const seekTo = seek;
 
 export function seekRelative(offset: number): void {
   const { currentTime, duration } = usePlayerStore.getState();
   const limit = duration > 0 ? duration : Number.POSITIVE_INFINITY;
-  seek(Math.max(0, Math.min(limit, currentTime + offset)));
+  seekTo(Math.max(0, Math.min(limit, currentTime + offset)));
 }
 
 export async function setVolume(volume: number): Promise<void> {

@@ -93,12 +93,12 @@ export function usePlayerControllers({
   }, [currentTime, duration]);
 
   // `ended` can arrive twice for one Episode (a repeated element event, a seek onto the end).
-  // The first one owns the switch; a new Episode clears the mark.
-  const advanceStartedFor = useRef<string | null>(null);
+  // The first one owns the switch; a new Episode starts a fresh guard.
+  const endedHandledFor = useRef<string | null>(null);
   useEffect(() => {
-    // A new Episode is a new owner of the advance; reading the id keeps the dependency honest.
+    // The id is the trigger, not a value the body needs; reading it keeps the dependency honest.
     void episode.id;
-    advanceStartedFor.current = null;
+    endedHandledFor.current = null;
   }, [episode.id]);
   const saveProgress = useCallback(
     (cur: number, dur: number) => {
@@ -155,8 +155,8 @@ export function usePlayerControllers({
     const position = playbackPositionRef.current;
     const duration = effectiveDuration(position.duration);
     saveProgress(duration, duration);
-    if (!hasNext || advanceStartedFor.current === episode.id) return;
-    advanceStartedFor.current = episode.id;
+    if (!hasNext || endedHandledFor.current === episode.id) return;
+    endedHandledFor.current = episode.id;
     handleNext();
   }, [episode.id, handleNext, hasNext, saveProgress]);
 
@@ -180,14 +180,6 @@ export function usePlayerControllers({
     return () => {
       latestSave.current();
     };
-  }, []);
-
-  const handleSeek = useCallback((pos: number) => {
-    seekTo(pos);
-  }, []);
-
-  const handleTogglePlay = useCallback(() => {
-    togglePlay();
   }, []);
 
   const isInsideOpening =
@@ -228,13 +220,12 @@ export function usePlayerControllers({
   const isAutoplayCountdown = autoplayNext && hasNext && timeLeft <= 15 && timeLeft > 0;
 
   return {
-    availableQualities,
     hasPrev,
     hasNext,
     handlePrev,
     handleNext,
-    handleSeek,
-    handleTogglePlay,
+    handleSeek: seekTo,
+    handleTogglePlay: togglePlay,
     timeLeft,
     isAutoplayCountdown,
     isInsideOpening,
