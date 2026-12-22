@@ -17,10 +17,13 @@ import { offlineOf, qualityOf } from "@/shared/lib/episode";
 import { formatPosterUrl } from "@/shared/lib/releaseUtils";
 import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
+import { watchedEpisodeIdsByRelease } from "@/shared/lib/watchProgress";
 import type { DownloadedEpisodeMeta, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { useDownloadStore } from "../state/downloadStore";
+
+const NO_WATCHED_EPISODES: ReadonlySet<string> = new Set();
 
 function DownloadedEpisodeRow({
   meta,
@@ -144,7 +147,7 @@ function DownloadedReleaseCard({
   releaseId: number;
   items: DownloadedEpisodeMeta[];
   release: Release | null;
-  watchedEpIds: Set<string>;
+  watchedEpIds: ReadonlySet<string>;
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
   onOpenFolder: (releaseId: number) => void;
@@ -239,6 +242,7 @@ function buildOfflineEpisodes(metas: DownloadedEpisodeMeta[]): EpisodeItem[] {
 
 export function DownloadsView() {
   const { latestReleases, bookmarks, history } = useCatalogStore();
+  const watchedByRelease = useMemo(() => watchedEpisodeIdsByRelease(history), [history]);
   const { showScreen } = useShellStore();
   const {
     downloadedEpisodes,
@@ -302,11 +306,6 @@ export function DownloadsView() {
     openPlayer(fallbackRelease, currentEpisode);
   };
 
-  const watchedEpIds = useMemo(
-    () => new Set(history.filter((h) => h.is_completed).map((h) => h.episode_id)),
-    [history],
-  );
-
   const handleRetry = (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => {
     void retryDownload(meta, request);
   };
@@ -360,7 +359,7 @@ export function DownloadsView() {
               releaseId={releaseId}
               items={items}
               release={findRelease(releaseId)}
-              watchedEpIds={watchedEpIds}
+              watchedEpIds={watchedByRelease.get(releaseId) ?? NO_WATCHED_EPISODES}
               onPlay={handlePlayOffline}
               onDelete={deleteDownloadedEpisode}
               onOpenFolder={openDownloadsFolder}

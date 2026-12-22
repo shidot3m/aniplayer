@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { catalogApi } from "@/features/catalog";
+import { catalogApi, useCatalogStore } from "@/features/catalog";
 import { episodeSourceOf, hasEpisodeSource, pickEpisodeSource } from "@/shared/lib/episode";
+import { followingWatchTarget } from "@/shared/lib/watchProgress";
 import type { PlayerHotkeysConfig, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
@@ -240,11 +241,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const current = get().currentEpisode;
     if (!release || !current || !release.episodes.length) return;
 
-    const idx = release.episodes.findIndex((e) => e.id === current.id);
-    if (idx >= 0 && idx + 1 < release.episodes.length) {
-      const nextEp = release.episodes[idx + 1];
-      await get().openPlayer(release, nextEp, 0);
-    }
+    const target = followingWatchTarget(
+      release.episodes,
+      useCatalogStore.getState().history,
+      release.id,
+      current.id,
+    );
+    if (target) await get().openPlayer(release, target.episode, target.startPosition);
   },
 
   playPrevEpisode: async () => {

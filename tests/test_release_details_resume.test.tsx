@@ -109,4 +109,21 @@ describe("ReleaseDetails resume position", () => {
 
     expect(playEpisode).toHaveBeenCalledWith(mockRelease, episode3, 0);
   });
+
+  it("offers a rewatch from the first episode when every episode is watched", () => {
+    useCatalogStore.setState({
+      history: mockRelease.episodes.map((episode) =>
+        baseHistoryItem({
+          episode_id: episode.id,
+          episode_ordinal: episode.ordinal,
+          last_position: 2924,
+          is_completed: true,
+        }),
+      ),
+    });
+
+    renderDetails();
+
+    expect(screen.getByText("Пересмотреть с 1 эпизода")).toBeDefined();
+  });
 });

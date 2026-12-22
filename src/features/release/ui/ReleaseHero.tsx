@@ -17,8 +17,9 @@ interface ReleaseHeroProps {
   isWatched: boolean;
   currentCategory: BookmarkCategory | null;
   startEpisode: EpisodeItem | null;
+  startPosition: number;
   playButtonText: string;
-  onPlay: (ep: EpisodeItem) => void;
+  onPlay: (ep: EpisodeItem, startPosition?: number) => void;
   onBookmarkChange: (cat: BookmarkCategory) => void;
   onRemoveBookmark: () => void;
 }
@@ -28,6 +29,7 @@ export function ReleaseHero({
   isWatched,
   currentCategory,
   startEpisode,
+  startPosition,
   playButtonText,
   onPlay,
   onBookmarkChange,
@@ -168,7 +170,7 @@ export function ReleaseHero({
             <Button
               variant="default"
               size="lg"
-              onClick={() => onPlay(startEpisode)}
+              onClick={() => onPlay(startEpisode, startPosition)}
               className="gap-2.5 px-6"
             >
               <Play className="h-5 w-5 fill-current" />

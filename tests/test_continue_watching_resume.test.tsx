@@ -111,4 +111,16 @@ describe("ContinueWatching resume position", () => {
 
     expect(playEpisode).toHaveBeenCalledWith(mockRelease, episode2, 0);
   });
+
+  it("keeps a stored position without inventing a duration", () => {
+    useCatalogStore.setState({
+      history: [baseHistoryItem({ last_position: 76, duration: 0 })],
+    });
+
+    render(<ContinueWatching onSelectRelease={() => {}} />);
+
+    expect(screen.getByText("01:16")).toBeDefined();
+    expect(screen.getByText("0%")).toBeDefined();
+    expect(screen.queryByText("24:00")).toBeNull();
+  });
 });

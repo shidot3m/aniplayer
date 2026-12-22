@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
+import { watchedEpisodeIds } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release } from "@/shared/types";
 import { usePlayerControllers } from "../hooks/usePlayerControllers";
 import { useAutoHide, useFullscreen } from "../hooks/usePlayerOverlayState";
@@ -82,15 +83,7 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
     onBack: handleBack,
   });
 
-  const watchedEpIds = useMemo(
-    () =>
-      new Set(
-        history
-          .filter((h) => h.release_id === release.id && h.is_completed)
-          .map((h) => h.episode_id),
-      ),
-    [history, release.id],
-  );
+  const watchedEpIds = useMemo(() => watchedEpisodeIds(history, release.id), [history, release.id]);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black select-none font-sans">

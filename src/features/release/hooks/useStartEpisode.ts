@@ -1,10 +1,19 @@
 import { useMemo } from "react";
+import { nextWatchTarget, type WatchIntent } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, HistoryItem } from "@/shared/types";
 
 interface StartEpisodeInfo {
   startEpisode: EpisodeItem | null;
+  startPosition: number;
   playButtonText: string;
 }
+
+const PLAY_BUTTON_TEXT: Record<WatchIntent, (ordinal: number) => string> = {
+  start: (ordinal) => `Смотреть с ${ordinal} эпизода`,
+  resume: (ordinal) => `Продолжить с ${ordinal} эпизода`,
+  next: (ordinal) => `Продолжить с ${ordinal} эпизода`,
+  rewatch: (ordinal) => `Пересмотреть с ${ordinal} эпизода`,
+};
 
 export function useStartEpisode(
   releaseId: number,
@@ -12,63 +21,15 @@ export function useStartEpisode(
   history: HistoryItem[],
 ): StartEpisodeInfo {
   return useMemo(() => {
-    const sortedEpisodes = [...(episodes || [])].sort((a, b) => a.ordinal - b.ordinal);
-    if (sortedEpisodes.length === 0) {
-      return { startEpisode: null, playButtonText: "Эпизоды недоступны" };
-    }
-
-    const releaseHistory = history.filter((item) => item.release_id === releaseId);
-    const completedEpisodeIds = new Set(
-      releaseHistory.filter((item) => item.is_completed).map((item) => item.episode_id),
-    );
-
-    const inProgress = releaseHistory.find((item) => !item.is_completed && item.last_position > 0);
-    if (inProgress) {
-      const episode = sortedEpisodes.find((item) => item.id === inProgress.episode_id);
-      if (episode) {
-        return {
-          startEpisode: episode,
-          playButtonText: `Продолжить с ${episode.ordinal} эпизода`,
-        };
-      }
-    }
-
-    const lastWatched = releaseHistory[0];
-    if (lastWatched) {
-      if (lastWatched.is_completed) {
-        const nextUnwatched = sortedEpisodes.find(
-          (item) => item.ordinal > lastWatched.episode_ordinal && !completedEpisodeIds.has(item.id),
-        );
-        if (nextUnwatched) {
-          return {
-            startEpisode: nextUnwatched,
-            playButtonText: `Продолжить с ${nextUnwatched.ordinal} эпизода`,
-          };
-        }
-        const anyUnwatched = sortedEpisodes.find((item) => !completedEpisodeIds.has(item.id));
-        if (anyUnwatched) {
-          return {
-            startEpisode: anyUnwatched,
-            playButtonText: `Продолжить с ${anyUnwatched.ordinal} эпизода`,
-          };
-        }
-        return {
-          startEpisode: sortedEpisodes[0],
-          playButtonText: "Пересмотреть с 1 эпизода",
-        };
-      }
-
-      const episode =
-        sortedEpisodes.find((item) => item.id === lastWatched.episode_id) || sortedEpisodes[0];
-      return {
-        startEpisode: episode,
-        playButtonText: `Продолжить с ${episode.ordinal} эпизода`,
-      };
+    const target = nextWatchTarget(episodes ?? [], history, releaseId);
+    if (!target) {
+      return { startEpisode: null, startPosition: 0, playButtonText: "Эпизоды недоступны" };
     }
 
     return {
-      startEpisode: sortedEpisodes[0],
-      playButtonText: "Смотреть с 1 эпизода",
+      startEpisode: target.episode,
+      startPosition: target.startPosition,
+      playButtonText: PLAY_BUTTON_TEXT[target.intent](target.episode.ordinal),
     };
   }, [episodes, history, releaseId]);
 }

@@ -76,8 +76,12 @@ _Avoid_: progress record, view, log
 The last playback position of an Episode and whether it is finished.
 _Avoid_: position, timestamp
 
+**Next Episode**:
+The Episode to play next in a Release: the unfinished one at its saved position, else the first unwatched one after the last watched, else the first Episode when everything is watched (a rewatch). After an Episode ends, the next unwatched Episode after it.
+_Avoid_: upcoming episode, following episode
+
 **Continue Watching**:
-The home-screen list of Episodes that have Watch progress and are not yet completed.
+The home-screen list of Releases with Watch progress, offering each one's Next Episode; a Release whose every Episode is watched leaves the list.
 _Avoid_: resume list, recent, in progress
 
 **Download**:

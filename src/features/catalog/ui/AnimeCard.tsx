@@ -1,6 +1,6 @@
 import { Bookmark, CheckCircle2, Play } from "lucide-react";
 import { CDN_BASE_URL } from "@/shared/lib/constants";
-import { CATEGORY_NAMES } from "@/shared/lib/releaseUtils";
+import { CATEGORY_NAMES, findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
 import type { BookmarkCategory, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
 import {
@@ -19,26 +19,8 @@ interface AnimeCardProps {
 export function AnimeCard({ release, onClick }: AnimeCardProps) {
   const { bookmarks, history, setBookmark, removeBookmark } = useCatalogStore();
 
-  // Find current bookmark status
-  let currentCategory: BookmarkCategory | null = null;
-  for (const [cat, list] of Object.entries(bookmarks)) {
-    if (list.some((b) => b.release_id === release.id)) {
-      currentCategory = cat as BookmarkCategory;
-      break;
-    }
-  }
-
-  const isWatched =
-    currentCategory === "WATCHED" ||
-    Boolean(
-      release.episodes &&
-        release.episodes.length > 0 &&
-        release.episodes.every((ep) =>
-          history.some(
-            (h) => h.release_id === release.id && h.episode_id === ep.id && h.is_completed,
-          ),
-        ),
-    );
+  const currentCategory = findBookmarkCategory(bookmarks, release.id);
+  const isWatched = isReleaseWatched(release, history, currentCategory);
 
   const posterUrl =
     release.poster?.src || release.poster?.preview || release.poster?.thumbnail || "";

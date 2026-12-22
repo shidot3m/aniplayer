@@ -1,5 +1,6 @@
 import type { BookmarkCategory, BookmarkItem, HistoryItem, Release } from "../types";
 import { CDN_BASE_URL } from "./constants";
+import { areAllEpisodesWatched } from "./watchProgress";
 
 export const CATEGORY_NAMES: Record<BookmarkCategory, string> = {
   WATCHING: "Смотрю",
@@ -37,14 +38,6 @@ export function isReleaseWatched(
 ): boolean {
   return (
     currentCategory === "WATCHED" ||
-    Boolean(
-      release.episodes?.length &&
-        release.episodes.every((episode) =>
-          history.some(
-            (item) =>
-              item.release_id === release.id && item.episode_id === episode.id && item.is_completed,
-          ),
-        ),
-    )
+    areAllEpisodesWatched(release.episodes || [], history, release.id)
   );
 }

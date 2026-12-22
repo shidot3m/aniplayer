@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { effectiveDuration, getAvailableQualities } from "@/shared/lib/episode";
+import { followingWatchTarget } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release, VideoQuality } from "@/shared/types";
 import { usePlaybackEvents } from "../renderer/usePlaybackEvents";
 import { usePlayerStore } from "../state/playerStore";
@@ -23,7 +24,7 @@ interface UsePlayerControllersOptions {
   toggleMute: () => Promise<void>;
   setAnime4kPreset: (preset: string) => Promise<void>;
   setAnime4kEnabled: (enabled: boolean) => Promise<void>;
-  playEpisode: (release: Release, ep: EpisodeItem) => Promise<void>;
+  playEpisode: (release: Release, ep: EpisodeItem, startPos?: number) => Promise<void>;
   updateTime: (cur: number, dur: number) => void;
   handleUserActivity: () => void;
   toggleFullscreen: () => void;
@@ -57,9 +58,18 @@ export function usePlayerControllers({
   isFullscreen,
   onBack,
 }: UsePlayerControllersOptions) {
-  const currentIndex = release.episodes.findIndex((e) => e.id === episode.id);
+  const orderedEpisodes = useMemo(
+    () => [...release.episodes].sort((a, b) => a.ordinal - b.ordinal),
+    [release.episodes],
+  );
+  const currentIndex = orderedEpisodes.findIndex((e) => e.id === episode.id);
   const hasPrev = currentIndex > 0;
-  const hasNext = currentIndex >= 0 && currentIndex < release.episodes.length - 1;
+  // The selector answers a boolean, so saving watch progress every few seconds does not
+  // re-render the overlay unless the next Episode itself changes.
+  const hasNext = useCatalogStore(
+    (state) =>
+      followingWatchTarget(release.episodes, state.history, release.id, episode.id) !== null,
+  );
 
   const availableQualities = useMemo(() => getAvailableQualities(episode), [episode]);
 
@@ -73,12 +83,18 @@ export function usePlayerControllers({
   }, [availableQualities, activeQuality, setQuality]);
 
   const handlePrev = useCallback(() => {
-    if (hasPrev) playEpisode(release, release.episodes[currentIndex - 1]);
-  }, [hasPrev, playEpisode, release, currentIndex]);
+    if (hasPrev) playEpisode(release, orderedEpisodes[currentIndex - 1]);
+  }, [hasPrev, playEpisode, release, orderedEpisodes, currentIndex]);
 
   const handleNext = useCallback(() => {
-    if (hasNext) playEpisode(release, release.episodes[currentIndex + 1]);
-  }, [hasNext, playEpisode, release, currentIndex]);
+    const target = followingWatchTarget(
+      release.episodes,
+      useCatalogStore.getState().history,
+      release.id,
+      episode.id,
+    );
+    if (target) playEpisode(release, target.episode, target.startPosition);
+  }, [playEpisode, release, episode.id]);
 
   const lastSavedTimeRef = useRef<number>(0);
   const playbackPositionRef = useRef({ currentTime, duration });

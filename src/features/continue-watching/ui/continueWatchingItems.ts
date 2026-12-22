@@ -1,4 +1,4 @@
-import { effectiveDuration, isCompleted } from "@/shared/lib/episode";
+import { nextWatchTarget } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, HistoryItem, Release } from "@/shared/types";
 
 export interface ContinueWatchingCardItem {
@@ -6,7 +6,6 @@ export interface ContinueWatchingCardItem {
   release: Release | null;
   targetEpisode: EpisodeItem | null;
   episodeOrdinal: number;
-  isCompleted: boolean;
   isNextEpisode: boolean;
   lastPosition: number;
   duration: number;
@@ -14,11 +13,24 @@ export interface ContinueWatchingCardItem {
   updatedAt: string;
 }
 
-/** A stored entry counts as finished when it says so or when its position passes the one threshold. */
-function entryIsCompleted(item: HistoryItem): boolean {
-  return item.is_completed || isCompleted(item.last_position, item.duration);
+/**
+ * The Episodes to decide from: the Release's own list, or the History's projection
+ * while the details are still loading, so a known entry is not dropped.
+ */
+function episodesFor(release: Release | null, items: HistoryItem[]): EpisodeItem[] {
+  if (release?.episodes?.length) return release.episodes;
+  return items.map((item) => ({
+    id: item.episode_id,
+    ordinal: item.episode_ordinal,
+    duration: item.duration,
+  }));
 }
 
+/**
+ * The home carousel: one card per Release that has History, resuming the unfinished
+ * Episode or offering the next unwatched one. The duration is the stored or the
+ * catalog one, never a default; a fully watched Release leaves the list.
+ */
 export function buildContinueWatchingItems(
   releaseHistoryMap: Map<number, HistoryItem[]>,
   cachedReleases: Record<number, Release>,
@@ -29,57 +41,23 @@ export function buildContinueWatchingItems(
   for (const [releaseId, items] of releaseHistoryMap.entries()) {
     const release =
       cachedReleases[releaseId] || latestReleases.find((item) => item.id === releaseId) || null;
-    const sortedEpisodes = [...(release?.episodes || [])].sort((a, b) => a.ordinal - b.ordinal);
-    const completedEpisodeIds = new Set(
-      items.filter(entryIsCompleted).map((item) => item.episode_id),
-    );
+    const target = nextWatchTarget(episodesFor(release, items), items, releaseId);
+    if (!target || target.intent === "start" || target.intent === "rewatch") continue;
 
-    const inProgress = items.find((item) => !entryIsCompleted(item) && item.last_position > 0);
-    if (inProgress) {
-      const episode =
-        sortedEpisodes.find(
-          (item) =>
-            item.id === inProgress.episode_id || item.ordinal === inProgress.episode_ordinal,
-        ) || null;
-      const duration = effectiveDuration(inProgress.duration || episode?.duration);
-      const position = inProgress.last_position;
-      result.push({
-        releaseId,
-        release,
-        targetEpisode: episode,
-        episodeOrdinal: inProgress.episode_ordinal,
-        isCompleted: false,
-        isNextEpisode: false,
-        lastPosition: position,
-        duration,
-        progressPercent: duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0,
-        updatedAt: inProgress.updated_at || "",
-      });
-      continue;
-    }
+    const position = target.startPosition;
 
-    const lastCompleted = items.find(entryIsCompleted);
-    if (!lastCompleted) continue;
-
-    const nextEpisode =
-      sortedEpisodes.find(
-        (item) => item.ordinal > lastCompleted.episode_ordinal && !completedEpisodeIds.has(item.id),
-      ) || sortedEpisodes.find((item) => !completedEpisodeIds.has(item.id));
-
-    if (nextEpisode) {
-      result.push({
-        releaseId,
-        release,
-        targetEpisode: nextEpisode,
-        episodeOrdinal: nextEpisode.ordinal,
-        isCompleted: false,
-        isNextEpisode: true,
-        lastPosition: 0,
-        duration: effectiveDuration(nextEpisode.duration),
-        progressPercent: 0,
-        updatedAt: lastCompleted.updated_at || "",
-      });
-    }
+    result.push({
+      releaseId,
+      release,
+      targetEpisode: target.episode,
+      episodeOrdinal: target.episode.ordinal,
+      isNextEpisode: target.intent === "next",
+      lastPosition: position,
+      duration: target.duration,
+      progressPercent:
+        target.duration > 0 ? Math.min(100, Math.round((position / target.duration) * 100)) : 0,
+      updatedAt: items[0]?.updated_at || "",
+    });
   }
 
   return result.sort((a, b) => {

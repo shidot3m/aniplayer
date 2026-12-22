@@ -1,4 +1,5 @@
 import { CheckCircle2, Download } from "lucide-react";
+import { historyEntryFor, historyIsCompleted, watchedEpisodeIds } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, HistoryItem } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
 import { EpisodeCard } from "./EpisodeCard";
@@ -36,12 +37,8 @@ export function EpisodesTabContent({
     );
   }
 
-  const watchedCount = episodes.filter((episode) =>
-    history.some(
-      (item) =>
-        item.release_id === releaseId && item.episode_id === episode.id && item.is_completed,
-    ),
-  ).length;
+  const watchedIds = watchedEpisodeIds(history, releaseId);
+  const watchedCount = episodes.filter((episode) => watchedIds.has(episode.id)).length;
 
   return (
     <div>
@@ -74,18 +71,17 @@ export function EpisodesTabContent({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {episodes.map((episode) => {
-          const episodeHistory = history.find(
-            (item) => item.release_id === releaseId && item.episode_id === episode.id,
-          );
+          const episodeHistory = historyEntryFor(history, releaseId, episode.id);
+          const isWatched = episodeHistory ? historyIsCompleted(episodeHistory) : false;
           return (
             <EpisodeCard
               key={episode.id}
               ep={episode}
               fallbackPoster={fallbackPoster}
-              isWatched={!!episodeHistory?.is_completed}
+              isWatched={isWatched}
               isDownloading={!!downloadingEpIds[episode.id]}
               onPlay={() => onPlay(episode)}
-              onToggleWatched={() => onToggleWatched(episode, !episodeHistory?.is_completed)}
+              onToggleWatched={() => onToggleWatched(episode, !isWatched)}
               onDownload={() => onDownload(episode)}
             />
           );

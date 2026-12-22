@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
 import { findBookmarkCategory, formatPosterUrl, isReleaseWatched } from "@/shared/lib/releaseUtils";
+import { resumePositionOf } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -32,14 +33,14 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
   const { downloadingEpIds, isDownloadingAll, handleDownload, handleDownloadAll } =
     useReleaseDownloader(release);
   const { franchises, isLoading: isLoadingFranchises } = useFranchises(release.id);
-  const { startEpisode, playButtonText } = useStartEpisode(release.id, release.episodes, history);
+  const { startEpisode, startPosition, playButtonText } = useStartEpisode(
+    release.id,
+    release.episodes,
+    history,
+  );
 
-  const handlePlay = (episode: EpisodeItem) => {
-    const entry = history.find(
-      (item) => item.release_id === release.id && item.episode_id === episode.id,
-    );
-    const startPos = entry && !entry.is_completed ? entry.last_position : 0;
-    playEpisode(release, episode, startPos);
+  const handlePlay = (episode: EpisodeItem, position?: number) => {
+    playEpisode(release, episode, position ?? resumePositionOf(history, release.id, episode.id));
   };
 
   const fallbackPoster = formatPosterUrl(
@@ -71,6 +72,7 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
         isWatched={isWatched}
         currentCategory={currentCategory}
         startEpisode={startEpisode}
+        startPosition={startPosition}
         playButtonText={playButtonText}
         onPlay={handlePlay}
         onBookmarkChange={(category) => setBookmark(release.id, category, release)}
