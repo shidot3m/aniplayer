@@ -3,12 +3,12 @@ use crate::db::Database;
 use reqwest::header::{HeaderMap, HeaderValue, USER_AGENT};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tauri::Emitter;
 use tokio::fs;
+
+use super::queue::{DownloadQueue, EpisodeTicket};
 
 pub use super::playlist::{
     prepare_local_playlist, segment_file_name, LocalPlaylist, LocalResource,
@@ -36,13 +36,13 @@ pub struct DownloadProgressEvent {
 }
 
 /// Episode metadata required to download a single stream.
-#[derive(Debug, Clone, Copy)]
-pub struct EpisodeDownloadSpec<'a> {
-    pub episode_id: &'a str,
+#[derive(Debug, Clone)]
+pub struct EpisodeDownloadSpec {
+    pub episode_id: String,
     pub release_id: i64,
     pub ordinal: f64,
-    pub m3u8_url: &'a str,
-    pub quality: &'a str,
+    pub m3u8_url: String,
+    pub quality: String,
     pub op_start: Option<f64>,
     pub op_stop: Option<f64>,
     pub ed_start: Option<f64>,
@@ -52,8 +52,7 @@ pub struct EpisodeDownloadSpec<'a> {
 pub struct HlsDownloader {
     client: Client,
     db: Arc<Database>,
-    active_tasks: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
-    active_releases: Arc<Mutex<HashMap<i64, Arc<AtomicBool>>>>,
+    queue: DownloadQueue,
 }
 
 impl HlsDownloader {
@@ -71,89 +70,65 @@ impl HlsDownloader {
         Self {
             client,
             db,
-            active_tasks: Arc::new(Mutex::new(HashMap::new())),
-            active_releases: Arc::new(Mutex::new(HashMap::new())),
+            queue: DownloadQueue::new(),
         }
     }
 
-    /// Registers a whole-release download and hands back the flag its queue
-    /// checks between Episodes. Cancelling the queue is what `cancel_all` does;
-    /// cancelling one Episode leaves the flag alone. Starting a Release that is
-    /// already queued stops the older queue: one Release has one queue, and a
-    /// superseded one would otherwise keep downloading out of reach of cancel.
-    pub fn begin_release(&self, release_id: i64) -> Arc<AtomicBool> {
-        let flag = Arc::new(AtomicBool::new(false));
-        let mut releases = self
-            .active_releases
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if let Some(previous) = releases.insert(release_id, flag.clone()) {
-            previous.store(true, Ordering::Relaxed);
+    /// Walks a whole Release serially. The queue ticket is checked between
+    /// Episodes, so `cancel_all` stops what is left of the queue and not only
+    /// the Episode running at that moment. Starting the same Release again
+    /// supersedes this walk instead of racing it.
+    pub async fn download_release(
+        &self,
+        base_dir: &Path,
+        release_id: i64,
+        episodes: Vec<EpisodeDownloadSpec>,
+        app: Option<tauri::AppHandle>,
+    ) {
+        let queue = self.queue.begin_release(release_id);
+        for spec in &episodes {
+            if queue.is_cancelled() {
+                break;
+            }
+            let _ = self.download_episode(base_dir, spec, app.clone()).await;
         }
-        flag
-    }
-
-    /// Drops the registration once the queue has run out of Episodes or was
-    /// cancelled, so a later `cancel_all` cannot mark a finished release.
-    pub fn end_release(&self, release_id: i64, flag: &Arc<AtomicBool>) {
-        let mut releases = self
-            .active_releases
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if releases
-            .get(&release_id)
-            .is_some_and(|current| Arc::ptr_eq(current, flag))
-        {
-            releases.remove(&release_id);
-        }
+        self.queue.end_release(&queue);
     }
 
     pub fn cancel_episode(&self, episode_id: &str, app: Option<&tauri::AppHandle>) -> bool {
-        let mut tasks = self.active_tasks.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(flag) = tasks.remove(episode_id) {
-            flag.store(true, Ordering::Relaxed);
+        if self.queue.cancel_episode(episode_id).is_none() {
+            return false;
+        }
+        let _ = self.db.delete_downloaded_episode(episode_id);
+        if let Some(a) = app {
+            let _ = a.emit(
+                "download-progress",
+                DownloadProgressEvent {
+                    episode_id: episode_id.to_string(),
+                    release_id: 0,
+                    episode_ordinal: 0.0,
+                    total_segments: 0,
+                    downloaded_segments: 0,
+                    downloaded_bytes: 0,
+                    speed: 0,
+                    percent: 0.0,
+                    status: "CANCELLED".to_string(),
+                    error: Some("Download cancelled by user".to_string()),
+                },
+            );
+        }
+        true
+    }
+
+    pub fn cancel_all(&self, app: Option<&tauri::AppHandle>) {
+        for task in self.queue.cancel_all() {
+            let episode_id = task.episode_id();
             let _ = self.db.delete_downloaded_episode(episode_id);
             if let Some(a) = app {
                 let _ = a.emit(
                     "download-progress",
                     DownloadProgressEvent {
                         episode_id: episode_id.to_string(),
-                        release_id: 0,
-                        episode_ordinal: 0.0,
-                        total_segments: 0,
-                        downloaded_segments: 0,
-                        downloaded_bytes: 0,
-                        speed: 0,
-                        percent: 0.0,
-                        status: "CANCELLED".to_string(),
-                        error: Some("Download cancelled by user".to_string()),
-                    },
-                );
-            }
-            true
-        } else {
-            false
-        }
-    }
-
-    pub fn cancel_all(&self, app: Option<&tauri::AppHandle>) {
-        for flag in self
-            .active_releases
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .values()
-        {
-            flag.store(true, Ordering::Relaxed);
-        }
-        let mut tasks = self.active_tasks.lock().unwrap_or_else(|e| e.into_inner());
-        for (ep_id, flag) in tasks.drain() {
-            flag.store(true, Ordering::Relaxed);
-            let _ = self.db.delete_downloaded_episode(&ep_id);
-            if let Some(a) = app {
-                let _ = a.emit(
-                    "download-progress",
-                    DownloadProgressEvent {
-                        episode_id: ep_id,
                         release_id: 0,
                         episode_ordinal: 0.0,
                         total_segments: 0,
@@ -172,29 +147,31 @@ impl HlsDownloader {
     pub async fn download_episode(
         &self,
         base_dir: &Path,
-        spec: &EpisodeDownloadSpec<'_>,
+        spec: &EpisodeDownloadSpec,
         app: Option<tauri::AppHandle>,
     ) -> Result<PathBuf, String> {
-        let EpisodeDownloadSpec {
-            episode_id,
-            release_id,
-            ordinal,
-            m3u8_url,
-            quality,
-            op_start,
-            op_stop,
-            ed_start,
-            ed_stop,
-        } = *spec;
-        let cancel_flag = Arc::new(AtomicBool::new(false));
-        {
-            let mut tasks = self.active_tasks.lock().unwrap_or_else(|e| e.into_inner());
-            // If already downloading, cancel previous task first for clean synchronization
-            if let Some(old_flag) = tasks.get(episode_id) {
-                old_flag.store(true, Ordering::Relaxed);
-            }
-            tasks.insert(episode_id.to_string(), cancel_flag.clone());
-        }
+        let task = self.queue.begin_episode(&spec.episode_id);
+        let result = self.run_episode(base_dir, spec, app, &task).await;
+        self.queue.end_episode(&task);
+        result
+    }
+
+    async fn run_episode(
+        &self,
+        base_dir: &Path,
+        spec: &EpisodeDownloadSpec,
+        app: Option<tauri::AppHandle>,
+        task: &EpisodeTicket,
+    ) -> Result<PathBuf, String> {
+        let episode_id = spec.episode_id.as_str();
+        let release_id = spec.release_id;
+        let ordinal = spec.ordinal;
+        let m3u8_url = spec.m3u8_url.as_str();
+        let quality = spec.quality.as_str();
+        let op_start = spec.op_start;
+        let op_stop = spec.op_stop;
+        let ed_start = spec.ed_start;
+        let ed_stop = spec.ed_stop;
 
         let rel_folder = base_dir.join("downloads").join(release_id.to_string());
         fs::create_dir_all(&rel_folder)
@@ -259,7 +236,7 @@ impl HlsDownloader {
             );
         }
 
-        if cancel_flag.load(Ordering::Relaxed) {
+        if task.is_cancelled() {
             self.cleanup_cancelled(spec, &episode_dir, &app).await;
             return Err("Download cancelled by user".to_string());
         }
@@ -279,7 +256,7 @@ impl HlsDownloader {
             }
         };
 
-        if cancel_flag.load(Ordering::Relaxed) {
+        if task.is_cancelled() {
             self.cleanup_cancelled(spec, &episode_dir, &app).await;
             return Err("Download cancelled by user".to_string());
         }
@@ -303,7 +280,7 @@ impl HlsDownloader {
         };
 
         for resource in &playlist.resources {
-            if cancel_flag.load(Ordering::Relaxed) {
+            if task.is_cancelled() {
                 self.cleanup_cancelled(spec, &episode_dir, &app).await;
                 return Err("Download cancelled by user".to_string());
             }
@@ -322,7 +299,7 @@ impl HlsDownloader {
         }
 
         for (index, segment_url) in playlist.segment_urls.iter().enumerate() {
-            if cancel_flag.load(Ordering::Relaxed) {
+            if task.is_cancelled() {
                 self.cleanup_cancelled(spec, &episode_dir, &app).await;
                 return Err("Download cancelled by user".to_string());
             }
@@ -341,7 +318,7 @@ impl HlsDownloader {
                 }
             };
 
-            if cancel_flag.load(Ordering::Relaxed) {
+            if task.is_cancelled() {
                 self.cleanup_cancelled(spec, &episode_dir, &app).await;
                 return Err("Download cancelled by user".to_string());
             }
@@ -416,20 +393,17 @@ impl HlsDownloader {
             );
         }
 
-        self.remove_task(episode_id);
-
         Ok(dest_path)
     }
 
     async fn cleanup_cancelled(
         &self,
-        spec: &EpisodeDownloadSpec<'_>,
+        spec: &EpisodeDownloadSpec,
         episode_dir: &Path,
         app: &Option<tauri::AppHandle>,
     ) {
         let _ = fs::remove_dir_all(episode_dir).await;
-        let _ = self.db.delete_downloaded_episode(spec.episode_id);
-        self.remove_task(spec.episode_id);
+        let _ = self.db.delete_downloaded_episode(&spec.episode_id);
 
         if let Some(ref a) = app {
             let _ = a.emit(
@@ -450,14 +424,9 @@ impl HlsDownloader {
         }
     }
 
-    fn remove_task(&self, episode_id: &str) {
-        let mut tasks = self.active_tasks.lock().unwrap_or_else(|e| e.into_inner());
-        tasks.remove(episode_id);
-    }
-
     async fn record_failure_and_stop(
         &self,
-        spec: &EpisodeDownloadSpec<'_>,
+        spec: &EpisodeDownloadSpec,
         episode_dir: &Path,
         file_path: &str,
         error_msg: String,
@@ -499,7 +468,6 @@ impl HlsDownloader {
             );
         }
 
-        self.remove_task(spec.episode_id);
         error_msg
     }
 }

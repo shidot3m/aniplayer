@@ -25,12 +25,12 @@ pub struct DownloadEpisodeItem {
 }
 
 impl DownloadEpisodeItem {
-    fn as_spec<'a>(&'a self, release_id: i64, quality: &'a str) -> EpisodeDownloadSpec<'a> {
+    fn into_spec(self, release_id: i64, quality: String) -> EpisodeDownloadSpec {
         EpisodeDownloadSpec {
-            episode_id: &self.episode_id,
+            episode_id: self.episode_id,
             release_id,
             ordinal: self.ordinal,
-            m3u8_url: &self.m3u8_url,
+            m3u8_url: self.m3u8_url,
             quality,
             op_start: self.op_start,
             op_stop: self.op_stop,
@@ -56,7 +56,7 @@ pub(crate) async fn downloader_start_episode(
     let ordinal = episode.ordinal;
 
     tokio::spawn(async move {
-        let spec = episode.as_spec(release_id, &quality);
+        let spec = episode.into_spec(release_id, quality);
         let _ = downloader
             .download_episode(&app_dir, &spec, Some(app))
             .await;
@@ -77,22 +77,23 @@ pub(crate) async fn downloader_start_release(
     }
 
     let count = episodes.len();
+    let specs: Vec<_> = episodes
+        .into_iter()
+        .map(|mut episode| {
+            let quality = episode
+                .quality
+                .take()
+                .unwrap_or_else(|| "1080p".to_string());
+            episode.into_spec(release_id, quality)
+        })
+        .collect();
     let downloader = state.downloader.clone();
     let app_dir = state.app_dir.clone();
-    let queue = downloader.begin_release(release_id);
 
     tokio::spawn(async move {
-        for mut ep in episodes {
-            if queue.load(std::sync::atomic::Ordering::Relaxed) {
-                break;
-            }
-            let quality = ep.quality.take().unwrap_or_else(|| "1080p".to_string());
-            let spec = ep.as_spec(release_id, &quality);
-            let _ = downloader
-                .download_episode(&app_dir, &spec, Some(app.clone()))
-                .await;
-        }
-        downloader.end_release(release_id, &queue);
+        downloader
+            .download_release(&app_dir, release_id, specs, Some(app))
+            .await;
     });
 
     Ok(count)

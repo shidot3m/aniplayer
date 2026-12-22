@@ -1,92 +1,107 @@
-//! The download queue's cancellation contract, at the `HlsDownloader` seam.
+//! The download queue's cancellation contract, at the `DownloadQueue` seam.
 //!
 //! A release download is one queue that walks its episodes one at a time, so
 //! "cancel everything" has to reach the queue and not only the episode running
 //! at that moment. Prior art: `test_hls_playlist` for the pipeline itself and
 //! `test_startup` for the store.
 
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
-
-use aniplayer_lib::db::Database;
-use aniplayer_lib::downloader::HlsDownloader;
-
-fn downloader() -> HlsDownloader {
-    HlsDownloader::new(Arc::new(
-        Database::init_in_memory().expect("in-memory database for the queue test"),
-    ))
-}
+use aniplayer_lib::downloader::DownloadQueue;
 
 #[test]
 fn cancel_all_stops_the_queued_release_as_well_as_the_running_episode() {
-    let downloader = downloader();
-    let release = downloader.begin_release(10337);
+    let queue = DownloadQueue::new();
+    let release = queue.begin_release(10337);
+    let episode = queue.begin_episode("episode-3");
 
     assert!(
-        !release.load(Ordering::Relaxed),
+        !release.is_cancelled(),
         "a release queue that has just started is not cancelled"
     );
 
-    downloader.cancel_all(None);
+    queue.cancel_all();
 
     assert!(
-        release.load(Ordering::Relaxed),
+        release.is_cancelled(),
         "cancel all must stop the release queue, not only the episode running at that moment"
+    );
+    assert!(
+        episode.is_cancelled(),
+        "the episode task running inside the queue is stopped too"
     );
 }
 
 #[test]
 fn cancelling_one_episode_leaves_the_rest_of_the_release_queued() {
-    let downloader = downloader();
-    let release = downloader.begin_release(10337);
+    let queue = DownloadQueue::new();
+    let release = queue.begin_release(10337);
+    queue.begin_episode("episode-3");
+    let queued = queue.begin_episode("episode-4");
 
-    downloader.cancel_episode("episode-3", None);
+    let cancelled = queue
+        .cancel_episode("episode-3")
+        .expect("the running episode is registered");
 
+    assert!(cancelled.is_cancelled(), "the requested episode stops");
     assert!(
-        !release.load(Ordering::Relaxed),
+        !release.is_cancelled(),
         "cancelling a single Episode must not abandon the Episodes still queued behind it"
+    );
+    assert!(
+        !queued.is_cancelled(),
+        "the Episodes queued behind the cancelled one keep going"
     );
 }
 
 #[test]
 fn starting_a_release_twice_stops_the_older_queue() {
-    let downloader = downloader();
-    let first = downloader.begin_release(10337);
+    let queue = DownloadQueue::new();
+    let first = queue.begin_release(10337);
 
-    let second = downloader.begin_release(10337);
+    let second = queue.begin_release(10337);
 
     assert!(
-        first.load(Ordering::Relaxed),
+        first.is_cancelled(),
         "the superseded queue must be told to stop, or it keeps downloading out of reach of cancel all"
     );
     assert!(
-        !second.load(Ordering::Relaxed),
+        !second.is_cancelled(),
         "the queue that just started is the live one"
     );
 
-    downloader.cancel_all(None);
+    queue.cancel_all();
+
+    assert!(second.is_cancelled(), "cancel all reaches the live queue");
+}
+
+#[test]
+fn starting_the_same_episode_twice_stops_the_older_task() {
+    let queue = DownloadQueue::new();
+    let first = queue.begin_episode("episode-3");
+
+    let second = queue.begin_episode("episode-3");
 
     assert!(
-        second.load(Ordering::Relaxed),
-        "cancel all reaches the live queue"
+        first.is_cancelled(),
+        "two tasks writing one episode folder would corrupt it; the older one stops"
+    );
+    assert!(
+        !second.is_cancelled(),
+        "the task that just started is the live one"
     );
 }
 
 #[test]
 fn a_finished_release_is_not_cancelled_by_a_later_queue_wipe() {
-    let downloader = downloader();
-    let finished = downloader.begin_release(10337);
-    downloader.end_release(10337, &finished);
+    let queue = DownloadQueue::new();
+    let finished = queue.begin_release(10337);
+    queue.end_release(&finished);
 
-    let next = downloader.begin_release(20001);
-    downloader.cancel_all(None);
+    let next = queue.begin_release(20001);
+    queue.cancel_all();
 
+    assert!(next.is_cancelled(), "the running release must be cancelled");
     assert!(
-        next.load(Ordering::Relaxed),
-        "the running release must be cancelled"
-    );
-    assert!(
-        !finished.load(Ordering::Relaxed),
+        !finished.is_cancelled(),
         "a release that already ended must not be re-cancelled by a later wipe"
     );
 }
