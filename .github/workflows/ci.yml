@@ -47,6 +47,20 @@ jobs:
       - name: Build
         run: bun run build
 
+  bench:
+    name: Upscale bench checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: python -m pip install -r experiments/upscale/requirements-dev.txt
+      - name: Pytest
+        run: python -m pytest experiments/upscale/tests
+
   rust:
     name: Rust checks
     runs-on: windows-latest

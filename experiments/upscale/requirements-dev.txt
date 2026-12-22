@@ -1,0 +1,3 @@
+# Test-only dependency of the upscale bench; the build itself is stdlib + ffmpeg.
+# Source: PyPI, pinned to the stable release current when the bench was added.
+pytest==9.2.0

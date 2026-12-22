@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Апскейл: стенд экспериментов</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e1116;
+        --surface: #151a21;
+        --surface-raised: #1c232d;
+        --border: #2a333f;
+        --border-strong: #3a4654;
+        --text: #e8edf3;
+        --text-muted: #a9b4c2;
+        --accent: #7cc4ff;
+        --accent-strong: #2f8fd8;
+        --ok: #7bd8a2;
+        --warn: #f2c94c;
+        --danger: #ff8a8a;
+        --radius: 14px;
+        --radius-small: 9px;
+        --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        --mono: "Cascadia Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        --motion: 160ms;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 var(--sans);
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code,
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .masthead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+        padding: 22px 28px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .masthead h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .masthead p {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        max-width: 70ch;
+      }
+      .stats {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .stat strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px 28px;
+        align-items: start;
+        flex: 1;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .browser {
+        position: sticky;
+        top: 20px;
+        max-height: calc(100vh - 40px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .browser-head {
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .browser-head h2,
+      .viewer-head h2,
+      .section-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .browser-head p {
+        margin: 3px 0 0;
+        color: var(--text-muted);
+        font-size: 12.5px;
+      }
+      .clip-groups {
+        overflow-y: auto;
+        padding: 8px 8px 12px;
+      }
+      .clip-group + .clip-group {
+        margin-top: 8px;
+      }
+      .clip-group h3 {
+        margin: 10px 8px 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+      .clip-button {
+        display: flex;
+        width: 100%;
+        gap: 10px;
+        align-items: baseline;
+        justify-content: space-between;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-small);
+        padding: 8px 10px;
+        cursor: pointer;
+        transition: background var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out);
+      }
+      .clip-button:hover {
+        background: var(--surface-raised);
+      }
+      .clip-button[aria-pressed="true"] {
+        background: var(--surface-raised);
+        border-color: var(--border-strong);
+      }
+      .clip-button .clip-id {
+        font-family: var(--mono);
+        font-size: 12.5px;
+      }
+      .clip-button .clip-where {
+        color: var(--text-muted);
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+      .viewer {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .viewer-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .viewer-head .note {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        font-size: 13px;
+        max-width: 80ch;
+      }
+      .viewer-meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .viewer-meta span {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+      }
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--border);
+      }
+      .pane {
+        margin: 0;
+        background: #05070a;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .pane video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #05070a;
+      }
+      .pane figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 14px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .pane figcaption .route {
+        color: var(--text);
+        font-weight: 600;
+        font-family: var(--mono);
+      }
+      .pane figcaption .dims {
+        font-family: var(--mono);
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        flex-wrap: wrap;
+      }
+      .transport button {
+        background: var(--surface-raised);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-small);
+        padding: 7px 13px;
+        cursor: pointer;
+        transition: background var(--motion) var(--ease-out), transform var(--motion) var(--ease-out);
+      }
+      .transport button:hover:not(:disabled) {
+        background: #243040;
+      }
+      .transport button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      .transport button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .seek {
+        flex: 1;
+        min-width: 140px;
+        accent-color: var(--accent);
+      }
+      .clock {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+      .empty {
+        margin: 0;
+        padding: 26px 18px;
+        color: var(--text-muted);
+        font-size: 13.5px;
+      }
+      .empty strong {
+        color: var(--text);
+      }
+      .sections {
+        display: grid;
+        gap: 20px;
+        padding: 0 28px 28px;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .section-head p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+      .calibration-body {
+        padding: 14px 18px 18px;
+      }
+      .route-filter {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--surface-raised);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .frame-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+        gap: 8px;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+      .frame-grid figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-small);
+        overflow: hidden;
+        background: var(--surface-raised);
+      }
+      .frame-grid img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #05070a;
+      }
+      .frame-grid figcaption {
+        padding: 5px 7px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .rejected-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .rejected-table th,
+      .rejected-table td {
+        text-align: left;
+        padding: 9px 18px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      .rejected-table th {
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .rejected-table tr:last-child td {
+        border-bottom: 0;
+      }
+      .badge {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 1px 9px;
+        font-size: 11.5px;
+        border: 1px solid var(--border-strong);
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+      .badge.unusable {
+        color: var(--danger);
+        border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+      }
+      footer {
+        padding: 0 28px 22px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      footer code {
+        color: var(--text);
+        font-size: 11.5px;
+      }
+      @media (max-width: 920px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .browser {
+          position: static;
+          max-height: 320px;
+        }
+        .panes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .masthead,
+        .workspace,
+        .sections {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --motion: 0.01ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div>
+        <h1>Апскейл: стенд экспериментов</h1>
+        <p>
+          Корпус клипов 720p и 1080p по шести категориям и кадры калибровки из отдельных серий.
+          Метрик пока нет: слоты side-by-side для просмотра.
+        </p>
+      </div>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel browser" aria-label="Выбор клипа">
+        <div class="browser-head">
+          <h2>Клипы</h2>
+          <p>12 сцен, каждая на обоих маршрутах</p>
+        </div>
+        <div class="clip-groups" id="clip-list"></div>
+      </aside>
+
+      <section class="panel viewer" aria-label="Просмотр клипа">
+        <div class="viewer-head">
+          <div>
+            <h2 id="viewer-title">Клип не выбран</h2>
+            <p class="note" id="viewer-note">Выберите клип в списке слева.</p>
+          </div>
+          <div class="viewer-meta" id="viewer-meta"></div>
+        </div>
+        <div class="panes" id="panes"></div>
+        <div class="transport">
+          <button type="button" id="play" disabled>Играть</button>
+          <button type="button" id="pause" disabled>Пауза</button>
+          <button type="button" id="restart" disabled>С начала</button>
+          <input
+            class="seek"
+            id="seek"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            step="1"
+            disabled
+            aria-label="Позиция клипа"
+          />
+          <span class="clock" id="clock">00:00.000 / 00:00.000</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="sections">
+      <section class="panel" aria-labelledby="calibration-title">
+        <div class="section-head">
+          <h2 id="calibration-title">Кадры калибровки</h2>
+          <p id="calibration-summary"></p>
+        </div>
+        <div class="calibration-body">
+          <div class="route-filter" id="route-filter"></div>
+          <div class="frame-grid" id="frame-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="rejected-title">
+        <div class="section-head">
+          <h2 id="rejected-title">Отклонённые источники</h2>
+          <p>Локальные файлы, которые не проходят порог маршрута</p>
+        </div>
+        <table class="rejected-table">
+          <thead>
+            <tr>
+              <th scope="col">Источник</th>
+              <th scope="col">Разрешение</th>
+              <th scope="col">Порог</th>
+              <th scope="col">Почему непригоден</th>
+            </tr>
+          </thead>
+          <tbody id="rejected-body"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer>
+      Отчёт собран из манифеста стенда; медиа лежит локально в
+      <code id="media-root"></code> и в git не попадает. Пересборка:
+      <code>python experiments/upscale/build_corpus.py</code>
+    </footer>
+
+    <script id="bench-data" type="application/json">"__BENCH_DATA__"</script>
+    <script>
+      (() => {
+        "use strict";
+        const data = JSON.parse(document.getElementById("bench-data").textContent);
+        const $ = (id) => document.getElementById(id);
+
+        const formatClock = (seconds) => {
+          const value = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+          const minutes = Math.floor(value / 60);
+          const rest = value - minutes * 60;
+          return `${String(minutes).padStart(2, "0")}:${rest.toFixed(3).padStart(6, "0")}`;
+        };
+
+        // Manifest strings go through innerHTML templates; escape them like any other data.
+        const escapeHtml = (value) =>
+          String(value).replace(
+            /[&<>"']/g,
+            (character) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character],
+          );
+
+        const plural = (count, one, few, many) => {
+          const mod100 = count % 100;
+          const mod10 = count % 10;
+          if (mod100 >= 11 && mod100 <= 14) return many;
+          if (mod10 === 1) return one;
+          if (mod10 >= 2 && mod10 <= 4) return few;
+          return many;
+        };
+
+        // ---- summary ------------------------------------------------------
+        const routesTotal = data.scenes.reduce(
+          (total, scene) => total + Object.keys(scene.routes).length,
+          0,
+        );
+        const stats = [
+          `<strong>${data.scenes.length}</strong> ${plural(data.scenes.length, "сцена", "сцены", "сцен")}`,
+          `<strong>${routesTotal}</strong> ${plural(routesTotal, "файл", "файла", "файлов")} 720p/1080p`,
+          `<strong>${data.calibration.total}</strong> ${plural(data.calibration.total, "кадр", "кадра", "кадров")} калибровки`,
+        ];
+        $("stats").innerHTML = stats
+          .map((value) => `<span class="stat">${value}</span>`)
+          .join("");
+        $("media-root").textContent = data.media_root;
+
+        // ---- clip list ----------------------------------------------------
+        const groups = new Map(data.categories.map((category) => [category, []]));
+        for (const scene of data.scenes) {
+          if (!groups.has(scene.category)) groups.set(scene.category, []);
+          groups.get(scene.category).push(scene);
+        }
+        const categoryTitles = {
+          panorama: "Панорамы",
+          "thin-lines": "Тонкие линии",
+          "dark-gradient": "Тёмные градиенты",
+          "complex-background": "Сложные фоны",
+          "fast-motion": "Быстрое движение",
+          "color-border": "Цветные границы",
+        };
+        const list = $("clip-list");
+        for (const [category, scenes] of groups) {
+          if (!scenes.length) continue;
+          const group = document.createElement("div");
+          group.className = "clip-group";
+          group.innerHTML = `<h3>${categoryTitles[category] || category}</h3>`;
+          for (const scene of scenes) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "clip-button";
+            button.dataset.clipId = scene.id;
+            button.setAttribute("aria-pressed", "false");
+            button.innerHTML = `<span class="clip-id">${escapeHtml(scene.id)}</span><span class="clip-where">эп. ${escapeHtml(scene.episode)}</span>`;
+            button.addEventListener("click", () => selectScene(scene.id));
+            group.append(button);
+          }
+          list.append(group);
+        }
+
+        // ---- viewer -------------------------------------------------------
+        const videos = {};
+        let selected = null;
+        let syncing = false;
+
+        const buildPanes = (scene) => {
+          const panes = $("panes");
+          panes.innerHTML = "";
+          for (const key of Object.keys(videos)) delete videos[key];
+          const routes = Object.entries(scene.routes);
+          if (!routes.length) {
+            panes.innerHTML =
+              '<p class="empty">Для этой сцены ещё нет записанных файлов: соберите корпус командой <strong>python experiments/upscale/build_corpus.py</strong>.</p>';
+            return;
+          }
+          for (const [route, artifact] of routes) {
+            const figure = document.createElement("figure");
+            figure.className = "pane";
+            const video = document.createElement("video");
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            video.src = artifact.media;
+            video.setAttribute("aria-label", `Клип ${route}: ${scene.id}`);
+            video.addEventListener("error", () => {
+              figure.querySelector(".dims").textContent = "файл не найден";
+            });
+            video.addEventListener("timeupdate", () => {
+              if (!syncing && selected && video === primary()) {
+                mirror(video.currentTime);
+              }
+              updateClock();
+            });
+            const caption = document.createElement("figcaption");
+            caption.innerHTML = `<span><span class="route">${escapeHtml(route)}</span> · Stream Quality</span><span class="dims mono">${artifact.width}×${artifact.height} · ${artifact.duration.toFixed(3)} с</span>`;
+            figure.append(video, caption);
+            panes.append(figure);
+            videos[route] = video;
+          }
+          enableTransport();
+        };
+
+        const primary = () => videos[Object.keys(videos)[0]] || null;
+
+        const mirror = (time) => {
+          syncing = true;
+          for (const video of Object.values(videos)) {
+            if (Math.abs(video.currentTime - time) > 0.08) video.currentTime = time;
+          }
+          syncing = false;
+        };
+
+        const enableTransport = () => {
+          const has = Boolean(primary());
+          $("play").disabled = !has;
+          $("pause").disabled = !has;
+          $("restart").disabled = !has;
+          $("seek").disabled = !has;
+          if (!has) {
+            $("seek").value = "0";
+            $("clock").textContent = "00:00.000 / 00:00.000";
+          }
+        };
+
+        const updateClock = () => {
+          const video = primary();
+          if (!video) return;
+          const duration = Number.isFinite(video.duration) ? video.duration : 0;
+          $("clock").textContent = `${formatClock(video.currentTime)} / ${formatClock(duration)}`;
+          if (duration > 0) $("seek").value = String(Math.round((video.currentTime / duration) * 1000));
+        };
+
+        const selectScene = (clipId) => {
+          const scene = data.scenes.find((item) => item.id === clipId);
+          if (!scene) return;
+          selected = scene;
+          for (const button of document.querySelectorAll(".clip-button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.clipId === clipId));
+          }
+          $("viewer-title").textContent = scene.id;
+          $("viewer-note").textContent = scene.note || "";
+          const first = Object.values(scene.routes)[0];
+          $("viewer-meta").innerHTML = [
+            `<span>${escapeHtml(scene.release)}</span>`,
+            `<span>серия ${escapeHtml(scene.episode)}</span>`,
+            ...(first
+              ? [
+                  `<span class="mono">${escapeHtml(first.timecode_start)} → ${escapeHtml(first.timecode_end)}</span>`,
+                ]
+              : []),
+          ].join("");
+          buildPanes(scene);
+        };
+
+        $("play").addEventListener("click", () => {
+          for (const video of Object.values(videos)) video.play();
+        });
+        $("pause").addEventListener("click", () => {
+          for (const video of Object.values(videos)) video.pause();
+        });
+        $("restart").addEventListener("click", () => {
+          mirror(0);
+          for (const video of Object.values(videos)) video.play();
+        });
+        $("seek").addEventListener("input", () => {
+          const video = primary();
+          if (!video || !Number.isFinite(video.duration)) return;
+          mirror((Number($("seek").value) / 1000) * video.duration);
+        });
+
+        // ---- calibration --------------------------------------------------
+        const calibration = data.calibration;
+        $("calibration-summary").textContent = calibration.total
+          ? `${calibration.total} кадров из ${calibration.episodes} серий: ${Object.entries(calibration.routes)
+              .map(([route, count]) => `${route} — ${count}`)
+              .join(", ")}`
+          : "Кадры ещё не записаны в манифест";
+        let activeRoute = Object.keys(calibration.routes)[0] || "720p";
+        const renderRouteFilter = () => {
+          $("route-filter").innerHTML = Object.keys(calibration.routes)
+            .map(
+              (route) =>
+                `<button type="button" class="chip" data-route="${escapeHtml(route)}" aria-pressed="${route === activeRoute}">${escapeHtml(route)}</button>`,
+            )
+            .join("");
+          for (const chip of $("route-filter").querySelectorAll(".chip")) {
+            chip.addEventListener("click", () => {
+              activeRoute = chip.dataset.route;
+              renderRouteFilter();
+              renderFrames();
+            });
+          }
+        };
+        const renderFrames = () => {
+          const frames = data.calibrationFrames.filter((frame) => frame.route === activeRoute);
+          $("frame-grid").innerHTML = frames
+            .map(
+              (frame) =>
+                `<figure><img src="${escapeHtml(frame.media)}" loading="lazy" alt="Кадр ${escapeHtml(frame.id)}" width="132" height="74" /><figcaption><span>${escapeHtml(frame.episode)}</span><span>${escapeHtml(frame.timecode)}</span></figcaption></figure>`,
+            )
+            .join("");
+        };
+        renderRouteFilter();
+        renderFrames();
+
+        // ---- rejected sources --------------------------------------------
+        $("rejected-body").innerHTML = data.rejected
+          .map(
+            (item) =>
+              `<tr><td>${escapeHtml(item.title)}<br><code>${escapeHtml(item.path)}</code></td><td class="mono">${escapeHtml(item.resolution)}</td><td class="mono">${escapeHtml(item.stream_quality_floor)}</td><td><span class="badge unusable">${escapeHtml(item.status)}</span> ${escapeHtml(item.reason)}</td></tr>`,
+          )
+          .join("");
+
+        const firstScene = data.scenes.find((scene) => Object.keys(scene.routes).length);
+        if (firstScene) selectScene(firstScene.id);
+      })();
+    </script>
+  </body>
+</html>

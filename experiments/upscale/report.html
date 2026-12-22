@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Апскейл: стенд экспериментов</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e1116;
+        --surface: #151a21;
+        --surface-raised: #1c232d;
+        --border: #2a333f;
+        --border-strong: #3a4654;
+        --text: #e8edf3;
+        --text-muted: #a9b4c2;
+        --accent: #7cc4ff;
+        --accent-strong: #2f8fd8;
+        --ok: #7bd8a2;
+        --warn: #f2c94c;
+        --danger: #ff8a8a;
+        --radius: 14px;
+        --radius-small: 9px;
+        --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        --mono: "Cascadia Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        --motion: 160ms;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 var(--sans);
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code,
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .masthead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+        padding: 22px 28px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .masthead h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .masthead p {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        max-width: 70ch;
+      }
+      .stats {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .stat strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px 28px;
+        align-items: start;
+        flex: 1;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .browser {
+        position: sticky;
+        top: 20px;
+        max-height: calc(100vh - 40px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .browser-head {
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .browser-head h2,
+      .viewer-head h2,
+      .section-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .browser-head p {
+        margin: 3px 0 0;
+        color: var(--text-muted);
+        font-size: 12.5px;
+      }
+      .clip-groups {
+        overflow-y: auto;
+        padding: 8px 8px 12px;
+      }
+      .clip-group + .clip-group {
+        margin-top: 8px;
+      }
+      .clip-group h3 {
+        margin: 10px 8px 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+      .clip-button {
+        display: flex;
+        width: 100%;
+        gap: 10px;
+        align-items: baseline;
+        justify-content: space-between;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-small);
+        padding: 8px 10px;
+        cursor: pointer;
+        transition: background var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out);
+      }
+      .clip-button:hover {
+        background: var(--surface-raised);
+      }
+      .clip-button[aria-pressed="true"] {
+        background: var(--surface-raised);
+        border-color: var(--border-strong);
+      }
+      .clip-button .clip-id {
+        font-family: var(--mono);
+        font-size: 12.5px;
+      }
+      .clip-button .clip-where {
+        color: var(--text-muted);
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+      .viewer {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .viewer-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .viewer-head .note {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        font-size: 13px;
+        max-width: 80ch;
+      }
+      .viewer-meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .viewer-meta span {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+      }
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--border);
+      }
+      .pane {
+        margin: 0;
+        background: #05070a;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .pane video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #05070a;
+      }
+      .pane figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 14px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .pane figcaption .route {
+        color: var(--text);
+        font-weight: 600;
+        font-family: var(--mono);
+      }
+      .pane figcaption .dims {
+        font-family: var(--mono);
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        flex-wrap: wrap;
+      }
+      .transport button {
+        background: var(--surface-raised);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-small);
+        padding: 7px 13px;
+        cursor: pointer;
+        transition: background var(--motion) var(--ease-out), transform var(--motion) var(--ease-out);
+      }
+      .transport button:hover:not(:disabled) {
+        background: #243040;
+      }
+      .transport button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      .transport button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .seek {
+        flex: 1;
+        min-width: 140px;
+        accent-color: var(--accent);
+      }
+      .clock {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+      .empty {
+        margin: 0;
+        padding: 26px 18px;
+        color: var(--text-muted);
+        font-size: 13.5px;
+      }
+      .empty strong {
+        color: var(--text);
+      }
+      .sections {
+        display: grid;
+        gap: 20px;
+        padding: 0 28px 28px;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .section-head p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+      .calibration-body {
+        padding: 14px 18px 18px;
+      }
+      .route-filter {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--surface-raised);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .frame-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+        gap: 8px;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+      .frame-grid figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-small);
+        overflow: hidden;
+        background: var(--surface-raised);
+      }
+      .frame-grid img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #05070a;
+      }
+      .frame-grid figcaption {
+        padding: 5px 7px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .rejected-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .rejected-table th,
+      .rejected-table td {
+        text-align: left;
+        padding: 9px 18px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      .rejected-table th {
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .rejected-table tr:last-child td {
+        border-bottom: 0;
+      }
+      .badge {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 1px 9px;
+        font-size: 11.5px;
+        border: 1px solid var(--border-strong);
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+      .badge.unusable {
+        color: var(--danger);
+        border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+      }
+      footer {
+        padding: 0 28px 22px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      footer code {
+        color: var(--text);
+        font-size: 11.5px;
+      }
+      @media (max-width: 920px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .browser {
+          position: static;
+          max-height: 320px;
+        }
+        .panes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .masthead,
+        .workspace,
+        .sections {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --motion: 0.01ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div>
+        <h1>Апскейл: стенд экспериментов</h1>
+        <p>
+          Корпус клипов 720p и 1080p по шести категориям и кадры калибровки из отдельных серий.
+          Метрик пока нет: слоты side-by-side для просмотра.
+        </p>
+      </div>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel browser" aria-label="Выбор клипа">
+        <div class="browser-head">
+          <h2>Клипы</h2>
+          <p>12 сцен, каждая на обоих маршрутах</p>
+        </div>
+        <div class="clip-groups" id="clip-list"></div>
+      </aside>
+
+      <section class="panel viewer" aria-label="Просмотр клипа">
+        <div class="viewer-head">
+          <div>
+            <h2 id="viewer-title">Клип не выбран</h2>
+            <p class="note" id="viewer-note">Выберите клип в списке слева.</p>
+          </div>
+          <div class="viewer-meta" id="viewer-meta"></div>
+        </div>
+        <div class="panes" id="panes"></div>
+        <div class="transport">
+          <button type="button" id="play" disabled>Играть</button>
+          <button type="button" id="pause" disabled>Пауза</button>
+          <button type="button" id="restart" disabled>С начала</button>
+          <input
+            class="seek"
+            id="seek"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            step="1"
+            disabled
+            aria-label="Позиция клипа"
+          />
+          <span class="clock" id="clock">00:00.000 / 00:00.000</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="sections">
+      <section class="panel" aria-labelledby="calibration-title">
+        <div class="section-head">
+          <h2 id="calibration-title">Кадры калибровки</h2>
+          <p id="calibration-summary"></p>
+        </div>
+        <div class="calibration-body">
+          <div class="route-filter" id="route-filter"></div>
+          <div class="frame-grid" id="frame-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="rejected-title">
+        <div class="section-head">
+          <h2 id="rejected-title">Отклонённые источники</h2>
+          <p>Локальные файлы, которые не проходят порог маршрута</p>
+        </div>
+        <table class="rejected-table">
+          <thead>
+            <tr>
+              <th scope="col">Источник</th>
+              <th scope="col">Разрешение</th>
+              <th scope="col">Порог</th>
+              <th scope="col">Почему непригоден</th>
+            </tr>
+          </thead>
+          <tbody id="rejected-body"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer>
+      Отчёт собран из манифеста стенда; медиа лежит локально в
+      <code id="media-root"></code> и в git не попадает. Пересборка:
+      <code>python experiments/upscale/build_corpus.py</code>
+    </footer>
+
+    <script id="bench-data" type="application/json">{"schema": "aniplayer.upscale-bench/1", "media_root": ".cache/upscale", "categories": ["panorama", "thin-lines", "dark-gradient", "complex-background", "fast-motion", "color-border"], "scenes": [{"id": "panorama-city", "category": "panorama", "note": "Городская панорама: широкий план крыш и улиц", "release": "Некий ITEM тёмной стороны", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/panorama-city.mp4", "width": 1280, "height": 720, "duration": 10.144, "timecode_start": "00:00:30.000", "timecode_end": "00:00:40.144"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/panorama-city.mp4", "width": 1920, "height": 1080, "duration": 10.144, "timecode_start": "00:00:30.000", "timecode_end": "00:00:40.144"}}}, {"id": "panorama-river", "category": "panorama", "note": "Панорама закатной реки с мостом", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/panorama-river.mp4", "width": 1280, "height": 720, "duration": 10.246, "timecode_start": "00:09:50.000", "timecode_end": "00:10:00.246"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/panorama-river.mp4", "width": 1920, "height": 1080, "duration": 10.204, "timecode_start": "00:09:50.000", "timecode_end": "00:10:00.204"}}}, {"id": "thin-lines-towers", "category": "thin-lines", "note": "Небоскрёбы: сетка окон и карнизов", "release": "Некий ITEM тёмной стороны", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/thin-lines-towers.mp4", "width": 1280, "height": 720, "duration": 10.12, "timecode_start": "00:06:20.000", "timecode_end": "00:06:30.120"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/thin-lines-towers.mp4", "width": 1920, "height": 1080, "duration": 10.12, "timecode_start": "00:06:20.000", "timecode_end": "00:06:30.120"}}}, {"id": "thin-lines-portrait", "category": "thin-lines", "note": "Портрет: тонкая штриховка волос и лица", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/thin-lines-portrait.mp4", "width": 1280, "height": 720, "duration": 10.179, "timecode_start": "00:15:40.000", "timecode_end": "00:15:50.179"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/thin-lines-portrait.mp4", "width": 1920, "height": 1080, "duration": 10.137, "timecode_start": "00:15:40.000", "timecode_end": "00:15:50.137"}}}, {"id": "dark-gradient-street", "category": "dark-gradient", "note": "Ночная улица: тёмные градиенты неба и стен", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/dark-gradient-street.mp4", "width": 1280, "height": 720, "duration": 10.177, "timecode_start": "00:12:10.000", "timecode_end": "00:12:20.177"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/dark-gradient-street.mp4", "width": 1920, "height": 1080, "duration": 10.177, "timecode_start": "00:12:10.000", "timecode_end": "00:12:20.177"}}}, {"id": "dark-gradient-corridor", "category": "dark-gradient", "note": "Тёмный коридор: низкая яркость, плавные переходы", "release": "Некий ITEM тёмной стороны", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/dark-gradient-corridor.mp4", "width": 1280, "height": 720, "duration": 10.164, "timecode_start": "00:13:20.000", "timecode_end": "00:13:30.164"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/dark-gradient-corridor.mp4", "width": 1920, "height": 1080, "duration": 10.247, "timecode_start": "00:13:20.000", "timecode_end": "00:13:30.247"}}}, {"id": "complex-background-lab", "category": "complex-background", "note": "Сложный фон: научный коридор с техникой", "release": "Некий ITEM тёмной стороны", "episode": 2, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/complex-background-lab.mp4", "width": 1280, "height": 720, "duration": 10.16, "timecode_start": "00:02:50.000", "timecode_end": "00:03:00.160"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/complex-background-lab.mp4", "width": 1920, "height": 1080, "duration": 10.118, "timecode_start": "00:02:50.000", "timecode_end": "00:03:00.118"}}}, {"id": "complex-background-ramen", "category": "complex-background", "note": "Раменная: насыщенный интерьер с мелкими деталями", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/complex-background-ramen.mp4", "width": 1280, "height": 720, "duration": 10.106, "timecode_start": "00:07:30.000", "timecode_end": "00:07:40.106"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/complex-background-ramen.mp4", "width": 1920, "height": 1080, "duration": 10.106, "timecode_start": "00:07:30.000", "timecode_end": "00:07:40.106"}}}, {"id": "fast-motion-fight-a", "category": "fast-motion", "note": "Драка: быстрое движение и дым", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/fast-motion-fight-a.mp4", "width": 1280, "height": 720, "duration": 10.144, "timecode_start": "00:00:30.000", "timecode_end": "00:00:40.144"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/fast-motion-fight-a.mp4", "width": 1920, "height": 1080, "duration": 10.145, "timecode_start": "00:00:30.000", "timecode_end": "00:00:40.145"}}}, {"id": "fast-motion-fight-b", "category": "fast-motion", "note": "Драка в снегу: быстрое движение", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/fast-motion-fight-b.mp4", "width": 1280, "height": 720, "duration": 10.16, "timecode_start": "00:00:45.000", "timecode_end": "00:00:55.160"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/fast-motion-fight-b.mp4", "width": 1920, "height": 1080, "duration": 10.16, "timecode_start": "00:00:45.000", "timecode_end": "00:00:55.160"}}}, {"id": "color-border-sunset", "category": "color-border", "note": "Насыщенный закатный фон у лица", "release": "Токийские мстители: Арка Трёх Небожителей", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/color-border-sunset.mp4", "width": 1280, "height": 720, "duration": 10.093, "timecode_start": "00:08:40.000", "timecode_end": "00:08:50.093"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/color-border-sunset.mp4", "width": 1920, "height": 1080, "duration": 10.093, "timecode_start": "00:08:40.000", "timecode_end": "00:08:50.093"}}}, {"id": "color-border-green", "category": "color-border", "note": "Зелёное свечение: цветные границы на коже и фоне", "release": "Некий ITEM тёмной стороны", "episode": 1, "routes": {"720p": {"media": "../../.cache/upscale/clips/720p/color-border-green.mp4", "width": 1280, "height": 720, "duration": 10.137, "timecode_start": "00:15:40.000", "timecode_end": "00:15:50.137"}, "1080p": {"media": "../../.cache/upscale/clips/1080p/color-border-green.mp4", "width": 1920, "height": 1080, "duration": 10.137, "timecode_start": "00:15:40.000", "timecode_end": "00:15:50.137"}}}], "calibration": {"total": 512, "routes": {"720p": 256, "1080p": 256}, "episodes": 4}, "calibrationFrames": [{"id": "calib-a2ec425f-0000", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:00.000", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0001.png"}, {"id": "calib-a2ec425f-0001", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:11.219", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0002.png"}, {"id": "calib-a2ec425f-0002", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:22.438", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0003.png"}, {"id": "calib-a2ec425f-0003", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:33.656", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0004.png"}, {"id": "calib-a2ec425f-0004", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:44.875", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0005.png"}, {"id": "calib-a2ec425f-0005", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:00:56.094", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0006.png"}, {"id": "calib-a2ec425f-0006", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:01:07.312", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0007.png"}, {"id": "calib-a2ec425f-0007", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:01:18.531", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0008.png"}, {"id": "calib-a2ec425f-0008", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:01:29.750", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0009.png"}, {"id": "calib-a2ec425f-0009", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:01:40.969", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0010.png"}, {"id": "calib-a2ec425f-0010", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:01:52.188", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0011.png"}, {"id": "calib-a2ec425f-0011", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:03.406", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0012.png"}, {"id": "calib-a2ec425f-0012", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:14.625", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0013.png"}, {"id": "calib-a2ec425f-0013", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:25.844", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0014.png"}, {"id": "calib-a2ec425f-0014", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:37.062", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0015.png"}, {"id": "calib-a2ec425f-0015", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:48.281", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0016.png"}, {"id": "calib-a2ec425f-0016", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:02:59.500", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0017.png"}, {"id": "calib-a2ec425f-0017", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:03:10.719", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0018.png"}, {"id": "calib-a2ec425f-0018", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:03:21.938", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0019.png"}, {"id": "calib-a2ec425f-0019", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:03:33.156", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0020.png"}, {"id": "calib-a2ec425f-0020", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:03:44.375", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0021.png"}, {"id": "calib-a2ec425f-0021", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:03:55.594", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0022.png"}, {"id": "calib-a2ec425f-0022", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:04:06.812", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0023.png"}, {"id": "calib-a2ec425f-0023", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:04:18.031", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0024.png"}, {"id": "calib-a2ec425f-0024", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:04:29.250", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0025.png"}, {"id": "calib-a2ec425f-0025", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:04:40.469", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0026.png"}, {"id": "calib-a2ec425f-0026", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:04:51.688", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0027.png"}, {"id": "calib-a2ec425f-0027", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:02.906", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0028.png"}, {"id": "calib-a2ec425f-0028", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:14.125", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0029.png"}, {"id": "calib-a2ec425f-0029", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:25.344", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0030.png"}, {"id": "calib-a2ec425f-0030", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:36.562", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0031.png"}, {"id": "calib-a2ec425f-0031", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:47.781", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0032.png"}, {"id": "calib-a2ec425f-0032", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:05:59.000", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0033.png"}, {"id": "calib-a2ec425f-0033", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:06:10.219", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0034.png"}, {"id": "calib-a2ec425f-0034", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:06:21.438", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0035.png"}, {"id": "calib-a2ec425f-0035", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:06:32.656", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0036.png"}, {"id": "calib-a2ec425f-0036", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:06:43.875", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0037.png"}, {"id": "calib-a2ec425f-0037", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:06:55.094", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0038.png"}, {"id": "calib-a2ec425f-0038", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:07:06.312", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0039.png"}, {"id": "calib-a2ec425f-0039", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:07:17.531", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0040.png"}, {"id": "calib-a2ec425f-0040", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:07:28.750", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0041.png"}, {"id": "calib-a2ec425f-0041", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:07:39.969", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0042.png"}, {"id": "calib-a2ec425f-0042", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:07:51.188", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0043.png"}, {"id": "calib-a2ec425f-0043", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:02.406", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0044.png"}, {"id": "calib-a2ec425f-0044", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:13.625", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0045.png"}, {"id": "calib-a2ec425f-0045", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:24.844", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0046.png"}, {"id": "calib-a2ec425f-0046", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:36.062", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0047.png"}, {"id": "calib-a2ec425f-0047", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:47.281", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0048.png"}, {"id": "calib-a2ec425f-0048", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:08:58.500", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0049.png"}, {"id": "calib-a2ec425f-0049", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:09:09.719", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0050.png"}, {"id": "calib-a2ec425f-0050", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:09:20.938", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0051.png"}, {"id": "calib-a2ec425f-0051", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:09:32.156", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0052.png"}, {"id": "calib-a2ec425f-0052", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:09:43.375", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0053.png"}, {"id": "calib-a2ec425f-0053", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:09:54.594", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0054.png"}, {"id": "calib-a2ec425f-0054", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:10:05.812", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0055.png"}, {"id": "calib-a2ec425f-0055", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:10:17.031", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0056.png"}, {"id": "calib-a2ec425f-0056", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:10:28.250", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0057.png"}, {"id": "calib-a2ec425f-0057", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:10:39.469", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0058.png"}, {"id": "calib-a2ec425f-0058", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:10:50.688", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0059.png"}, {"id": "calib-a2ec425f-0059", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:01.906", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0060.png"}, {"id": "calib-a2ec425f-0060", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:13.125", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0061.png"}, {"id": "calib-a2ec425f-0061", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:24.344", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0062.png"}, {"id": "calib-a2ec425f-0062", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:35.562", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0063.png"}, {"id": "calib-a2ec425f-0063", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:46.781", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0064.png"}, {"id": "calib-a2ec425f-0064", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:11:58.000", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0065.png"}, {"id": "calib-a2ec425f-0065", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:12:09.219", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0066.png"}, {"id": "calib-a2ec425f-0066", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:12:20.438", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0067.png"}, {"id": "calib-a2ec425f-0067", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:12:31.656", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0068.png"}, {"id": "calib-a2ec425f-0068", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:12:42.875", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0069.png"}, {"id": "calib-a2ec425f-0069", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:12:54.094", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0070.png"}, {"id": "calib-a2ec425f-0070", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:13:05.312", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0071.png"}, {"id": "calib-a2ec425f-0071", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:13:16.531", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0072.png"}, {"id": "calib-a2ec425f-0072", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:13:27.750", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0073.png"}, {"id": "calib-a2ec425f-0073", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:13:38.969", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0074.png"}, {"id": "calib-a2ec425f-0074", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:13:50.188", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0075.png"}, {"id": "calib-a2ec425f-0075", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:01.406", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0076.png"}, {"id": "calib-a2ec425f-0076", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:12.625", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0077.png"}, {"id": "calib-a2ec425f-0077", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:23.844", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0078.png"}, {"id": "calib-a2ec425f-0078", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:35.062", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0079.png"}, {"id": "calib-a2ec425f-0079", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:46.281", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0080.png"}, {"id": "calib-a2ec425f-0080", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:14:57.500", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0081.png"}, {"id": "calib-a2ec425f-0081", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:15:08.719", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0082.png"}, {"id": "calib-a2ec425f-0082", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:15:19.937", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0083.png"}, {"id": "calib-a2ec425f-0083", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:15:31.156", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0084.png"}, {"id": "calib-a2ec425f-0084", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:15:42.375", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0085.png"}, {"id": "calib-a2ec425f-0085", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:15:53.594", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0086.png"}, {"id": "calib-a2ec425f-0086", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:16:04.812", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0087.png"}, {"id": "calib-a2ec425f-0087", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:16:16.031", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0088.png"}, {"id": "calib-a2ec425f-0088", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:16:27.250", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0089.png"}, {"id": "calib-a2ec425f-0089", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:16:38.469", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0090.png"}, {"id": "calib-a2ec425f-0090", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:16:49.687", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0091.png"}, {"id": "calib-a2ec425f-0091", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:00.906", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0092.png"}, {"id": "calib-a2ec425f-0092", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:12.125", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0093.png"}, {"id": "calib-a2ec425f-0093", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:23.344", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0094.png"}, {"id": "calib-a2ec425f-0094", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:34.562", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0095.png"}, {"id": "calib-a2ec425f-0095", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:45.781", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0096.png"}, {"id": "calib-a2ec425f-0096", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:17:57.000", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0097.png"}, {"id": "calib-a2ec425f-0097", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:18:08.219", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0098.png"}, {"id": "calib-a2ec425f-0098", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:18:19.437", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0099.png"}, {"id": "calib-a2ec425f-0099", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:18:30.656", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0100.png"}, {"id": "calib-a2ec425f-0100", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:18:41.875", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0101.png"}, {"id": "calib-a2ec425f-0101", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:18:53.094", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0102.png"}, {"id": "calib-a2ec425f-0102", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:19:04.312", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0103.png"}, {"id": "calib-a2ec425f-0103", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:19:15.531", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0104.png"}, {"id": "calib-a2ec425f-0104", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:19:26.750", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0105.png"}, {"id": "calib-a2ec425f-0105", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:19:37.969", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0106.png"}, {"id": "calib-a2ec425f-0106", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:19:49.187", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0107.png"}, {"id": "calib-a2ec425f-0107", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:00.406", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0108.png"}, {"id": "calib-a2ec425f-0108", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:11.625", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0109.png"}, {"id": "calib-a2ec425f-0109", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:22.844", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0110.png"}, {"id": "calib-a2ec425f-0110", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:34.062", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0111.png"}, {"id": "calib-a2ec425f-0111", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:45.281", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0112.png"}, {"id": "calib-a2ec425f-0112", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:20:56.500", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0113.png"}, {"id": "calib-a2ec425f-0113", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:21:07.719", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0114.png"}, {"id": "calib-a2ec425f-0114", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:21:18.937", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0115.png"}, {"id": "calib-a2ec425f-0115", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:21:30.156", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0116.png"}, {"id": "calib-a2ec425f-0116", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:21:41.375", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0117.png"}, {"id": "calib-a2ec425f-0117", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:21:52.594", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0118.png"}, {"id": "calib-a2ec425f-0118", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:03.812", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0119.png"}, {"id": "calib-a2ec425f-0119", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:15.031", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0120.png"}, {"id": "calib-a2ec425f-0120", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:26.250", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0121.png"}, {"id": "calib-a2ec425f-0121", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:37.469", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0122.png"}, {"id": "calib-a2ec425f-0122", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:48.687", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0123.png"}, {"id": "calib-a2ec425f-0123", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:22:59.906", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0124.png"}, {"id": "calib-a2ec425f-0124", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:23:11.125", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0125.png"}, {"id": "calib-a2ec425f-0125", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:23:22.344", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0126.png"}, {"id": "calib-a2ec425f-0126", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:23:33.562", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0127.png"}, {"id": "calib-a2ec425f-0127", "route": "720p", "episode": "Ранма 1/2 (2024) 3 · эп. 1", "timecode": "00:23:44.781", "media": "../../.cache/upscale/calibration/720p/a2ec425f/f0128.png"}, {"id": "calib-a2ee124d-0000", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:00.000", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0001.png"}, {"id": "calib-a2ee124d-0001", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:11.102", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0002.png"}, {"id": "calib-a2ee124d-0002", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:22.203", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0003.png"}, {"id": "calib-a2ee124d-0003", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:33.305", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0004.png"}, {"id": "calib-a2ee124d-0004", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:44.406", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0005.png"}, {"id": "calib-a2ee124d-0005", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:00:55.508", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0006.png"}, {"id": "calib-a2ee124d-0006", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:01:06.609", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0007.png"}, {"id": "calib-a2ee124d-0007", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:01:17.711", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0008.png"}, {"id": "calib-a2ee124d-0008", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:01:28.812", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0009.png"}, {"id": "calib-a2ee124d-0009", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:01:39.914", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0010.png"}, {"id": "calib-a2ee124d-0010", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:01:51.016", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0011.png"}, {"id": "calib-a2ee124d-0011", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:02.117", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0012.png"}, {"id": "calib-a2ee124d-0012", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:13.219", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0013.png"}, {"id": "calib-a2ee124d-0013", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:24.320", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0014.png"}, {"id": "calib-a2ee124d-0014", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:35.422", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0015.png"}, {"id": "calib-a2ee124d-0015", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:46.523", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0016.png"}, {"id": "calib-a2ee124d-0016", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:02:57.625", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0017.png"}, {"id": "calib-a2ee124d-0017", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:03:08.727", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0018.png"}, {"id": "calib-a2ee124d-0018", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:03:19.828", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0019.png"}, {"id": "calib-a2ee124d-0019", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:03:30.930", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0020.png"}, {"id": "calib-a2ee124d-0020", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:03:42.031", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0021.png"}, {"id": "calib-a2ee124d-0021", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:03:53.133", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0022.png"}, {"id": "calib-a2ee124d-0022", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:04.234", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0023.png"}, {"id": "calib-a2ee124d-0023", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:15.336", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0024.png"}, {"id": "calib-a2ee124d-0024", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:26.438", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0025.png"}, {"id": "calib-a2ee124d-0025", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:37.539", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0026.png"}, {"id": "calib-a2ee124d-0026", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:48.641", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0027.png"}, {"id": "calib-a2ee124d-0027", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:04:59.742", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0028.png"}, {"id": "calib-a2ee124d-0028", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:05:10.844", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0029.png"}, {"id": "calib-a2ee124d-0029", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:05:21.945", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0030.png"}, {"id": "calib-a2ee124d-0030", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:05:33.047", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0031.png"}, {"id": "calib-a2ee124d-0031", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:05:44.148", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0032.png"}, {"id": "calib-a2ee124d-0032", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:05:55.250", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0033.png"}, {"id": "calib-a2ee124d-0033", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:06:06.352", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0034.png"}, {"id": "calib-a2ee124d-0034", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:06:17.453", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0035.png"}, {"id": "calib-a2ee124d-0035", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:06:28.555", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0036.png"}, {"id": "calib-a2ee124d-0036", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:06:39.656", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0037.png"}, {"id": "calib-a2ee124d-0037", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:06:50.758", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0038.png"}, {"id": "calib-a2ee124d-0038", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:01.859", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0039.png"}, {"id": "calib-a2ee124d-0039", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:12.961", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0040.png"}, {"id": "calib-a2ee124d-0040", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:24.062", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0041.png"}, {"id": "calib-a2ee124d-0041", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:35.164", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0042.png"}, {"id": "calib-a2ee124d-0042", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:46.266", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0043.png"}, {"id": "calib-a2ee124d-0043", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:07:57.367", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0044.png"}, {"id": "calib-a2ee124d-0044", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:08:08.469", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0045.png"}, {"id": "calib-a2ee124d-0045", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:08:19.570", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0046.png"}, {"id": "calib-a2ee124d-0046", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:08:30.672", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0047.png"}, {"id": "calib-a2ee124d-0047", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:08:41.773", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0048.png"}, {"id": "calib-a2ee124d-0048", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:08:52.875", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0049.png"}, {"id": "calib-a2ee124d-0049", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:03.977", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0050.png"}, {"id": "calib-a2ee124d-0050", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:15.078", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0051.png"}, {"id": "calib-a2ee124d-0051", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:26.180", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0052.png"}, {"id": "calib-a2ee124d-0052", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:37.281", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0053.png"}, {"id": "calib-a2ee124d-0053", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:48.383", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0054.png"}, {"id": "calib-a2ee124d-0054", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:09:59.484", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0055.png"}, {"id": "calib-a2ee124d-0055", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:10:10.586", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0056.png"}, {"id": "calib-a2ee124d-0056", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:10:21.688", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0057.png"}, {"id": "calib-a2ee124d-0057", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:10:32.789", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0058.png"}, {"id": "calib-a2ee124d-0058", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:10:43.891", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0059.png"}, {"id": "calib-a2ee124d-0059", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:10:54.992", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0060.png"}, {"id": "calib-a2ee124d-0060", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:11:06.094", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0061.png"}, {"id": "calib-a2ee124d-0061", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:11:17.195", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0062.png"}, {"id": "calib-a2ee124d-0062", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:11:28.297", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0063.png"}, {"id": "calib-a2ee124d-0063", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:11:39.398", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0064.png"}, {"id": "calib-a2ee124d-0064", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:11:50.500", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0065.png"}, {"id": "calib-a2ee124d-0065", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:01.602", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0066.png"}, {"id": "calib-a2ee124d-0066", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:12.703", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0067.png"}, {"id": "calib-a2ee124d-0067", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:23.805", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0068.png"}, {"id": "calib-a2ee124d-0068", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:34.906", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0069.png"}, {"id": "calib-a2ee124d-0069", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:46.008", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0070.png"}, {"id": "calib-a2ee124d-0070", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:12:57.109", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0071.png"}, {"id": "calib-a2ee124d-0071", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:13:08.211", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0072.png"}, {"id": "calib-a2ee124d-0072", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:13:19.312", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0073.png"}, {"id": "calib-a2ee124d-0073", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:13:30.414", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0074.png"}, {"id": "calib-a2ee124d-0074", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:13:41.516", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0075.png"}, {"id": "calib-a2ee124d-0075", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:13:52.617", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0076.png"}, {"id": "calib-a2ee124d-0076", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:03.719", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0077.png"}, {"id": "calib-a2ee124d-0077", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:14.820", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0078.png"}, {"id": "calib-a2ee124d-0078", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:25.922", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0079.png"}, {"id": "calib-a2ee124d-0079", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:37.023", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0080.png"}, {"id": "calib-a2ee124d-0080", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:48.125", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0081.png"}, {"id": "calib-a2ee124d-0081", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:14:59.227", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0082.png"}, {"id": "calib-a2ee124d-0082", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:15:10.328", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0083.png"}, {"id": "calib-a2ee124d-0083", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:15:21.430", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0084.png"}, {"id": "calib-a2ee124d-0084", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:15:32.531", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0085.png"}, {"id": "calib-a2ee124d-0085", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:15:43.633", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0086.png"}, {"id": "calib-a2ee124d-0086", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:15:54.734", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0087.png"}, {"id": "calib-a2ee124d-0087", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:16:05.836", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0088.png"}, {"id": "calib-a2ee124d-0088", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:16:16.938", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0089.png"}, {"id": "calib-a2ee124d-0089", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:16:28.039", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0090.png"}, {"id": "calib-a2ee124d-0090", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:16:39.141", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0091.png"}, {"id": "calib-a2ee124d-0091", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:16:50.242", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0092.png"}, {"id": "calib-a2ee124d-0092", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:01.344", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0093.png"}, {"id": "calib-a2ee124d-0093", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:12.445", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0094.png"}, {"id": "calib-a2ee124d-0094", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:23.547", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0095.png"}, {"id": "calib-a2ee124d-0095", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:34.648", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0096.png"}, {"id": "calib-a2ee124d-0096", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:45.750", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0097.png"}, {"id": "calib-a2ee124d-0097", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:17:56.852", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0098.png"}, {"id": "calib-a2ee124d-0098", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:18:07.953", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0099.png"}, {"id": "calib-a2ee124d-0099", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:18:19.055", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0100.png"}, {"id": "calib-a2ee124d-0100", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:18:30.156", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0101.png"}, {"id": "calib-a2ee124d-0101", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:18:41.258", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0102.png"}, {"id": "calib-a2ee124d-0102", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:18:52.359", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0103.png"}, {"id": "calib-a2ee124d-0103", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:03.461", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0104.png"}, {"id": "calib-a2ee124d-0104", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:14.562", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0105.png"}, {"id": "calib-a2ee124d-0105", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:25.664", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0106.png"}, {"id": "calib-a2ee124d-0106", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:36.766", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0107.png"}, {"id": "calib-a2ee124d-0107", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:47.867", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0108.png"}, {"id": "calib-a2ee124d-0108", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:19:58.969", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0109.png"}, {"id": "calib-a2ee124d-0109", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:20:10.070", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0110.png"}, {"id": "calib-a2ee124d-0110", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:20:21.172", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0111.png"}, {"id": "calib-a2ee124d-0111", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:20:32.273", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0112.png"}, {"id": "calib-a2ee124d-0112", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:20:43.375", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0113.png"}, {"id": "calib-a2ee124d-0113", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:20:54.477", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0114.png"}, {"id": "calib-a2ee124d-0114", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:21:05.578", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0115.png"}, {"id": "calib-a2ee124d-0115", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:21:16.680", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0116.png"}, {"id": "calib-a2ee124d-0116", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:21:27.781", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0117.png"}, {"id": "calib-a2ee124d-0117", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:21:38.883", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0118.png"}, {"id": "calib-a2ee124d-0118", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:21:49.984", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0119.png"}, {"id": "calib-a2ee124d-0119", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:01.086", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0120.png"}, {"id": "calib-a2ee124d-0120", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:12.188", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0121.png"}, {"id": "calib-a2ee124d-0121", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:23.289", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0122.png"}, {"id": "calib-a2ee124d-0122", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:34.391", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0123.png"}, {"id": "calib-a2ee124d-0123", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:45.492", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0124.png"}, {"id": "calib-a2ee124d-0124", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:22:56.594", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0125.png"}, {"id": "calib-a2ee124d-0125", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:23:07.695", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0126.png"}, {"id": "calib-a2ee124d-0126", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:23:18.797", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0127.png"}, {"id": "calib-a2ee124d-0127", "route": "720p", "episode": "Военная хроника Ромелии · эп. 1", "timecode": "00:23:29.898", "media": "../../.cache/upscale/calibration/720p/a2ee124d/f0128.png"}, {"id": "calib-a2f6dbc4-0000", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:00.000", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0001.png"}, {"id": "calib-a2f6dbc4-0001", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:11.094", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0002.png"}, {"id": "calib-a2f6dbc4-0002", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:22.188", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0003.png"}, {"id": "calib-a2f6dbc4-0003", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:33.281", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0004.png"}, {"id": "calib-a2f6dbc4-0004", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:44.375", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0005.png"}, {"id": "calib-a2f6dbc4-0005", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:00:55.469", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0006.png"}, {"id": "calib-a2f6dbc4-0006", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:01:06.562", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0007.png"}, {"id": "calib-a2f6dbc4-0007", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:01:17.656", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0008.png"}, {"id": "calib-a2f6dbc4-0008", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:01:28.750", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0009.png"}, {"id": "calib-a2f6dbc4-0009", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:01:39.844", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0010.png"}, {"id": "calib-a2f6dbc4-0010", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:01:50.938", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0011.png"}, {"id": "calib-a2f6dbc4-0011", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:02.031", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0012.png"}, {"id": "calib-a2f6dbc4-0012", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:13.125", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0013.png"}, {"id": "calib-a2f6dbc4-0013", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:24.219", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0014.png"}, {"id": "calib-a2f6dbc4-0014", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:35.312", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0015.png"}, {"id": "calib-a2f6dbc4-0015", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:46.406", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0016.png"}, {"id": "calib-a2f6dbc4-0016", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:02:57.500", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0017.png"}, {"id": "calib-a2f6dbc4-0017", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:03:08.594", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0018.png"}, {"id": "calib-a2f6dbc4-0018", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:03:19.688", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0019.png"}, {"id": "calib-a2f6dbc4-0019", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:03:30.781", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0020.png"}, {"id": "calib-a2f6dbc4-0020", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:03:41.875", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0021.png"}, {"id": "calib-a2f6dbc4-0021", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:03:52.969", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0022.png"}, {"id": "calib-a2f6dbc4-0022", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:04.062", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0023.png"}, {"id": "calib-a2f6dbc4-0023", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:15.156", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0024.png"}, {"id": "calib-a2f6dbc4-0024", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:26.250", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0025.png"}, {"id": "calib-a2f6dbc4-0025", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:37.344", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0026.png"}, {"id": "calib-a2f6dbc4-0026", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:48.438", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0027.png"}, {"id": "calib-a2f6dbc4-0027", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:04:59.531", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0028.png"}, {"id": "calib-a2f6dbc4-0028", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:05:10.625", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0029.png"}, {"id": "calib-a2f6dbc4-0029", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:05:21.719", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0030.png"}, {"id": "calib-a2f6dbc4-0030", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:05:32.812", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0031.png"}, {"id": "calib-a2f6dbc4-0031", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:05:43.906", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0032.png"}, {"id": "calib-a2f6dbc4-0032", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:05:55.000", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0033.png"}, {"id": "calib-a2f6dbc4-0033", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:06:06.094", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0034.png"}, {"id": "calib-a2f6dbc4-0034", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:06:17.188", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0035.png"}, {"id": "calib-a2f6dbc4-0035", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:06:28.281", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0036.png"}, {"id": "calib-a2f6dbc4-0036", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:06:39.375", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0037.png"}, {"id": "calib-a2f6dbc4-0037", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:06:50.469", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0038.png"}, {"id": "calib-a2f6dbc4-0038", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:01.562", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0039.png"}, {"id": "calib-a2f6dbc4-0039", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:12.656", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0040.png"}, {"id": "calib-a2f6dbc4-0040", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:23.750", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0041.png"}, {"id": "calib-a2f6dbc4-0041", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:34.844", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0042.png"}, {"id": "calib-a2f6dbc4-0042", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:45.938", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0043.png"}, {"id": "calib-a2f6dbc4-0043", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:07:57.031", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0044.png"}, {"id": "calib-a2f6dbc4-0044", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:08:08.125", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0045.png"}, {"id": "calib-a2f6dbc4-0045", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:08:19.219", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0046.png"}, {"id": "calib-a2f6dbc4-0046", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:08:30.312", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0047.png"}, {"id": "calib-a2f6dbc4-0047", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:08:41.406", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0048.png"}, {"id": "calib-a2f6dbc4-0048", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:08:52.500", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0049.png"}, {"id": "calib-a2f6dbc4-0049", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:03.594", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0050.png"}, {"id": "calib-a2f6dbc4-0050", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:14.688", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0051.png"}, {"id": "calib-a2f6dbc4-0051", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:25.781", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0052.png"}, {"id": "calib-a2f6dbc4-0052", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:36.875", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0053.png"}, {"id": "calib-a2f6dbc4-0053", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:47.969", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0054.png"}, {"id": "calib-a2f6dbc4-0054", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:09:59.062", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0055.png"}, {"id": "calib-a2f6dbc4-0055", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:10:10.156", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0056.png"}, {"id": "calib-a2f6dbc4-0056", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:10:21.250", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0057.png"}, {"id": "calib-a2f6dbc4-0057", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:10:32.344", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0058.png"}, {"id": "calib-a2f6dbc4-0058", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:10:43.438", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0059.png"}, {"id": "calib-a2f6dbc4-0059", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:10:54.531", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0060.png"}, {"id": "calib-a2f6dbc4-0060", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:11:05.625", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0061.png"}, {"id": "calib-a2f6dbc4-0061", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:11:16.719", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0062.png"}, {"id": "calib-a2f6dbc4-0062", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:11:27.812", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0063.png"}, {"id": "calib-a2f6dbc4-0063", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:11:38.906", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0064.png"}, {"id": "calib-a2f6dbc4-0064", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:11:50.000", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0065.png"}, {"id": "calib-a2f6dbc4-0065", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:01.094", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0066.png"}, {"id": "calib-a2f6dbc4-0066", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:12.188", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0067.png"}, {"id": "calib-a2f6dbc4-0067", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:23.281", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0068.png"}, {"id": "calib-a2f6dbc4-0068", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:34.375", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0069.png"}, {"id": "calib-a2f6dbc4-0069", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:45.469", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0070.png"}, {"id": "calib-a2f6dbc4-0070", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:12:56.562", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0071.png"}, {"id": "calib-a2f6dbc4-0071", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:13:07.656", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0072.png"}, {"id": "calib-a2f6dbc4-0072", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:13:18.750", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0073.png"}, {"id": "calib-a2f6dbc4-0073", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:13:29.844", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0074.png"}, {"id": "calib-a2f6dbc4-0074", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:13:40.938", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0075.png"}, {"id": "calib-a2f6dbc4-0075", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:13:52.031", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0076.png"}, {"id": "calib-a2f6dbc4-0076", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:03.125", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0077.png"}, {"id": "calib-a2f6dbc4-0077", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:14.219", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0078.png"}, {"id": "calib-a2f6dbc4-0078", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:25.312", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0079.png"}, {"id": "calib-a2f6dbc4-0079", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:36.406", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0080.png"}, {"id": "calib-a2f6dbc4-0080", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:47.500", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0081.png"}, {"id": "calib-a2f6dbc4-0081", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:14:58.594", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0082.png"}, {"id": "calib-a2f6dbc4-0082", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:15:09.688", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0083.png"}, {"id": "calib-a2f6dbc4-0083", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:15:20.781", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0084.png"}, {"id": "calib-a2f6dbc4-0084", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:15:31.875", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0085.png"}, {"id": "calib-a2f6dbc4-0085", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:15:42.969", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0086.png"}, {"id": "calib-a2f6dbc4-0086", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:15:54.062", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0087.png"}, {"id": "calib-a2f6dbc4-0087", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:16:05.156", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0088.png"}, {"id": "calib-a2f6dbc4-0088", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:16:16.250", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0089.png"}, {"id": "calib-a2f6dbc4-0089", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:16:27.344", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0090.png"}, {"id": "calib-a2f6dbc4-0090", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:16:38.438", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0091.png"}, {"id": "calib-a2f6dbc4-0091", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:16:49.531", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0092.png"}, {"id": "calib-a2f6dbc4-0092", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:00.625", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0093.png"}, {"id": "calib-a2f6dbc4-0093", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:11.719", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0094.png"}, {"id": "calib-a2f6dbc4-0094", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:22.812", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0095.png"}, {"id": "calib-a2f6dbc4-0095", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:33.906", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0096.png"}, {"id": "calib-a2f6dbc4-0096", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:45.000", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0097.png"}, {"id": "calib-a2f6dbc4-0097", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:17:56.094", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0098.png"}, {"id": "calib-a2f6dbc4-0098", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:18:07.188", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0099.png"}, {"id": "calib-a2f6dbc4-0099", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:18:18.281", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0100.png"}, {"id": "calib-a2f6dbc4-0100", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:18:29.375", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0101.png"}, {"id": "calib-a2f6dbc4-0101", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:18:40.469", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0102.png"}, {"id": "calib-a2f6dbc4-0102", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:18:51.562", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0103.png"}, {"id": "calib-a2f6dbc4-0103", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:02.656", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0104.png"}, {"id": "calib-a2f6dbc4-0104", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:13.750", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0105.png"}, {"id": "calib-a2f6dbc4-0105", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:24.844", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0106.png"}, {"id": "calib-a2f6dbc4-0106", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:35.938", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0107.png"}, {"id": "calib-a2f6dbc4-0107", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:47.031", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0108.png"}, {"id": "calib-a2f6dbc4-0108", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:19:58.125", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0109.png"}, {"id": "calib-a2f6dbc4-0109", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:20:09.219", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0110.png"}, {"id": "calib-a2f6dbc4-0110", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:20:20.312", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0111.png"}, {"id": "calib-a2f6dbc4-0111", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:20:31.406", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0112.png"}, {"id": "calib-a2f6dbc4-0112", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:20:42.500", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0113.png"}, {"id": "calib-a2f6dbc4-0113", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:20:53.594", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0114.png"}, {"id": "calib-a2f6dbc4-0114", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:21:04.688", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0115.png"}, {"id": "calib-a2f6dbc4-0115", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:21:15.781", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0116.png"}, {"id": "calib-a2f6dbc4-0116", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:21:26.875", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0117.png"}, {"id": "calib-a2f6dbc4-0117", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:21:37.969", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0118.png"}, {"id": "calib-a2f6dbc4-0118", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:21:49.062", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0119.png"}, {"id": "calib-a2f6dbc4-0119", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:00.156", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0120.png"}, {"id": "calib-a2f6dbc4-0120", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:11.250", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0121.png"}, {"id": "calib-a2f6dbc4-0121", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:22.344", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0122.png"}, {"id": "calib-a2f6dbc4-0122", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:33.438", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0123.png"}, {"id": "calib-a2f6dbc4-0123", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:44.531", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0124.png"}, {"id": "calib-a2f6dbc4-0124", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:22:55.625", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0125.png"}, {"id": "calib-a2f6dbc4-0125", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:23:06.719", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0126.png"}, {"id": "calib-a2f6dbc4-0126", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:23:17.812", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0127.png"}, {"id": "calib-a2f6dbc4-0127", "route": "1080p", "episode": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников · эп. 1", "timecode": "00:23:28.906", "media": "../../.cache/upscale/calibration/1080p/a2f6dbc4/f0128.png"}, {"id": "calib-a2f7bfba-0000", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:00.000", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0001.png"}, {"id": "calib-a2f7bfba-0001", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:11.477", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0002.png"}, {"id": "calib-a2f7bfba-0002", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:22.953", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0003.png"}, {"id": "calib-a2f7bfba-0003", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:34.430", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0004.png"}, {"id": "calib-a2f7bfba-0004", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:45.906", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0005.png"}, {"id": "calib-a2f7bfba-0005", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:00:57.383", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0006.png"}, {"id": "calib-a2f7bfba-0006", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:01:08.859", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0007.png"}, {"id": "calib-a2f7bfba-0007", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:01:20.336", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0008.png"}, {"id": "calib-a2f7bfba-0008", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:01:31.812", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0009.png"}, {"id": "calib-a2f7bfba-0009", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:01:43.289", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0010.png"}, {"id": "calib-a2f7bfba-0010", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:01:54.766", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0011.png"}, {"id": "calib-a2f7bfba-0011", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:02:06.242", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0012.png"}, {"id": "calib-a2f7bfba-0012", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:02:17.719", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0013.png"}, {"id": "calib-a2f7bfba-0013", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:02:29.195", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0014.png"}, {"id": "calib-a2f7bfba-0014", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:02:40.672", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0015.png"}, {"id": "calib-a2f7bfba-0015", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:02:52.148", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0016.png"}, {"id": "calib-a2f7bfba-0016", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:03:03.625", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0017.png"}, {"id": "calib-a2f7bfba-0017", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:03:15.102", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0018.png"}, {"id": "calib-a2f7bfba-0018", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:03:26.578", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0019.png"}, {"id": "calib-a2f7bfba-0019", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:03:38.055", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0020.png"}, {"id": "calib-a2f7bfba-0020", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:03:49.531", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0021.png"}, {"id": "calib-a2f7bfba-0021", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:01.008", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0022.png"}, {"id": "calib-a2f7bfba-0022", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:12.484", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0023.png"}, {"id": "calib-a2f7bfba-0023", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:23.961", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0024.png"}, {"id": "calib-a2f7bfba-0024", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:35.438", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0025.png"}, {"id": "calib-a2f7bfba-0025", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:46.914", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0026.png"}, {"id": "calib-a2f7bfba-0026", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:04:58.391", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0027.png"}, {"id": "calib-a2f7bfba-0027", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:05:09.867", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0028.png"}, {"id": "calib-a2f7bfba-0028", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:05:21.344", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0029.png"}, {"id": "calib-a2f7bfba-0029", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:05:32.820", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0030.png"}, {"id": "calib-a2f7bfba-0030", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:05:44.297", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0031.png"}, {"id": "calib-a2f7bfba-0031", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:05:55.773", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0032.png"}, {"id": "calib-a2f7bfba-0032", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:06:07.250", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0033.png"}, {"id": "calib-a2f7bfba-0033", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:06:18.727", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0034.png"}, {"id": "calib-a2f7bfba-0034", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:06:30.203", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0035.png"}, {"id": "calib-a2f7bfba-0035", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:06:41.680", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0036.png"}, {"id": "calib-a2f7bfba-0036", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:06:53.156", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0037.png"}, {"id": "calib-a2f7bfba-0037", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:07:04.633", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0038.png"}, {"id": "calib-a2f7bfba-0038", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:07:16.109", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0039.png"}, {"id": "calib-a2f7bfba-0039", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:07:27.586", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0040.png"}, {"id": "calib-a2f7bfba-0040", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:07:39.062", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0041.png"}, {"id": "calib-a2f7bfba-0041", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:07:50.539", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0042.png"}, {"id": "calib-a2f7bfba-0042", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:02.016", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0043.png"}, {"id": "calib-a2f7bfba-0043", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:13.492", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0044.png"}, {"id": "calib-a2f7bfba-0044", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:24.969", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0045.png"}, {"id": "calib-a2f7bfba-0045", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:36.445", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0046.png"}, {"id": "calib-a2f7bfba-0046", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:47.922", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0047.png"}, {"id": "calib-a2f7bfba-0047", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:08:59.398", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0048.png"}, {"id": "calib-a2f7bfba-0048", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:09:10.875", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0049.png"}, {"id": "calib-a2f7bfba-0049", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:09:22.352", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0050.png"}, {"id": "calib-a2f7bfba-0050", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:09:33.828", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0051.png"}, {"id": "calib-a2f7bfba-0051", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:09:45.305", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0052.png"}, {"id": "calib-a2f7bfba-0052", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:09:56.781", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0053.png"}, {"id": "calib-a2f7bfba-0053", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:10:08.258", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0054.png"}, {"id": "calib-a2f7bfba-0054", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:10:19.734", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0055.png"}, {"id": "calib-a2f7bfba-0055", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:10:31.211", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0056.png"}, {"id": "calib-a2f7bfba-0056", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:10:42.688", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0057.png"}, {"id": "calib-a2f7bfba-0057", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:10:54.164", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0058.png"}, {"id": "calib-a2f7bfba-0058", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:11:05.641", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0059.png"}, {"id": "calib-a2f7bfba-0059", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:11:17.117", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0060.png"}, {"id": "calib-a2f7bfba-0060", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:11:28.594", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0061.png"}, {"id": "calib-a2f7bfba-0061", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:11:40.070", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0062.png"}, {"id": "calib-a2f7bfba-0062", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:11:51.547", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0063.png"}, {"id": "calib-a2f7bfba-0063", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:12:03.023", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0064.png"}, {"id": "calib-a2f7bfba-0064", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:12:14.500", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0065.png"}, {"id": "calib-a2f7bfba-0065", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:12:25.977", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0066.png"}, {"id": "calib-a2f7bfba-0066", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:12:37.453", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0067.png"}, {"id": "calib-a2f7bfba-0067", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:12:48.930", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0068.png"}, {"id": "calib-a2f7bfba-0068", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:00.406", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0069.png"}, {"id": "calib-a2f7bfba-0069", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:11.883", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0070.png"}, {"id": "calib-a2f7bfba-0070", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:23.359", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0071.png"}, {"id": "calib-a2f7bfba-0071", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:34.836", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0072.png"}, {"id": "calib-a2f7bfba-0072", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:46.312", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0073.png"}, {"id": "calib-a2f7bfba-0073", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:13:57.789", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0074.png"}, {"id": "calib-a2f7bfba-0074", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:14:09.266", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0075.png"}, {"id": "calib-a2f7bfba-0075", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:14:20.742", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0076.png"}, {"id": "calib-a2f7bfba-0076", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:14:32.219", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0077.png"}, {"id": "calib-a2f7bfba-0077", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:14:43.695", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0078.png"}, {"id": "calib-a2f7bfba-0078", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:14:55.172", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0079.png"}, {"id": "calib-a2f7bfba-0079", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:15:06.648", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0080.png"}, {"id": "calib-a2f7bfba-0080", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:15:18.125", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0081.png"}, {"id": "calib-a2f7bfba-0081", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:15:29.602", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0082.png"}, {"id": "calib-a2f7bfba-0082", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:15:41.078", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0083.png"}, {"id": "calib-a2f7bfba-0083", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:15:52.555", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0084.png"}, {"id": "calib-a2f7bfba-0084", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:16:04.031", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0085.png"}, {"id": "calib-a2f7bfba-0085", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:16:15.508", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0086.png"}, {"id": "calib-a2f7bfba-0086", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:16:26.984", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0087.png"}, {"id": "calib-a2f7bfba-0087", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:16:38.461", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0088.png"}, {"id": "calib-a2f7bfba-0088", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:16:49.938", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0089.png"}, {"id": "calib-a2f7bfba-0089", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:01.414", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0090.png"}, {"id": "calib-a2f7bfba-0090", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:12.891", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0091.png"}, {"id": "calib-a2f7bfba-0091", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:24.367", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0092.png"}, {"id": "calib-a2f7bfba-0092", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:35.844", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0093.png"}, {"id": "calib-a2f7bfba-0093", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:47.320", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0094.png"}, {"id": "calib-a2f7bfba-0094", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:17:58.797", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0095.png"}, {"id": "calib-a2f7bfba-0095", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:18:10.273", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0096.png"}, {"id": "calib-a2f7bfba-0096", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:18:21.750", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0097.png"}, {"id": "calib-a2f7bfba-0097", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:18:33.227", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0098.png"}, {"id": "calib-a2f7bfba-0098", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:18:44.703", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0099.png"}, {"id": "calib-a2f7bfba-0099", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:18:56.180", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0100.png"}, {"id": "calib-a2f7bfba-0100", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:19:07.656", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0101.png"}, {"id": "calib-a2f7bfba-0101", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:19:19.133", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0102.png"}, {"id": "calib-a2f7bfba-0102", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:19:30.609", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0103.png"}, {"id": "calib-a2f7bfba-0103", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:19:42.086", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0104.png"}, {"id": "calib-a2f7bfba-0104", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:19:53.562", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0105.png"}, {"id": "calib-a2f7bfba-0105", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:20:05.039", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0106.png"}, {"id": "calib-a2f7bfba-0106", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:20:16.516", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0107.png"}, {"id": "calib-a2f7bfba-0107", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:20:27.992", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0108.png"}, {"id": "calib-a2f7bfba-0108", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:20:39.469", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0109.png"}, {"id": "calib-a2f7bfba-0109", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:20:50.945", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0110.png"}, {"id": "calib-a2f7bfba-0110", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:02.422", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0111.png"}, {"id": "calib-a2f7bfba-0111", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:13.898", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0112.png"}, {"id": "calib-a2f7bfba-0112", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:25.375", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0113.png"}, {"id": "calib-a2f7bfba-0113", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:36.852", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0114.png"}, {"id": "calib-a2f7bfba-0114", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:48.328", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0115.png"}, {"id": "calib-a2f7bfba-0115", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:21:59.805", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0116.png"}, {"id": "calib-a2f7bfba-0116", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:22:11.281", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0117.png"}, {"id": "calib-a2f7bfba-0117", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:22:22.758", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0118.png"}, {"id": "calib-a2f7bfba-0118", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:22:34.234", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0119.png"}, {"id": "calib-a2f7bfba-0119", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:22:45.711", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0120.png"}, {"id": "calib-a2f7bfba-0120", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:22:57.188", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0121.png"}, {"id": "calib-a2f7bfba-0121", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:23:08.664", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0122.png"}, {"id": "calib-a2f7bfba-0122", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:23:20.141", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0123.png"}, {"id": "calib-a2f7bfba-0123", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:23:31.617", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0124.png"}, {"id": "calib-a2f7bfba-0124", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:23:43.094", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0125.png"}, {"id": "calib-a2f7bfba-0125", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:23:54.570", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0126.png"}, {"id": "calib-a2f7bfba-0126", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:24:06.047", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0127.png"}, {"id": "calib-a2f7bfba-0127", "route": "1080p", "episode": "Токийские мстители: Арка Трёх Небожителей · эп. 2", "timecode": "00:24:17.523", "media": "../../.cache/upscale/calibration/1080p/a2f7bfba/f0128.png"}], "rejected": [{"id": "eris-no-seihai", "title": "Eris no Seihai", "path": "F:/Torrent/Eris no Seihai", "resolution": "704x396", "height": 396, "stream_quality_floor": "720p", "status": "unusable", "reason": "704x396 ниже 720p маршрута: высота 396 меньше 720, апскейл-сравнение с нативным 1080p невозможно"}], "clip_count": 12, "route_count": 2}</script>
+    <script>
+      (() => {
+        "use strict";
+        const data = JSON.parse(document.getElementById("bench-data").textContent);
+        const $ = (id) => document.getElementById(id);
+
+        const formatClock = (seconds) => {
+          const value = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+          const minutes = Math.floor(value / 60);
+          const rest = value - minutes * 60;
+          return `${String(minutes).padStart(2, "0")}:${rest.toFixed(3).padStart(6, "0")}`;
+        };
+
+        // Manifest strings go through innerHTML templates; escape them like any other data.
+        const escapeHtml = (value) =>
+          String(value).replace(
+            /[&<>"']/g,
+            (character) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character],
+          );
+
+        const plural = (count, one, few, many) => {
+          const mod100 = count % 100;
+          const mod10 = count % 10;
+          if (mod100 >= 11 && mod100 <= 14) return many;
+          if (mod10 === 1) return one;
+          if (mod10 >= 2 && mod10 <= 4) return few;
+          return many;
+        };
+
+        // ---- summary ------------------------------------------------------
+        const routesTotal = data.scenes.reduce(
+          (total, scene) => total + Object.keys(scene.routes).length,
+          0,
+        );
+        const stats = [
+          `<strong>${data.scenes.length}</strong> ${plural(data.scenes.length, "сцена", "сцены", "сцен")}`,
+          `<strong>${routesTotal}</strong> ${plural(routesTotal, "файл", "файла", "файлов")} 720p/1080p`,
+          `<strong>${data.calibration.total}</strong> ${plural(data.calibration.total, "кадр", "кадра", "кадров")} калибровки`,
+        ];
+        $("stats").innerHTML = stats
+          .map((value) => `<span class="stat">${value}</span>`)
+          .join("");
+        $("media-root").textContent = data.media_root;
+
+        // ---- clip list ----------------------------------------------------
+        const groups = new Map(data.categories.map((category) => [category, []]));
+        for (const scene of data.scenes) {
+          if (!groups.has(scene.category)) groups.set(scene.category, []);
+          groups.get(scene.category).push(scene);
+        }
+        const categoryTitles = {
+          panorama: "Панорамы",
+          "thin-lines": "Тонкие линии",
+          "dark-gradient": "Тёмные градиенты",
+          "complex-background": "Сложные фоны",
+          "fast-motion": "Быстрое движение",
+          "color-border": "Цветные границы",
+        };
+        const list = $("clip-list");
+        for (const [category, scenes] of groups) {
+          if (!scenes.length) continue;
+          const group = document.createElement("div");
+          group.className = "clip-group";
+          group.innerHTML = `<h3>${categoryTitles[category] || category}</h3>`;
+          for (const scene of scenes) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "clip-button";
+            button.dataset.clipId = scene.id;
+            button.setAttribute("aria-pressed", "false");
+            button.innerHTML = `<span class="clip-id">${escapeHtml(scene.id)}</span><span class="clip-where">эп. ${escapeHtml(scene.episode)}</span>`;
+            button.addEventListener("click", () => selectScene(scene.id));
+            group.append(button);
+          }
+          list.append(group);
+        }
+
+        // ---- viewer -------------------------------------------------------
+        const videos = {};
+        let selected = null;
+        let syncing = false;
+
+        const buildPanes = (scene) => {
+          const panes = $("panes");
+          panes.innerHTML = "";
+          for (const key of Object.keys(videos)) delete videos[key];
+          const routes = Object.entries(scene.routes);
+          if (!routes.length) {
+            panes.innerHTML =
+              '<p class="empty">Для этой сцены ещё нет записанных файлов: соберите корпус командой <strong>python experiments/upscale/build_corpus.py</strong>.</p>';
+            return;
+          }
+          for (const [route, artifact] of routes) {
+            const figure = document.createElement("figure");
+            figure.className = "pane";
+            const video = document.createElement("video");
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            video.src = artifact.media;
+            video.setAttribute("aria-label", `Клип ${route}: ${scene.id}`);
+            video.addEventListener("error", () => {
+              figure.querySelector(".dims").textContent = "файл не найден";
+            });
+            video.addEventListener("timeupdate", () => {
+              if (!syncing && selected && video === primary()) {
+                mirror(video.currentTime);
+              }
+              updateClock();
+            });
+            const caption = document.createElement("figcaption");
+            caption.innerHTML = `<span><span class="route">${escapeHtml(route)}</span> · Stream Quality</span><span class="dims mono">${artifact.width}×${artifact.height} · ${artifact.duration.toFixed(3)} с</span>`;
+            figure.append(video, caption);
+            panes.append(figure);
+            videos[route] = video;
+          }
+          enableTransport();
+        };
+
+        const primary = () => videos[Object.keys(videos)[0]] || null;
+
+        const mirror = (time) => {
+          syncing = true;
+          for (const video of Object.values(videos)) {
+            if (Math.abs(video.currentTime - time) > 0.08) video.currentTime = time;
+          }
+          syncing = false;
+        };
+
+        const enableTransport = () => {
+          const has = Boolean(primary());
+          $("play").disabled = !has;
+          $("pause").disabled = !has;
+          $("restart").disabled = !has;
+          $("seek").disabled = !has;
+          if (!has) {
+            $("seek").value = "0";
+            $("clock").textContent = "00:00.000 / 00:00.000";
+          }
+        };
+
+        const updateClock = () => {
+          const video = primary();
+          if (!video) return;
+          const duration = Number.isFinite(video.duration) ? video.duration : 0;
+          $("clock").textContent = `${formatClock(video.currentTime)} / ${formatClock(duration)}`;
+          if (duration > 0) $("seek").value = String(Math.round((video.currentTime / duration) * 1000));
+        };
+
+        const selectScene = (clipId) => {
+          const scene = data.scenes.find((item) => item.id === clipId);
+          if (!scene) return;
+          selected = scene;
+          for (const button of document.querySelectorAll(".clip-button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.clipId === clipId));
+          }
+          $("viewer-title").textContent = scene.id;
+          $("viewer-note").textContent = scene.note || "";
+          const first = Object.values(scene.routes)[0];
+          $("viewer-meta").innerHTML = [
+            `<span>${escapeHtml(scene.release)}</span>`,
+            `<span>серия ${escapeHtml(scene.episode)}</span>`,
+            ...(first
+              ? [
+                  `<span class="mono">${escapeHtml(first.timecode_start)} → ${escapeHtml(first.timecode_end)}</span>`,
+                ]
+              : []),
+          ].join("");
+          buildPanes(scene);
+        };
+
+        $("play").addEventListener("click", () => {
+          for (const video of Object.values(videos)) video.play();
+        });
+        $("pause").addEventListener("click", () => {
+          for (const video of Object.values(videos)) video.pause();
+        });
+        $("restart").addEventListener("click", () => {
+          mirror(0);
+          for (const video of Object.values(videos)) video.play();
+        });
+        $("seek").addEventListener("input", () => {
+          const video = primary();
+          if (!video || !Number.isFinite(video.duration)) return;
+          mirror((Number($("seek").value) / 1000) * video.duration);
+        });
+
+        // ---- calibration --------------------------------------------------
+        const calibration = data.calibration;
+        $("calibration-summary").textContent = calibration.total
+          ? `${calibration.total} кадров из ${calibration.episodes} серий: ${Object.entries(calibration.routes)
+              .map(([route, count]) => `${route} — ${count}`)
+              .join(", ")}`
+          : "Кадры ещё не записаны в манифест";
+        let activeRoute = Object.keys(calibration.routes)[0] || "720p";
+        const renderRouteFilter = () => {
+          $("route-filter").innerHTML = Object.keys(calibration.routes)
+            .map(
+              (route) =>
+                `<button type="button" class="chip" data-route="${escapeHtml(route)}" aria-pressed="${route === activeRoute}">${escapeHtml(route)}</button>`,
+            )
+            .join("");
+          for (const chip of $("route-filter").querySelectorAll(".chip")) {
+            chip.addEventListener("click", () => {
+              activeRoute = chip.dataset.route;
+              renderRouteFilter();
+              renderFrames();
+            });
+          }
+        };
+        const renderFrames = () => {
+          const frames = data.calibrationFrames.filter((frame) => frame.route === activeRoute);
+          $("frame-grid").innerHTML = frames
+            .map(
+              (frame) =>
+                `<figure><img src="${escapeHtml(frame.media)}" loading="lazy" alt="Кадр ${escapeHtml(frame.id)}" width="132" height="74" /><figcaption><span>${escapeHtml(frame.episode)}</span><span>${escapeHtml(frame.timecode)}</span></figcaption></figure>`,
+            )
+            .join("");
+        };
+        renderRouteFilter();
+        renderFrames();
+
+        // ---- rejected sources --------------------------------------------
+        $("rejected-body").innerHTML = data.rejected
+          .map(
+            (item) =>
+              `<tr><td>${escapeHtml(item.title)}<br><code>${escapeHtml(item.path)}</code></td><td class="mono">${escapeHtml(item.resolution)}</td><td class="mono">${escapeHtml(item.stream_quality_floor)}</td><td><span class="badge unusable">${escapeHtml(item.status)}</span> ${escapeHtml(item.reason)}</td></tr>`,
+          )
+          .join("");
+
+        const firstScene = data.scenes.find((scene) => Object.keys(scene.routes).length);
+        if (firstScene) selectScene(firstScene.id);
+      })();
+    </script>
+  </body>
+</html>
