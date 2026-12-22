@@ -1,7 +1,6 @@
 import { create } from "zustand";
-import { catalogApi, useCatalogStore } from "@/features/catalog";
+import { catalogApi } from "@/features/catalog";
 import { episodeSourceOf, hasEpisodeSource, pickEpisodeSource } from "@/shared/lib/episode";
-import { followingWatchTarget } from "@/shared/lib/watchProgress";
 import type { PlayerHotkeysConfig, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
 import { playback } from "../renderer/playbackSession";
@@ -66,8 +65,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       isPlayerOpen: true,
       currentRelease: activeRelease,
       currentEpisode: activeEpisode,
-      currentTime: startPos,
-      duration: activeEpisode.duration || 0,
       isPlaying: true,
       activeQuality: resolvedQuality,
       playbackError: null,
@@ -138,17 +135,21 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setAutoplayNext: (enabled: boolean) => set({ autoplayNext: enabled }),
 
   setQuality: async (quality: VideoQuality) => {
-    set({ activeQuality: quality });
     const state = get();
     const episode = state.currentEpisode;
-    if (!episode || !state.isPlayerOpen) return;
+    if (!episode || !state.isPlayerOpen) {
+      set({ activeQuality: quality });
+      return;
+    }
     try {
       const url = await resolvePlayableUrl(pickEpisodeSource(episode, quality));
       // The session survives the switch: hls.js reloads the tier's playlist under the live
       // element and the position and the paused state are carried over by the session.
       playback.switchUrl(url);
+      // The invariant: a Quality is active only once its URL actually loaded.
+      set({ activeQuality: quality, playbackError: null });
     } catch (error) {
-      set({ isPlaying: false, playbackError: asMessage(error) });
+      set({ playbackError: asMessage(error) });
     }
   },
 
@@ -183,41 +184,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     playback.setVolume(settings.volume, settings.volume === 0);
   },
 
-  playNextEpisode: async () => {
-    const release = get().currentRelease;
-    const current = get().currentEpisode;
-    if (!release || !current || !release.episodes.length) return;
-
-    const target = followingWatchTarget(
-      release.episodes,
-      useCatalogStore.getState().history,
-      release.id,
-      current.id,
-    );
-    if (target) await get().openPlayer(release, target.episode, target.startPosition);
-  },
-
-  playPrevEpisode: async () => {
-    const release = get().currentRelease;
-    const current = get().currentEpisode;
-    if (!release || !current || !release.episodes.length) return;
-
-    const idx = release.episodes.findIndex((e) => e.id === current.id);
-    if (idx > 0) {
-      const prevEp = release.episodes[idx - 1];
-      await get().openPlayer(release, prevEp, 0);
-    }
-  },
-
   updateTime: (time: number, duration: number) => {
     const state = get();
     set({
       currentTime: time,
       duration: duration > 0 ? duration : state.duration,
     });
-
-    if (state.autoplayNext && duration > 0 && time >= duration - 1.5) {
-      get().playNextEpisode();
-    }
   },
 }));

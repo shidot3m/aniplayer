@@ -267,4 +267,71 @@ describe("WebView playback", () => {
     expect(FakeHls.instances).toHaveLength(1);
     expect(usePlayerStore.getState().currentEpisode?.id).toBe("ep-2");
   });
+
+  it("takes the position and the duration only from the session observer", async () => {
+    const { video } = await openPlayer(first, 300);
+    const element = video();
+
+    expect(usePlayerStore.getState().currentTime).toBe(0);
+    expect(usePlayerStore.getState().duration).toBe(0);
+
+    await act(async () => {
+      seekTo(120);
+    });
+    expect(usePlayerStore.getState().currentTime).toBe(0);
+
+    await act(async () => {
+      element.currentTime = 120;
+      element.dispatchEvent(new Event("timeupdate"));
+    });
+    expect(usePlayerStore.getState().currentTime).toBe(120);
+    expect(usePlayerStore.getState().duration).toBe(1440);
+  });
+
+  it("does not advance from the near-end threshold, only from ended", async () => {
+    usePlayerStore.setState({ autoplayNext: true });
+    const { video } = await openPlayer();
+    const session = activeSession() as FakeHls;
+
+    await act(async () => {
+      video().currentTime = 1439;
+      video().dispatchEvent(new Event("timeupdate"));
+    });
+
+    expect(session.loadedSource).toBe(EPISODE_1080);
+    expect(usePlayerStore.getState().currentEpisode?.id).toBe("ep-1");
+  });
+
+  it("advances on ended once, even when the event repeats", async () => {
+    usePlayerStore.setState({ autoplayNext: true });
+    const { video } = await openPlayer();
+    const session = activeSession() as FakeHls;
+
+    await act(async () => {
+      video().dispatchEvent(new Event("ended"));
+      video().dispatchEvent(new Event("ended"));
+    });
+    await whenReady(video());
+
+    const nextLoads = session.loadSource.mock.calls.filter(([url]) => url === NEXT_EPISODE_1080);
+    expect(nextLoads).toHaveLength(1);
+    expect(usePlayerStore.getState().currentEpisode?.id).toBe("ep-2");
+  });
+
+  it("keeps the active Quality when the tier cannot be resolved and shows the error", async () => {
+    await openPlayer();
+    const session = activeSession() as FakeHls;
+    tauri.invoke.mockImplementation(async (command: string) => {
+      if (command === "player_resolve_source") throw new Error("нет соединения");
+      return null;
+    });
+
+    await act(async () => {
+      await usePlayerStore.getState().setQuality("720p");
+    });
+
+    expect(usePlayerStore.getState().activeQuality).toBe("1080p");
+    expect(usePlayerStore.getState().playbackError).toBe("нет соединения");
+    expect(session.loadedSource).toBe(EPISODE_1080);
+  });
 });

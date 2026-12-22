@@ -146,6 +146,14 @@ _Avoid_: control bar, toolbar, panel, cluster
 The dim layer laid over the playing frame while the settings surface or the episode drawer is open. It darkens the frame without blurring it, so the picture stays sharp behind the chrome; blur belongs to the glass surfaces themselves, never to the whole frame.
 _Avoid_: blur overlay, backdrop, veil, frosted screen
 
+**Transport**:
+The player's command module (`playerTransport.ts`): play, pause, seek, Volume and Speed, and the only path from the UI, the hotkeys and the bottom bar to the Playback session. It moves the session; it does not hold its position.
+_Avoid_: controls, playback controller
+
+**Player chrome state**:
+What the player's chrome has open — the Episode drawer and the settings menu — owned by `playerUiStore`. Opening it re-renders only the surfaces that read it, never the Transport, and it never reaches the Playback session.
+_Avoid_: overlay state, modal state
+
 ### Platform
 
 **Install channel**:

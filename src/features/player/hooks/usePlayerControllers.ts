@@ -91,6 +91,15 @@ export function usePlayerControllers({
   useEffect(() => {
     playbackPositionRef.current = { currentTime, duration };
   }, [currentTime, duration]);
+
+  // `ended` can arrive twice for one Episode (a repeated element event, a seek onto the end).
+  // The first one owns the switch; a new Episode clears the mark.
+  const advanceStartedFor = useRef<string | null>(null);
+  useEffect(() => {
+    // A new Episode is a new owner of the advance; reading the id keeps the dependency honest.
+    void episode.id;
+    advanceStartedFor.current = null;
+  }, [episode.id]);
   const saveProgress = useCallback(
     (cur: number, dur: number) => {
       if (dur > 0 && cur >= 0) {
@@ -119,8 +128,7 @@ export function usePlayerControllers({
           cur < episode.opening.stop
         ) {
           const target = episode.opening.stop + 0.5;
-          void seekTo(target);
-          updateTime(target, dur);
+          seekTo(target);
           return;
         }
         if (
@@ -130,8 +138,7 @@ export function usePlayerControllers({
           cur < episode.ending.stop
         ) {
           const target = episode.ending.stop + 0.5;
-          void seekTo(target);
-          updateTime(target, dur);
+          seekTo(target);
           return;
         }
       }
@@ -148,8 +155,10 @@ export function usePlayerControllers({
     const position = playbackPositionRef.current;
     const duration = effectiveDuration(position.duration);
     saveProgress(duration, duration);
-    if (hasNext) handleNext();
-  }, [handleNext, hasNext, saveProgress]);
+    if (!hasNext || advanceStartedFor.current === episode.id) return;
+    advanceStartedFor.current = episode.id;
+    handleNext();
+  }, [episode.id, handleNext, hasNext, saveProgress]);
 
   const handleFault = useCallback((message: string) => {
     void usePlayerStore.getState().reportFault(message);

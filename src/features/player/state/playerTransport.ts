@@ -43,7 +43,6 @@ export function togglePlay(): void {
 }
 
 export function seek(seconds: number): void {
-  usePlayerStore.setState({ currentTime: seconds });
   playback.seek(seconds);
 }
 

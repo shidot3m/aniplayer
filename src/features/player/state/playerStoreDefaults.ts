@@ -97,7 +97,5 @@ export interface PlayerState {
   setHotkey: (action: keyof PlayerHotkeysConfig, code: string) => Promise<void>;
   resetHotkeys: () => Promise<void>;
   initSettings: () => Promise<void>;
-  playNextEpisode: () => Promise<void>;
-  playPrevEpisode: () => Promise<void>;
   updateTime: (time: number, duration: number) => void;
 }
