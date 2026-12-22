@@ -13,17 +13,13 @@ export interface PlayerBottomBarProps {
   hasPrev: boolean;
   hasNext: boolean;
   isFullscreen: boolean;
-  currentQuality: "1080p" | "720p" | "480p";
-  availableQualities?: ("1080p" | "720p" | "480p")[];
   onSeek: (seconds: number) => void;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
   onVolumeChange: (vol: number) => void;
   onToggleFullscreen: () => void;
-  onOpenDrawer: () => void;
   onGoToRelease: () => void;
-  onSelectQuality: (q: "1080p" | "720p" | "480p") => void;
 }
 
 export function PlayerBottomBar({
@@ -36,17 +32,13 @@ export function PlayerBottomBar({
   hasPrev,
   hasNext,
   isFullscreen,
-  currentQuality,
-  availableQualities,
   onSeek,
   onTogglePlay,
   onPrev,
   onNext,
   onVolumeChange,
   onToggleFullscreen,
-  onOpenDrawer,
   onGoToRelease,
-  onSelectQuality,
 }: PlayerBottomBarProps) {
   return (
     <div
@@ -91,16 +83,12 @@ export function PlayerBottomBar({
         hasPrev={hasPrev}
         hasNext={hasNext}
         isFullscreen={isFullscreen}
-        currentQuality={currentQuality}
-        availableQualities={availableQualities}
         onTogglePlay={onTogglePlay}
         onPrev={onPrev}
         onNext={onNext}
         onVolumeChange={onVolumeChange}
         onToggleFullscreen={onToggleFullscreen}
-        onOpenDrawer={onOpenDrawer}
         onGoToRelease={onGoToRelease}
-        onSelectQuality={onSelectQuality}
       />
     </div>
   );

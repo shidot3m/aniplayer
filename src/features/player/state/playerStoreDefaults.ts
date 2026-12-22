@@ -77,8 +77,6 @@ export interface PlayerState {
   hotkeys: PlayerHotkeysConfig;
   currentRelease: ReleaseDetails | null;
   currentEpisode: EpisodeItem | null;
-  isDrawerOpen: boolean;
-  isSettingsOpen: boolean;
   playbackError: string | null;
 
   // Actions
@@ -110,7 +108,5 @@ export interface PlayerState {
   initSettings: () => Promise<void>;
   playNextEpisode: () => Promise<void>;
   playPrevEpisode: () => Promise<void>;
-  setDrawerOpen: (open: boolean) => void;
-  setSettingsOpen: (open: boolean) => void;
   updateTime: (time: number, duration: number) => void;
 }

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Slider } from "@/shared/ui/slider";
+import { usePlayerUiStore } from "../state/playerUiStore";
 import { SettingsMenu } from "./SettingsMenu";
 
 interface ControlsBarProps {
@@ -20,16 +21,12 @@ interface ControlsBarProps {
   hasPrev: boolean;
   hasNext: boolean;
   isFullscreen: boolean;
-  currentQuality: "1080p" | "720p" | "480p";
-  availableQualities?: ("1080p" | "720p" | "480p")[];
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
   onVolumeChange: (vol: number) => void;
   onToggleFullscreen: () => void;
-  onOpenDrawer: () => void;
   onGoToRelease: () => void;
-  onSelectQuality: (q: "1080p" | "720p" | "480p") => void;
 }
 
 export function ControlsBar({
@@ -38,17 +35,14 @@ export function ControlsBar({
   hasPrev,
   hasNext,
   isFullscreen,
-  currentQuality,
-  availableQualities,
   onTogglePlay,
   onPrev,
   onNext,
   onVolumeChange,
   onToggleFullscreen,
-  onOpenDrawer,
   onGoToRelease,
-  onSelectQuality,
 }: ControlsBarProps) {
+  const setDrawerOpen = usePlayerUiStore((state) => state.setDrawerOpen);
   const [prevVolume, setPrevVolume] = useState(volume || 100);
 
   const toggleMute = () => {
@@ -77,7 +71,7 @@ export function ControlsBar({
         <button
           type="button"
           data-testid="player-episode-drawer-btn"
-          onClick={onOpenDrawer}
+          onClick={() => setDrawerOpen(true)}
           className="flex items-center gap-1.5 rounded-xl bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
         >
           <ListVideo className="h-3.5 w-3.5" />
@@ -153,11 +147,7 @@ export function ControlsBar({
         </div>
 
         {/* Settings */}
-        <SettingsMenu
-          currentQuality={currentQuality}
-          availableQualities={availableQualities}
-          onSelectQuality={onSelectQuality}
-        />
+        <SettingsMenu />
 
         {/* Fullscreen */}
         <button

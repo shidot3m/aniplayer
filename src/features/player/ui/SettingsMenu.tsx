@@ -1,37 +1,38 @@
 import { Settings, Sparkles, Zap } from "lucide-react";
+import { getAvailableQualities } from "@/shared/lib/episode";
+import type { VideoQuality } from "@/shared/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Switch } from "@/shared/ui/switch";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
-
-interface SettingsMenuProps {
-  currentQuality: "1080p" | "720p" | "480p";
-  availableQualities?: ("1080p" | "720p" | "480p")[];
-  onSelectQuality: (q: "1080p" | "720p" | "480p") => void;
-}
+import { usePlayerUiStore } from "../state/playerUiStore";
 
 const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
 
-export function SettingsMenu({
-  currentQuality,
-  availableQualities,
-  onSelectQuality,
-}: SettingsMenuProps) {
-  const {
-    speed,
-    setSpeed,
-    setAnime4kEnabled,
-    autoSkipOpEd,
-    setAutoSkipOpEd,
-    autoplayNext,
-    setAutoplayNext,
-  } = usePlayerStore();
+export function SettingsMenu() {
+  const isOpen = usePlayerUiStore((state) => state.isSettingsOpen);
+  const setSettingsOpen = usePlayerUiStore((state) => state.setSettingsOpen);
 
+  const speed = usePlayerStore((state) => state.speed);
+  const setSpeed = usePlayerStore((state) => state.setSpeed);
+  const setAnime4kEnabled = usePlayerStore((state) => state.setAnime4kEnabled);
+  const autoSkipOpEd = usePlayerStore((state) => state.autoSkipOpEd);
+  const setAutoSkipOpEd = usePlayerStore((state) => state.setAutoSkipOpEd);
+  const autoplayNext = usePlayerStore((state) => state.autoplayNext);
+  const setAutoplayNext = usePlayerStore((state) => state.setAutoplayNext);
+  const activeQuality = usePlayerStore((state) => state.activeQuality);
+  const setQuality = usePlayerStore((state) => state.setQuality);
+  const currentEpisode = usePlayerStore((state) => state.currentEpisode);
+
+  const availableQualities = currentEpisode ? getAvailableQualities(currentEpisode) : [];
+  const qualities: VideoQuality[] = availableQualities.length
+    ? availableQualities
+    : ["1080p", "720p", "480p"];
   const { active, blocked, fault } = useEnhancement();
   const upscalerHint = blocked ?? fault ?? (active ? "Включен" : "Выключен");
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={isOpen} onOpenChange={setSettingsOpen}>
       <DropdownMenuTrigger>
         <div
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
@@ -91,13 +92,13 @@ export function SettingsMenu({
         <div>
           <span className="block text-xs font-semibold text-slate-200 mb-1.5">Качество видео</span>
           <div className="flex gap-1">
-            {(availableQualities || ["1080p", "720p", "480p"]).map((q) => (
+            {qualities.map((q) => (
               <button
                 key={q}
                 type="button"
-                onClick={() => onSelectQuality(q)}
+                onClick={() => setQuality(q)}
                 className={`flex-1 rounded-md py-1 text-center text-[11px] font-medium transition-colors cursor-pointer ${
-                  currentQuality === q
+                  activeQuality === q
                     ? "bg-rose-600 text-white"
                     : "bg-white/5 text-slate-300 hover:bg-white/10"
                 }`}

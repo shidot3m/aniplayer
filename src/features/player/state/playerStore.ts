@@ -35,8 +35,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   hotkeys: SETTINGS.hotkeys.defaultValue,
   currentRelease: null,
   currentEpisode: null,
-  isDrawerOpen: false,
-  isSettingsOpen: false,
   playbackError: null,
 
   openPlayer: async (release, episode, startPos = 0) => {
@@ -261,9 +259,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       await get().openPlayer(release, prevEp, 0);
     }
   },
-
-  setDrawerOpen: (open: boolean) => set({ isDrawerOpen: open }),
-  setSettingsOpen: (open: boolean) => set({ isSettingsOpen: open }),
 
   updateTime: (time: number, duration: number) => {
     const state = get();

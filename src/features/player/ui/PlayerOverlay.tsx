@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { watchedEpisodeIds } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release } from "@/shared/types";
@@ -6,6 +6,7 @@ import { usePlayerControllers } from "../hooks/usePlayerControllers";
 import { useAutoHide, useFullscreen } from "../hooks/usePlayerOverlayState";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
+import { usePlayerUiStore } from "../state/playerUiStore";
 import { EpisodeDrawer } from "./EpisodeDrawer";
 import { PlayerBottomBar } from "./PlayerBottomBar";
 import { PlayerSkipToasts } from "./PlayerSkipToasts";
@@ -24,7 +25,7 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
   const playerStore = usePlayerStore();
   const { active: isEnhancementActive } = useEnhancement();
 
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const isDrawerOpen = usePlayerUiStore((state) => state.isDrawerOpen);
   const { isVisible, handleUserActivity } = useAutoHide(playerStore.isPlaying, isDrawerOpen);
   const { isFullscreen, toggleFullscreen, exitFullscreen, exitFullscreenSideEffect } =
     useFullscreen();
@@ -52,7 +53,6 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
     handleNext,
     handleSeek,
     handleTogglePlay,
-    availableQualities,
     timeLeft,
     isAutoplayCountdown,
     isInsideOpening,
@@ -119,22 +119,16 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
         hasPrev={hasPrev}
         hasNext={hasNext}
         isFullscreen={isFullscreen}
-        currentQuality={playerStore.activeQuality}
-        availableQualities={availableQualities}
         onSeek={handleSeek}
         onTogglePlay={handleTogglePlay}
         onPrev={handlePrev}
         onNext={handleNext}
         onVolumeChange={playerStore.setVolume}
         onToggleFullscreen={toggleFullscreen}
-        onOpenDrawer={() => setIsDrawerOpen(true)}
         onGoToRelease={handleGoToRelease}
-        onSelectQuality={playerStore.setQuality}
       />
 
       <EpisodeDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
         release={release}
         currentEpisode={episode}
         watchedEpIds={watchedEpIds}

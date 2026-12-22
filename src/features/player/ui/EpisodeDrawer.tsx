@@ -2,10 +2,9 @@ import { CheckCircle2, Play, X } from "lucide-react";
 import { CDN_BASE_URL } from "@/shared/lib/constants";
 import { formatTime } from "@/shared/lib/utils";
 import type { EpisodeItem, Release } from "@/shared/types";
+import { usePlayerUiStore } from "../state/playerUiStore";
 
 interface EpisodeDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
   release: Release;
   currentEpisode: EpisodeItem;
   watchedEpIds: Set<string>;
@@ -13,14 +12,17 @@ interface EpisodeDrawerProps {
 }
 
 export function EpisodeDrawer({
-  isOpen,
-  onClose,
   release,
   currentEpisode,
   watchedEpIds,
   onSelectEpisode,
 }: EpisodeDrawerProps) {
+  const isOpen = usePlayerUiStore((state) => state.isDrawerOpen);
+  const setDrawerOpen = usePlayerUiStore((state) => state.setDrawerOpen);
+
   if (!isOpen) return null;
+
+  const close = () => setDrawerOpen(false);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -28,7 +30,7 @@ export function EpisodeDrawer({
       <button
         type="button"
         aria-label="Закрыть список эпизодов"
-        onClick={onClose}
+        onClick={close}
         className="fixed inset-0 bg-black/60 backdrop-blur-xs cursor-default"
       />
 
@@ -42,7 +44,7 @@ export function EpisodeDrawer({
           <button
             type="button"
             aria-label="Закрыть окно"
-            onClick={onClose}
+            onClick={close}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -77,7 +79,7 @@ export function EpisodeDrawer({
                 type="button"
                 onClick={() => {
                   onSelectEpisode(ep);
-                  onClose();
+                  close();
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-all cursor-pointer ${
                   isCurrent
