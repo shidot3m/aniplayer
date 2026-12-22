@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-An HLS download records a `DOWNLOADING` row when its task starts ([ADR 0008](0008-local-hls-offline-downloads.md), `downloader/hls.rs`) and only updates that row when the task itself reaches a terminal state: COMPLETED on the last byte, FAILED on a fetch/write failure inside `download_episode`, or the row deleted on cancel. Every one of those outcomes is produced by the running task.
+An HLS download records a `DOWNLOADING` row when its task starts ([ADR 0008](0008-local-hls-offline-downloads.md), `downloader/episode.rs`) and only updates that row when the task itself reaches a terminal state: COMPLETED on the last byte, FAILED on a fetch/write failure inside the Episode pipeline, or the row deleted on cancel. Every one of those outcomes is produced by the running task.
 
 When the process dies mid-download — the window closed, the machine rebooted, `Stop-Process` — the task dies with it and writes nothing. The row is left `DOWNLOADING` with `file_size = 0`, because the size is only stamped at completion. Its segments stay on disk under `downloads/<release_id>/<ordinal>/` and the local `index.m3u8` is never written, so `player_resolve_source` refuses the stored path ([ADR 0014](0014-webview-is-the-only-playback-backend.md)): there is nothing to play.
 

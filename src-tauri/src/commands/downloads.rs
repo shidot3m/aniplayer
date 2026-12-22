@@ -90,11 +90,7 @@ pub(crate) async fn downloader_start_release(
     let downloader = state.downloader.clone();
     let app_dir = state.app_dir.clone();
 
-    tokio::spawn(async move {
-        downloader
-            .download_release(&app_dir, release_id, specs, Some(app))
-            .await;
-    });
+    tokio::spawn(downloader.start_release(app_dir, release_id, specs, Some(app)));
 
     Ok(count)
 }

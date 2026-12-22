@@ -46,33 +46,94 @@ pub struct DownloadProgressEvent {
 }
 
 impl DownloadProgressEvent {
-    /// The line a queue-level cancel reports: the task is gone, so there are no
-    /// segment counts or bytes left to state.
-    pub(super) fn cancelled(
-        episode_id: &str,
+    fn event(
+        episode_id: String,
         release_id: i64,
         episode_ordinal: f64,
-        error: &str,
+        transfer: Transfer,
+        status: &str,
+        error: Option<String>,
     ) -> Self {
         Self {
-            episode_id: episode_id.to_string(),
+            episode_id,
             release_id,
             episode_ordinal,
-            total_segments: 0,
-            downloaded_segments: 0,
-            downloaded_bytes: 0,
-            speed: 0,
-            percent: 0.0,
-            status: "CANCELLED".to_string(),
-            error: Some(error.to_string()),
+            total_segments: transfer.total_segments,
+            downloaded_segments: transfer.downloaded_segments,
+            downloaded_bytes: transfer.downloaded_bytes,
+            speed: transfer.speed,
+            percent: transfer.percent,
+            status: status.to_string(),
+            error,
         }
+    }
+
+    fn from_spec(
+        spec: &EpisodeDownloadSpec,
+        transfer: Transfer,
+        status: &str,
+        error: Option<String>,
+    ) -> Self {
+        Self::event(
+            spec.episode_id.clone(),
+            spec.release_id,
+            spec.ordinal,
+            transfer,
+            status,
+            error,
+        )
+    }
+
+    /// A terminal line: the task is over, so there are no segment counts or
+    /// bytes left to state.
+    fn terminal(spec: &EpisodeDownloadSpec, status: &str, error: &str) -> Self {
+        Self::from_spec(spec, Transfer::default(), status, Some(error.to_string()))
+    }
+
+    /// The line a queue-level cancel reports for a task that is already gone.
+    fn cancelled(episode_id: &str, release_id: i64, episode_ordinal: f64, error: &str) -> Self {
+        Self::event(
+            episode_id.to_string(),
+            release_id,
+            episode_ordinal,
+            Transfer::default(),
+            "CANCELLED",
+            Some(error.to_string()),
+        )
     }
 }
 
-pub(super) fn emit_progress(app: Option<&tauri::AppHandle>, event: DownloadProgressEvent) {
+/// The transfer numbers one progress line states.
+#[derive(Default, Clone, Copy)]
+struct Transfer {
+    total_segments: usize,
+    downloaded_segments: usize,
+    downloaded_bytes: i64,
+    speed: u64,
+    percent: f64,
+}
+
+fn emit_progress(app: Option<&tauri::AppHandle>, event: DownloadProgressEvent) {
     if let Some(app) = app {
         let _ = app.emit("download-progress", event);
     }
+}
+
+/// The stored-state and progress outcome of a cancel, whether the request comes
+/// from a command or the running pipeline notices its flag.
+pub(super) fn report_cancelled(
+    app: Option<&tauri::AppHandle>,
+    db: &Database,
+    episode_id: &str,
+    release_id: i64,
+    episode_ordinal: f64,
+    error: &str,
+) {
+    let _ = db.delete_downloaded_episode(episode_id);
+    emit_progress(
+        app,
+        DownloadProgressEvent::cancelled(episode_id, release_id, episode_ordinal, error),
+    );
 }
 
 /// Everything one Download of an Episode starts from.
@@ -283,25 +344,25 @@ impl<'a> EpisodeDownload<'a> {
     ) {
         emit_progress(
             self.app,
-            DownloadProgressEvent {
-                episode_id: self.spec.episode_id.clone(),
-                release_id: self.spec.release_id,
-                episode_ordinal: self.spec.ordinal,
-                total_segments,
-                downloaded_segments,
-                downloaded_bytes: self.downloaded_bytes,
-                speed: self.mean_speed(),
-                percent,
-                status: status.to_string(),
+            DownloadProgressEvent::from_spec(
+                self.spec,
+                Transfer {
+                    total_segments,
+                    downloaded_segments,
+                    downloaded_bytes: self.downloaded_bytes,
+                    speed: self.mean_speed(),
+                    percent,
+                },
+                status,
                 error,
-            },
+            ),
         );
     }
 
     fn mean_speed(&self) -> u64 {
         let elapsed = self.started.elapsed().as_secs_f64();
         if elapsed > 0.0 {
-            (self.downloaded_bytes as f64 / elapsed).max(0.0) as u64
+            (self.downloaded_bytes as f64 / elapsed) as u64
         } else {
             0
         }
@@ -309,22 +370,13 @@ impl<'a> EpisodeDownload<'a> {
 
     async fn cleanup_cancelled(&self) {
         let _ = fs::remove_dir_all(&self.episode_dir).await;
-        let _ = self.db.delete_downloaded_episode(&self.spec.episode_id);
-
-        emit_progress(
+        report_cancelled(
             self.app,
-            DownloadProgressEvent {
-                episode_id: self.spec.episode_id.clone(),
-                release_id: self.spec.release_id,
-                episode_ordinal: self.spec.ordinal,
-                total_segments: 0,
-                downloaded_segments: 0,
-                downloaded_bytes: 0,
-                speed: 0,
-                percent: 0.0,
-                status: "CANCELLED".to_string(),
-                error: Some(CANCELLED.to_string()),
-            },
+            self.db,
+            &self.spec.episode_id,
+            self.spec.release_id,
+            self.spec.ordinal,
+            CANCELLED,
         );
     }
 
@@ -335,18 +387,7 @@ impl<'a> EpisodeDownload<'a> {
 
         emit_progress(
             self.app,
-            DownloadProgressEvent {
-                episode_id: self.spec.episode_id.clone(),
-                release_id: self.spec.release_id,
-                episode_ordinal: self.spec.ordinal,
-                total_segments: 0,
-                downloaded_segments: 0,
-                downloaded_bytes: 0,
-                speed: 0,
-                percent: 0.0,
-                status: "FAILED".to_string(),
-                error: Some(error_msg.clone()),
-            },
+            DownloadProgressEvent::terminal(self.spec, "FAILED", &error_msg),
         );
 
         error_msg
