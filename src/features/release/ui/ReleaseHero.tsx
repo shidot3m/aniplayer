@@ -35,7 +35,7 @@ export function ReleaseHero({
   const [canExpand, setCanExpand] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
 
-  // The Release's own artwork drives the runtime accent while its page is open.
+  // The Release's artwork drives the runtime accent.
   useArtworkTheme(release.poster);
 
   const descText = release.description;

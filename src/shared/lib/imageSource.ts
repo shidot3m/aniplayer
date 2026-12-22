@@ -3,7 +3,8 @@ import type { ImageSource } from "../types";
 /**
  * The ImageSource field vocabulary, in one place. Two consumers read it for different
  * reasons: the Poster draws the best-looking variant, the artwork palette wants the
- * smallest one. Each order lists `optimized` variants before their plain twins.
+ * smallest one. `posterPathOf` takes the full image first; `palettePathsOf` takes the
+ * smallest variant first and the full artwork last.
  */
 export function posterPathOf(image?: ImageSource | null): string {
   if (!image) return "";

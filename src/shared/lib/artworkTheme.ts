@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import type { ImageSource } from "../types";
 import { paletteFromBlob } from "./artworkPalette";
 import { palettePathsOf } from "./imageSource";
@@ -27,8 +27,11 @@ export function paletteSourceUrls(image?: ImageSource | null): string[] {
  * the artwork cannot be read, the current accent simply stays - no error is surfaced.
  */
 export function useArtworkTheme(image?: ImageSource | null): void {
-  const url = paletteSourceUrls(image)[0] ?? null;
-  const cached = useThemeStore((state) => (url ? state.paletteByUrl[url] : undefined));
+  const urls = useMemo(() => paletteSourceUrls(image), [image]);
+  const primaryUrl = urls[0] ?? null;
+  const cached = useThemeStore((state) =>
+    primaryUrl ? state.paletteByUrl[primaryUrl] : undefined,
+  );
   const setArtworkTheme = useThemeStore((state) => state.setArtworkTheme);
 
   // Before paint, so reopening a Release never flashes the previous accent.
@@ -37,19 +40,33 @@ export function useArtworkTheme(image?: ImageSource | null): void {
   }, [cached]);
 
   useEffect(() => {
-    if (!url || cached || !inTauri()) return;
+    if (urls.length === 0 || !inTauri()) return;
     let cancelled = false;
     void (async () => {
-      try {
-        const bytes = await call<ArrayBuffer>("api_artwork_bytes", { url });
-        const theme = await paletteFromBlob(new Blob([bytes]));
-        if (!cancelled && theme) setArtworkTheme(url, theme);
-      } catch {
-        // Quiet fallback: the artwork is decoration, so a failed read keeps the accent.
+      // The order is the point: a small poster answers, and the full artwork is tried
+      // only when every smaller variant failed.
+      for (const url of urls) {
+        if (cancelled) return;
+        const known = useThemeStore.getState().paletteByUrl[url];
+        if (known) {
+          applyTheme(known);
+          return;
+        }
+        try {
+          const bytes = await call<ArrayBuffer>("api_artwork_bytes", { url });
+          const theme = await paletteFromBlob(new Blob([bytes]));
+          if (cancelled) return;
+          if (theme) {
+            setArtworkTheme(url, theme);
+            return;
+          }
+        } catch {
+          // Quiet fallback to the next candidate; when all fail the accent stays.
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [url, cached, setArtworkTheme]);
+  }, [urls, setArtworkTheme]);
 }

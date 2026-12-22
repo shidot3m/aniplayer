@@ -27,7 +27,7 @@ function accent(): string {
 }
 
 beforeEach(() => {
-  useThemeStore.setState({ activeUrl: null, paletteByUrl: {} });
+  useThemeStore.setState({ paletteByUrl: {} });
 });
 
 afterEach(() => {
@@ -91,6 +91,20 @@ describe("useArtworkTheme", () => {
     expect(document.documentElement.style.getPropertyValue("--accent-soft")).toBe(
       PALETTE.accentSoft,
     );
+  });
+
+  it("walks to the next artwork variant when a smaller one fails", async () => {
+    installTauriRuntime();
+    invoke.mockRejectedValueOnce(new Error("gone")).mockResolvedValueOnce(new ArrayBuffer(4));
+    paletteFromBlob.mockResolvedValueOnce(PALETTE);
+
+    render(<Artwork image={{ preview: "/preview.jpg", src: "/full.jpg" }} />);
+
+    await waitFor(() => expect(accent()).toBe(PALETTE.accent));
+    expect(invoke.mock.calls.map(([command, args]) => [command, args.url])).toEqual([
+      ["api_artwork_bytes", `${CDN_BASE_URL}/preview.jpg`],
+      ["api_artwork_bytes", `${CDN_BASE_URL}/full.jpg`],
+    ]);
   });
 
   it("repaints a cached palette without asking Rust again", async () => {

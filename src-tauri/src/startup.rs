@@ -21,6 +21,9 @@ pub enum StartupError {
     #[error("Aniplayer could not reconcile the downloads a previous run left unfinished.\n{reason}\nCheck that the database file is writable and the disk is not full, then restart Aniplayer.")]
     InterruptedDownloads { reason: String },
 
+    #[error("Aniplayer could not start the HTTP client it uses for artwork.\n{reason}\nRestart Aniplayer; if it keeps failing, check the system's TLS setup.")]
+    Artwork { reason: String },
+
     #[error("Aniplayer stopped with an internal error.\n{reason}")]
     Run { reason: String },
 }
@@ -95,10 +98,14 @@ pub fn bootstrap() -> Result<AppState, StartupError> {
     purge_legacy_torrent_downloads(&db)?;
     reconcile_interrupted_downloads(&db)?;
 
+    let artwork = ArtworkService::from_env().map_err(|error| StartupError::Artwork {
+        reason: error.to_string(),
+    })?;
+
     Ok(AppState {
         db: db.clone(),
         api: Arc::new(AnilibriaClient::new()),
-        artwork: Arc::new(ArtworkService::from_env()),
+        artwork: Arc::new(artwork),
         downloader: Arc::new(HlsDownloader::new(db)),
         app_dir: app_dir.clone(),
     })

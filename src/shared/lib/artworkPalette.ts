@@ -10,9 +10,6 @@ export interface ArtworkTheme {
   accentSoft: string;
 }
 
-/** The night-cinema prototype's accent until an artwork answers. */
-export const FALLBACK_THEME: ArtworkTheme = { accent: "#d9a441", accentSoft: "#e8c67f" };
-
 /** Pixels are sampled at this edge at most: a palette needs tone, not detail. */
 const SAMPLE_EDGE = 96;
 /** Each channel keeps its top 4 bits, so 16³ buckets absorb compression noise. */
@@ -22,7 +19,7 @@ const MAX_COLORS = 6;
 
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 
-export function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): [number, number, number] {
   const digits = hex.replace("#", "");
   const full =
     digits.length === 3
@@ -35,7 +32,7 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
-export function rgbToHex(r: number, g: number, b: number): string {
+function rgbToHex(r: number, g: number, b: number): string {
   return `#${[r, g, b]
     .map((value) =>
       Math.round(clamp(value, 0, 255))
@@ -45,7 +42,7 @@ export function rgbToHex(r: number, g: number, b: number): string {
     .join("")}`;
 }
 
-export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
+function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
   const red = r / 255;
   const green = g / 255;
   const blue = b / 255;

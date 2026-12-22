@@ -104,6 +104,7 @@ export default function App() {
         <div key={activeScreen} className="screen-enter">
           {activeScreen === "home" && (
             <div className="mx-auto max-w-7xl px-6 py-6">
+              {/* TODO(#111): the home hero consumes useArtworkTheme once HeroCarousel lands. */}
               {/* Continue Watching Section */}
               {!searchQuery && <ContinueWatching onSelectRelease={handleSelectRelease} />}
 

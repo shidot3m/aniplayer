@@ -16,26 +16,24 @@ export function applyTheme(theme: ArtworkTheme): void {
 }
 
 interface ThemeState {
-  activeUrl: string | null;
   paletteByUrl: Record<string, ArtworkTheme>;
   setArtworkTheme: (url: string, theme: ArtworkTheme) => void;
 }
 
 /**
- * The runtime accent: the last applied palette and the cache keyed by artwork URL, so
- * reopening a Release repaints its accent before the screen paints instead of flashing.
- * The fallback in the stylesheet covers the time before an answer and the plain browser.
+ * The runtime accent: the cache keyed by artwork URL, so reopening a Release repaints its
+ * accent before the screen paints instead of flashing. The fallback in the stylesheet
+ * covers the time before an answer and the plain browser.
  */
 export const useThemeStore = create<ThemeState>((set) => ({
-  activeUrl: null,
   paletteByUrl: {},
   setArtworkTheme: (url, theme) => {
     applyTheme(theme);
     set((state) => {
+      // Re-inserting refreshes the entry's position: the window evicts the least recent.
       const entries = Object.entries(state.paletteByUrl).filter(([key]) => key !== url);
       entries.push([url, theme]);
       return {
-        activeUrl: url,
         paletteByUrl: Object.fromEntries(entries.slice(-MAX_CACHED_PALETTES)),
       };
     });

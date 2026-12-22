@@ -11,9 +11,9 @@ use serde::Serialize;
 use thiserror::Error;
 
 /// One artwork image is small; the cap keeps a hostile or broken CDN answer from filling memory.
-pub const MAX_ARTWORK_BYTES: usize = 4 * 1024 * 1024;
+const MAX_ARTWORK_BYTES: usize = 4 * 1024 * 1024;
 /// The in-process cache holds a handful of artwork images; the least recently used leaves first.
-pub const MAX_CACHE_BYTES: usize = 24 * 1024 * 1024;
+const MAX_CACHE_BYTES: usize = 24 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_REDIRECTS: usize = 3;
 const DEFAULT_CDN_BASE: &str = "https://aniliberty.top";
@@ -29,19 +29,27 @@ pub struct ArtworkConfig {
 
 impl Default for ArtworkConfig {
     fn default() -> Self {
-        // The frontend's CDN base is a build-time VITE_CDN_URL; a deployment that changes it
-        // must set the same origin here. An override that does not parse is ignored.
-        let cdn_base = std::env::var("ANILIBERTY_CDN_URL")
-            .ok()
-            .and_then(|raw| Url::parse(&raw).ok())
-            .unwrap_or_else(|| {
-                Url::parse(DEFAULT_CDN_BASE).expect("the default CDN base is a valid URL")
-            });
         Self {
-            cdn_base,
+            cdn_base: Url::parse(DEFAULT_CDN_BASE).expect("the default CDN base is a valid URL"),
             max_artwork_bytes: MAX_ARTWORK_BYTES,
             max_cache_bytes: MAX_CACHE_BYTES,
         }
+    }
+}
+
+impl ArtworkConfig {
+    /// The default configuration with the CDN origin overridable by `ANILIBERTY_CDN_URL`.
+    /// The frontend's CDN base is a build-time `VITE_CDN_URL`; a deployment that changes it
+    /// must set the same origin here. An override that does not parse is ignored.
+    pub fn from_env() -> Self {
+        let mut config = Self::default();
+        if let Some(cdn_base) = std::env::var("ANILIBERTY_CDN_URL")
+            .ok()
+            .and_then(|raw| Url::parse(&raw).ok())
+        {
+            config.cdn_base = cdn_base;
+        }
+        config
     }
 }
 
@@ -90,7 +98,7 @@ impl Serialize for ArtworkError {
 
 /// Whether `candidate` is an https URL on the CDN base's origin and inside its path.
 /// Compared field by field: a string suffix check would accept `aniliberty.top.example.com`.
-pub fn is_under_base(cdn_base: &Url, candidate: &Url) -> bool {
+fn is_under_base(cdn_base: &Url, candidate: &Url) -> bool {
     if candidate.scheme() != "https" || cdn_base.scheme() != "https" {
         return false;
     }
@@ -104,8 +112,13 @@ pub fn is_under_base(cdn_base: &Url, candidate: &Url) -> bool {
         return false;
     }
     let base_path = cdn_base.path().trim_end_matches('/');
-    let path = candidate.path();
-    base_path.is_empty() || path == base_path || path.starts_with(&format!("{base_path}/"))
+    if base_path.is_empty() {
+        return true;
+    }
+    match candidate.path().strip_prefix(base_path) {
+        Some(rest) => rest.is_empty() || rest.starts_with('/'),
+        None => false,
+    }
 }
 
 /// The one URL policy for artwork: https only, under the CDN base.
@@ -138,7 +151,7 @@ pub struct HttpArtworkSource {
 }
 
 impl HttpArtworkSource {
-    pub fn new(cdn_base: Url, max_bytes: usize) -> Self {
+    pub fn new(cdn_base: Url, max_bytes: usize) -> Result<Self, ArtworkError> {
         let allowlist = cdn_base;
         let redirects = Policy::custom(move |attempt| {
             if attempt.previous().len() >= MAX_REDIRECTS
@@ -149,27 +162,20 @@ impl HttpArtworkSource {
                 attempt.follow()
             }
         });
-        // A client that cannot be built still never follows redirects: the allowlist outranks
-        // the convenience of `Client::new`.
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(
+            reqwest::header::USER_AGENT,
+            reqwest::header::HeaderValue::from_static(crate::api::BROWSER_USER_AGENT),
+        );
         let client = Client::builder()
-            .default_headers({
-                let mut headers = reqwest::header::HeaderMap::new();
-                headers.insert(
-                    reqwest::header::USER_AGENT,
-                    reqwest::header::HeaderValue::from_static(crate::api::BROWSER_USER_AGENT),
-                );
-                headers
-            })
+            .default_headers(headers)
             .timeout(REQUEST_TIMEOUT)
             .redirect(redirects)
             .build()
-            .unwrap_or_else(|_| {
-                Client::builder()
-                    .redirect(Policy::none())
-                    .build()
-                    .unwrap_or_default()
-            });
-        Self { client, max_bytes }
+            .map_err(|error| ArtworkError::Request {
+                reason: error.to_string(),
+            })?;
+        Ok(Self { client, max_bytes })
     }
 }
 
@@ -197,7 +203,11 @@ impl ArtworkSource for HttpArtworkSource {
             }
             // Stream instead of `bytes()`: a server that lies about Content-Length must not
             // be able to allocate past the limit.
-            let mut bytes = Vec::new();
+            let capacity = response
+                .content_length()
+                .map(|length| length.min(self.max_bytes as u64) as usize)
+                .unwrap_or(0);
+            let mut bytes = Vec::with_capacity(capacity);
             while let Some(chunk) = response.chunk().await.map_err(request_error)? {
                 if bytes.len() + chunk.len() > self.max_bytes {
                     return Err(ArtworkError::TooLarge {
@@ -294,16 +304,16 @@ pub struct ArtworkService {
 }
 
 impl ArtworkService {
-    pub fn new(config: ArtworkConfig) -> Self {
+    pub fn new(config: ArtworkConfig) -> Result<Self, ArtworkError> {
         let source = Arc::new(HttpArtworkSource::new(
             config.cdn_base.clone(),
             config.max_artwork_bytes,
-        ));
-        Self::with_source(config, source)
+        )?);
+        Ok(Self::with_source(config, source))
     }
 
-    pub fn from_env() -> Self {
-        Self::new(ArtworkConfig::default())
+    pub fn from_env() -> Result<Self, ArtworkError> {
+        Self::new(ArtworkConfig::from_env())
     }
 
     /// Builds the service over an explicit source; tests use it to observe fetches.
