@@ -1,13 +1,8 @@
-import { Bookmark, CheckCircle2, Play } from "lucide-react";
-import { CATEGORY_NAMES, findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
-import type { BookmarkCategory, Release } from "@/shared/types";
+import { CheckCircle2, Play } from "lucide-react";
+import { findBookmarkCategory, isReleaseWatched } from "@/shared/lib/releaseUtils";
+import type { Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+import { BookmarkMenu } from "@/shared/ui/bookmark-menu";
 import { Poster } from "@/shared/ui/poster";
 import { useCatalogStore } from "../state/catalogStore";
 
@@ -87,41 +82,12 @@ export function AnimeCard({ release, onClick }: AnimeCardProps) {
 
       {/* Quick Bookmark Action Menu - Only visible on hover */}
       <div className="absolute right-2.5 top-10 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300">
-        <DropdownMenu>
-          <DropdownMenuTrigger className="focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-lg">
-            <div
-              className={`flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xl transition-colors ${
-                currentCategory
-                  ? "bg-rose-600 text-white"
-                  : "bg-black/70 text-slate-300 hover:bg-white/20 hover:text-white border border-white/10"
-              }`}
-              title="Добавить в закладки"
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-            </div>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="right"
-            className="w-40 backdrop-blur-2xl bg-black/85 border-white/15"
-          >
-            {Object.entries(CATEGORY_NAMES).map(([cat, label]) => (
-              <DropdownMenuItem
-                key={cat}
-                onClick={() => {
-                  if (currentCategory === cat) {
-                    removeBookmark(release.id);
-                  } else {
-                    setBookmark(release.id, cat as BookmarkCategory, release);
-                  }
-                }}
-                className={currentCategory === cat ? "text-rose-400 font-semibold" : ""}
-              >
-                <span className="truncate">{label}</span>
-                {currentCategory === cat && <span className="ml-auto text-xs">✓</span>}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <BookmarkMenu
+          currentCategory={currentCategory}
+          onSelect={(category) => setBookmark(release.id, category, release)}
+          onRemove={() => removeBookmark(release.id)}
+          align="right"
+        />
       </div>
 
       {/* Hover Glass Darkening Overlay with Details - Only visible on hover */}

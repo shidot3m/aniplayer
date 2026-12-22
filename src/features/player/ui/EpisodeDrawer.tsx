@@ -1,6 +1,7 @@
 import { CheckCircle2, Play, X } from "lucide-react";
 import { formatTime } from "@/shared/lib/utils";
 import type { EpisodeItem, Release } from "@/shared/types";
+import { MediaRow } from "@/shared/ui/media-row";
 import { Poster } from "@/shared/ui/poster";
 import { usePlayerUiStore } from "../state/playerUiStore";
 
@@ -58,54 +59,47 @@ export function EpisodeDrawer({
             const isWatched = watchedEpIds.has(ep.id);
 
             return (
-              <button
+              <MediaRow
                 key={ep.id}
-                type="button"
+                media={
+                  <div className="relative h-14 w-24 overflow-hidden rounded-lg bg-black/40">
+                    <Poster source={ep} fallback={release.poster} size="row" alt="" />
+
+                    {isCurrent && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-rose-400">
+                        <Play className="h-5 w-5 fill-current" />
+                      </div>
+                    )}
+
+                    {isWatched && !isCurrent && (
+                      <div className="absolute right-1 top-1 rounded bg-black/70 p-0.5 text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" />
+                      </div>
+                    )}
+                  </div>
+                }
+                title={`Эпизод ${ep.ordinal}`}
+                titleClassName="text-xs"
+                meta={
+                  <span className="truncate text-[11px]">{ep.name || `Эпизод ${ep.ordinal}`}</span>
+                }
+                actions={
+                  ep.duration ? (
+                    <span className="text-[10px] text-slate-400">{formatTime(ep.duration)}</span>
+                  ) : undefined
+                }
                 onClick={() => {
                   onSelectEpisode(ep);
                   close();
                 }}
-                className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-all cursor-pointer ${
+                ariaLabel={`Эпизод ${ep.ordinal}${ep.name ? `: ${ep.name}` : ""}`}
+                isCurrent={isCurrent}
+                className={`w-full rounded-xl p-2.5 text-left transition-all ${
                   isCurrent
                     ? "bg-rose-600/20 border border-rose-500/40 text-white"
                     : "hover:bg-white/5 text-slate-300 border border-transparent"
                 }`}
-              >
-                {/* Thumbnail */}
-                <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-black/40">
-                  <Poster
-                    source={ep}
-                    fallback={release.poster}
-                    size="row"
-                    alt={`Эпизод ${ep.ordinal}`}
-                  />
-
-                  {isCurrent && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-rose-400">
-                      <Play className="h-5 w-5 fill-current" />
-                    </div>
-                  )}
-
-                  {isWatched && !isCurrent && (
-                    <div className="absolute right-1 top-1 rounded bg-black/70 p-0.5 text-emerald-400">
-                      <CheckCircle2 className="h-3 w-3" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="flex-1 overflow-hidden">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white">Эпизод {ep.ordinal}</span>
-                    {ep.duration ? (
-                      <span className="text-[10px] text-slate-400">{formatTime(ep.duration)}</span>
-                    ) : null}
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                    {ep.name || `Эпизод ${ep.ordinal}`}
-                  </p>
-                </div>
-              </button>
+              />
             );
           })}
         </div>

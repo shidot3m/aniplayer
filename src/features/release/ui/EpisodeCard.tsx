@@ -84,7 +84,10 @@ export function EpisodeCard({
       {/* Quick Actions Dropdown (Three dots) - Only visible on hover */}
       <div className="absolute right-2.5 top-2.5 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
         <DropdownMenu>
-          <DropdownMenuTrigger className="focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-lg">
+          <DropdownMenuTrigger
+            aria-label="Действия с эпизодом"
+            className="focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-lg"
+          >
             <div
               className="flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xl bg-black/70 text-slate-300 hover:bg-white/20 hover:text-white border border-white/10 transition-colors cursor-pointer"
               title="Действия с эпизодом"
@@ -94,6 +97,8 @@ export function EpisodeCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="right"
+            role="menu"
+            ariaLabel="Действия с эпизодом"
             className="w-56 backdrop-blur-2xl bg-black/90 border-white/15"
           >
             <DropdownMenuItem onClick={onToggleWatched}>

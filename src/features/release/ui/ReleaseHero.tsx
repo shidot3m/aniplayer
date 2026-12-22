@@ -1,16 +1,10 @@
-import { Bookmark, CheckCircle2, ChevronDown, Clock, Film, Play } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORY_NAMES } from "@/shared/lib/releaseUtils";
 import { formatDurationMinutes, formatTotalWatchTime } from "@/shared/lib/utils";
 import type { BookmarkCategory, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
+import { BookmarkMenu } from "@/shared/ui/bookmark-menu";
 import { Button } from "@/shared/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
 import { Poster } from "@/shared/ui/poster";
 
 interface ReleaseHeroProps {
@@ -170,40 +164,13 @@ export function ReleaseHero({
             </Button>
           )}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <div
-                className={`flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold border transition-all cursor-pointer ${
-                  currentCategory
-                    ? "bg-rose-600/20 border-rose-500/40 text-rose-400"
-                    : "bg-[#12131A] border-white/10 text-slate-300 hover:border-white/20 hover:text-white"
-                }`}
-              >
-                <Bookmark className="h-4 w-4" />
-                <span>
-                  {currentCategory ? CATEGORY_NAMES[currentCategory] : "Добавить в закладки"}
-                </span>
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="left" className="w-48">
-              {Object.entries(CATEGORY_NAMES).map(([cat, label]) => (
-                <DropdownMenuItem
-                  key={cat}
-                  onClick={() => {
-                    if (currentCategory === cat) {
-                      onRemoveBookmark();
-                    } else {
-                      onBookmarkChange(cat as BookmarkCategory);
-                    }
-                  }}
-                  className={currentCategory === cat ? "text-rose-400 font-bold" : ""}
-                >
-                  <span>{label}</span>
-                  {currentCategory === cat && <span className="ml-auto">✓</span>}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <BookmarkMenu
+            variant="labeled"
+            align="left"
+            currentCategory={currentCategory}
+            onSelect={onBookmarkChange}
+            onRemove={onRemoveBookmark}
+          />
         </div>
       </div>
     </div>

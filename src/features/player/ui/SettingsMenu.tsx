@@ -29,7 +29,7 @@ export function SettingsMenu() {
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setSettingsOpen}>
-      <DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-haspopup="dialog" aria-label="Настройки плеера">
         <div
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
           title="Настройки плеера"
@@ -38,7 +38,12 @@ export function SettingsMenu() {
         </div>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="right" className="w-72 p-3 space-y-3">
+      <DropdownMenuContent
+        align="right"
+        role="dialog"
+        ariaLabel="Настройки плеера"
+        className="w-72 p-3 space-y-3"
+      >
         {/* Upscaler Toggle Only (No presets dropdown in player, preset chosen in App Settings) */}
         <div className="flex items-center justify-between py-1">
           <div>

@@ -18,8 +18,8 @@ import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
 import { watchedEpisodeIdsByRelease } from "@/shared/lib/watchProgress";
 import type { DownloadedEpisodeMeta, EpisodeItem, Release } from "@/shared/types";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { type MediaBadgeItem, MediaRow } from "@/shared/ui/media-row";
 import { Poster } from "@/shared/ui/poster";
 import { useDownloadStore } from "../state/downloadStore";
 
@@ -47,9 +47,13 @@ function DownloadedEpisodeRow({
   // indexed but has no playlist, so it must not read as a series ready to watch offline.
   const isInterrupted = meta.download_status === "FAILED" && !isCompleted;
 
+  const badges: MediaBadgeItem[] = [{ label: qualityOf(meta.quality), tone: "neutral" }];
+  if (isInterrupted) badges.push({ label: "Не завершено", tone: "warning" });
+  if (isWatched) badges.push({ label: "Просмотрен", tone: "success", icon: CheckCircle2 });
+
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/15 hover:bg-white/[0.05]">
-      <div className="flex items-center gap-3 min-w-0">
+    <MediaRow
+      media={
         <button
           type="button"
           aria-label={`Смотреть эпизод ${meta.episode_ordinal}`}
@@ -67,70 +71,48 @@ function DownloadedEpisodeRow({
             <Play className="h-4 w-4 fill-current ml-0.5" />
           )}
         </button>
-
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-white truncate">
-              Эпизод {meta.episode_ordinal}
+      }
+      title={`Эпизод ${meta.episode_ordinal}`}
+      badges={badges}
+      meta={
+        <>
+          <span>Размер: {formatBytes(meta.file_size)}</span>
+          {meta.opening_start != null && meta.opening_stop != null && (
+            <span>• Таймкоды сохранены</span>
+          )}
+          {isInterrupted && (
+            <span className="text-amber-400/90">
+              • Загрузка прервана, серия не готова к офлайну
             </span>
-            <Badge variant="secondary" className="text-[10px] py-0 px-1.5 h-4">
-              {qualityOf(meta.quality)}
-            </Badge>
-            {isInterrupted && (
-              <Badge
-                variant="outline"
-                className="border-amber-500/40 text-amber-400 text-[10px] py-0 px-1.5 h-4 flex items-center gap-1"
-              >
-                <span>Не завершено</span>
-              </Badge>
-            )}
-            {isWatched && (
-              <Badge
-                variant="outline"
-                className="border-emerald-500/30 text-emerald-400 text-[10px] py-0 px-1.5 h-4 flex items-center gap-1"
-              >
-                <CheckCircle2 className="h-2.5 w-2.5" />
-                <span>Просмотрен</span>
-              </Badge>
-            )}
-          </div>
-          <div className="mt-0.5 flex items-center gap-3 text-xs text-slate-400">
-            <span>Размер: {formatBytes(meta.file_size)}</span>
-            {meta.opening_start != null && meta.opening_stop != null && (
-              <span>• Таймкоды сохранены</span>
-            )}
-            {isInterrupted && (
-              <span className="text-amber-400/90">
-                • Загрузка прервана, серия не готова к офлайну
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        {isInterrupted && (
+          )}
+        </>
+      }
+      actions={
+        <>
+          {isInterrupted && (
+            <button
+              type="button"
+              aria-label={`Скачать заново эпизод ${meta.episode_ordinal}`}
+              onClick={() => onRetry(meta, request)}
+              title="Скачать заново"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
-            aria-label={`Скачать заново эпизод ${meta.episode_ordinal}`}
-            onClick={() => onRetry(meta, request)}
-            title="Скачать заново"
+            aria-label="Удалить файл эпизода"
+            onClick={() => onDelete(meta.episode_id)}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            title="Удалить эпизод с диска"
           >
-            <RotateCcw className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" />
           </button>
-        )}
-        <button
-          type="button"
-          aria-label="Удалить файл эпизода"
-          onClick={() => onDelete(meta.episode_id)}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-          title="Удалить эпизод с диска"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
+        </>
+      }
+      className="rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/15 hover:bg-white/[0.05]"
+    />
   );
 }
 
@@ -169,37 +151,41 @@ function DownloadedReleaseCard({
 
   return (
     <div className="rounded-2xl border border-white/10 bg-[#12131A] p-5 shadow-xl transition-all">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-black/40 border border-white/10">
+      <MediaRow
+        media={
+          <div className="h-14 w-11 overflow-hidden rounded-lg bg-black/40 border border-white/10">
             <Poster source={release} size="row" alt={title} />
           </div>
-          <div className="min-w-0">
-            <h3 className="text-base font-bold text-white truncate">{title}</h3>
-            <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-              <span className="flex items-center gap-1">
-                <Film className="h-3.5 w-3.5 text-rose-400" />
-                {completed.length} эп.
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <HardDrive className="h-3.5 w-3.5 text-slate-400" />
-                {formatBytes(totalSize)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onOpenFolder(releaseId)}
-          className="gap-1.5 text-xs border-white/10 hover:border-white/20 text-slate-300 hover:text-white"
-        >
-          <FolderOpen className="h-3.5 w-3.5" />
-          <span>Папка аниме</span>
-        </Button>
-      </div>
+        }
+        title={title}
+        titleAs="h3"
+        titleClassName="text-base font-bold"
+        meta={
+          <>
+            <span className="flex items-center gap-1">
+              <Film className="h-3.5 w-3.5 text-rose-400" />
+              {completed.length} эп.
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1">
+              <HardDrive className="h-3.5 w-3.5 text-slate-400" />
+              {formatBytes(totalSize)}
+            </span>
+          </>
+        }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenFolder(releaseId)}
+            className="gap-1.5 text-xs border-white/10 hover:border-white/20 text-slate-300 hover:text-white"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            <span>Папка аниме</span>
+          </Button>
+        }
+        className="flex-col items-start gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center"
+      />
 
       <div className="mt-3.5 space-y-2">
         {items.map((epMeta) => (

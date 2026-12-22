@@ -11,6 +11,9 @@ export const CATEGORY_NAMES: Record<BookmarkCategory, string> = {
   WATCHED: "Просмотрено",
 };
 
+/** Every Bookmark category in menu order, typed once from the name map. */
+export const BOOKMARK_CATEGORIES = Object.keys(CATEGORY_NAMES) as BookmarkCategory[];
+
 export function findBookmarkCategory(
   bookmarks: Record<BookmarkCategory, BookmarkItem[]>,
   releaseId: number,

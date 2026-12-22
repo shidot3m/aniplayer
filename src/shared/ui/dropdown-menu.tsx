@@ -7,6 +7,7 @@ interface DropdownContextValue {
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   containerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 const DropdownContext = React.createContext<DropdownContextValue | null>(null);
@@ -34,6 +35,7 @@ export function DropdownMenu({
   );
   const containerRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -51,6 +53,7 @@ export function DropdownMenu({
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     }
 
@@ -65,7 +68,7 @@ export function DropdownMenu({
   }, [isOpen, setIsOpen]);
 
   return (
-    <DropdownContext.Provider value={{ isOpen, setIsOpen, containerRef, contentRef }}>
+    <DropdownContext.Provider value={{ isOpen, setIsOpen, containerRef, contentRef, triggerRef }}>
       <div ref={containerRef} className="relative inline-block text-left">
         {children}
       </div>
@@ -76,10 +79,12 @@ export function DropdownMenu({
 export function DropdownMenuTrigger({
   children,
   className,
-}: {
+  "aria-haspopup": hasPopup = "menu",
+  ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "aria-haspopup"> & {
   children: React.ReactNode;
-  asChild?: boolean;
   className?: string;
+  "aria-haspopup"?: React.AriaAttributes["aria-haspopup"];
 }) {
   const context = React.useContext(DropdownContext);
   if (!context) throw new Error("DropdownMenuTrigger must be used within DropdownMenu");
@@ -87,6 +92,10 @@ export function DropdownMenuTrigger({
   return (
     <button
       type="button"
+      {...props}
+      ref={context.triggerRef}
+      aria-haspopup={hasPopup}
+      aria-expanded={context.isOpen}
       onClick={(e) => {
         e.stopPropagation();
         context.setIsOpen((prev) => !prev);
@@ -101,14 +110,20 @@ export function DropdownMenuTrigger({
   );
 }
 
+const MENU_ITEM_SELECTOR = '[role^="menuitem"]';
+
 export function DropdownMenuContent({
   children,
   align = "right",
   className,
+  role,
+  ariaLabel,
 }: {
   children: React.ReactNode;
   align?: "left" | "right";
   className?: string;
+  role?: React.AriaRole;
+  ariaLabel?: string;
 }) {
   const context = React.useContext(DropdownContext);
   const [coords, setCoords] = React.useState<{
@@ -149,6 +164,11 @@ export function DropdownMenuContent({
     };
 
     updatePosition();
+    // A menu takes focus when it opens; a panel of controls (settings) keeps the
+    // trigger focused and leaves the entry to the user.
+    if (role === "menu") {
+      contentRef?.current?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)?.focus();
+    }
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
 
@@ -156,13 +176,20 @@ export function DropdownMenuContent({
       window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [isOpen, containerRef, align]);
+  }, [isOpen, containerRef, contentRef, align, role]);
 
   if (!isOpen) return null;
+
+  // The label is only valid on an element that has a role, and the role is
+  // chosen by the surface (menu, dialog).
+  const ariaProps: React.AriaAttributes & { role?: React.AriaRole } = role
+    ? { role, "aria-label": ariaLabel }
+    : {};
 
   const content = (
     <div
       ref={contentRef}
+      {...ariaProps}
       style={{
         position: "fixed",
         top: coords.top !== undefined ? `${coords.top}px` : undefined,
@@ -188,24 +215,54 @@ export function DropdownMenuItem({
   children,
   onClick,
   className,
-}: {
+  role = "menuitem",
+  onKeyDown,
+  ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
   children: React.ReactNode;
   onClick?: () => void;
-  className?: string;
+  role?: React.AriaRole;
 }) {
   const context = React.useContext(DropdownContext);
+
+  // Arrow keys move between menu items only: a dropdown that hosts form controls
+  // (the player settings menu) keeps its native key handling.
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    onKeyDown?.(e);
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const items = Array.from(
+      context?.contentRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [],
+    );
+    if (items.length === 0) return;
+    e.preventDefault();
+    const index = items.indexOf(e.currentTarget);
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? items.length - 1
+          : e.key === "ArrowDown"
+            ? (index + 1) % items.length
+            : index <= 0
+              ? items.length - 1
+              : index - 1;
+    items[next]?.focus();
+  };
 
   const handleSelect = (e: React.MouseEvent) => {
     e.stopPropagation();
     onClick?.();
     context?.setIsOpen(false);
+    context?.triggerRef.current?.focus();
   };
 
   return (
     <button
       type="button"
-      role="menuitem"
+      {...props}
+      role={role}
       onClick={handleSelect}
+      onKeyDown={handleKeyDown}
       className={cn(
         "flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-left text-slate-200 hover:bg-white/10 hover:text-white transition-colors bg-transparent border-0 focus:outline-hidden focus-visible:bg-white/10",
         className,
