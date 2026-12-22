@@ -79,7 +79,7 @@ export function MediaRow({
           onClick={onClick}
           aria-label={ariaLabel}
           aria-current={isCurrent ? "true" : undefined}
-          className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
+          className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         />
       )}
 
@@ -87,7 +87,7 @@ export function MediaRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <Title className={cn("truncate text-sm font-semibold text-white", titleClassName)}>
+          <Title className={cn("truncate text-sm font-semibold text-foreground", titleClassName)}>
             {title}
           </Title>
           {badges && badges.length > 0 && (
@@ -107,7 +107,7 @@ export function MediaRow({
         </div>
 
         {meta && (
-          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">{meta}</div>
+          <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">{meta}</div>
         )}
 
         {children}

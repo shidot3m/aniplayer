@@ -9,14 +9,14 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => {
     const base =
-      "inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer";
+      "inline-flex items-center justify-center rounded-xl font-medium transition-colors duration-[var(--motion-hover)] ease-out-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer";
 
     const variants = {
-      default: "bg-rose-600 text-white hover:bg-rose-700 shadow-xs",
-      secondary: "bg-white/10 text-white hover:bg-white/15 border border-white/15 backdrop-blur-md",
-      outline: "border border-white/10 bg-transparent hover:bg-white/5 text-slate-200",
-      ghost: "hover:bg-white/5 text-slate-300 hover:text-white",
-      destructive: "bg-red-600 text-white hover:red-700",
+      default: "bg-foreground text-background hover:bg-white",
+      secondary: "bg-white/10 text-foreground hover:bg-white/15 border border-white/15",
+      outline: "border border-white/15 bg-transparent hover:bg-white/5 text-foreground",
+      ghost: "hover:bg-white/5 text-muted-foreground hover:text-foreground",
+      destructive: "bg-red-600 text-white hover:bg-red-700",
     };
 
     const sizes = {

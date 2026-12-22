@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/utils";
+import { SlidingIndicator } from "./sliding-indicator";
 
 interface TabsContextValue {
   value: string;
@@ -26,6 +27,12 @@ export function Tabs({
   );
 }
 
+function useTabsContext(caller: string): TabsContextValue {
+  const context = React.useContext(TabsContext);
+  if (!context) throw new Error(`${caller} must be used within Tabs`);
+  return context;
+}
+
 export function TabsList({
   children,
   className,
@@ -33,13 +40,29 @@ export function TabsList({
   children: React.ReactNode;
   className?: string;
 }) {
+  const context = React.useContext(TabsContext);
+  const value = context?.value;
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const [activeTrigger, setActiveTrigger] = React.useState<HTMLElement | null>(null);
+
+  React.useLayoutEffect(() => {
+    if (value === undefined) return;
+    const trigger =
+      Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-tabs-value]") ?? []).find(
+        (item) => item.dataset.tabsValue === value,
+      ) ?? null;
+    setActiveTrigger(trigger);
+  }, [value]);
+
   return (
     <div
+      ref={listRef}
       className={cn(
-        "inline-flex h-11 items-center justify-start rounded-xl bg-[#12131A] p-1 text-slate-400 border border-white/10 gap-1 overflow-x-auto",
+        "relative flex w-full items-center gap-1 overflow-x-auto border-b border-white/10 text-muted-foreground",
         className,
       )}
     >
+      {value !== undefined && <SlidingIndicator target={activeTrigger} />}
       {children}
     </div>
   );
@@ -51,12 +74,6 @@ interface TabItemProps {
   className?: string;
 }
 
-function useTabsContext(caller: string): TabsContextValue {
-  const context = React.useContext(TabsContext);
-  if (!context) throw new Error(`${caller} must be used within Tabs`);
-  return context;
-}
-
 export function TabsTrigger({ value, children, className }: TabItemProps) {
   const context = useTabsContext("TabsTrigger");
   const isSelected = context.value === value;
@@ -64,12 +81,12 @@ export function TabsTrigger({ value, children, className }: TabItemProps) {
   return (
     <button
       type="button"
+      data-state={isSelected ? "active" : "inactive"}
+      data-tabs-value={value}
       onClick={() => context.onValueChange(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all focus-visible:outline-hidden cursor-pointer",
-        isSelected
-          ? "bg-rose-600 text-white shadow-xs"
-          : "hover:bg-white/5 hover:text-slate-200 text-slate-400",
+        "relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-[var(--motion-hover)] ease-out-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
+        isSelected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         className,
       )}
     >

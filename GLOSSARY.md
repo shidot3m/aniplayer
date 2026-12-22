@@ -38,9 +38,9 @@ _Avoid_: marker, timestamp, intro time
 A segmented HTTP video rendition of an Episode.
 _Avoid_: video URL, link, stream
 
-**Quality**:
+**Stream Quality**:
 One selectable HLS stream tier: 480p, 720p, or 1080p.
-_Avoid_: resolution, bitrate
+_Avoid_: resolution, bitrate, Quality (bare)
 
 **Text track**:
 A timed-text rendition an Episode's stream carries beside picture and sound, which a viewer can switch on, off, or by language.
@@ -51,12 +51,16 @@ Subtitles burned into the picture of an Episode: always visible, never selectabl
 _Avoid_: burned-in subs, softsub
 
 **Anime4K preset**:
-One of the six named enhancement modes the WebGPU renderer ships: Mode A (HQ), Mode A+A (HQ), Mode B (HQ), Mode B+B (HQ), Mode C (HQ), or Mode C+A (HQ); the enhancement can also be switched off. The choice is a persisted Setting and applies to a live frame without restarting the session.
+One of the four named enhancement modes the WebGPU renderer ships: Mode A (HQ), Mode A+A (HQ), Mode B (HQ), or Mode B+B (HQ); Mode C and Mode C+A are retired, and the enhancement can also be switched off. The choice is a persisted Setting and applies to a live frame without restarting the session.
 _Avoid_: filter, mode, shader, Mode Fast, APU
 
 **Enhancement**:
-The Anime4K processing of the frame the media element presents: the WebGPU renderer paints the filtered frame into a canvas over the element, which keeps decoding and keeps the audio clock. Whether the frame is enhanced is one verdict shared by the controls and the playback surface — never a second playback path.
+The processing of the frame the media element presents: the WebGPU renderer paints the filtered frame into a canvas over the element, which keeps decoding and keeps the audio clock. Whether the frame is enhanced is one verdict shared by the controls and the playback surface — never a second playback path.
 _Avoid_: upscaler (in new text), filter chain, shader pipeline, mpv
+
+**Enhancement profile**:
+The one enhancement mode selected at a time: off, an Anime4K preset, or an NN profile (Balanced, Quality, Ultra). The chosen profile and the profile actually applied to a frame are stored separately, because a frame in flight may still belong to the previous one. An NN profile named Quality is written with its group - NN Quality - to keep it apart from Stream Quality.
+_Avoid_: upscale mode, filter mode, upscaler, quality (bare)
 
 ### User state
 
@@ -127,11 +131,11 @@ The app's design direction, recorded in ADR 0018: a dark screening room where th
 _Avoid_: dark theme, new design, redesign style, mode
 
 **Accent**:
-The single accent color of the interface as it ships — rose `#e11d48` (`--color-primary`), used for current states, played progress, active navigation and the primary button. The night-cinema direction replaces it with crimson `#A4133C` and a lightened shade for small accent text.
-_Avoid_: brand color, orange, highlight color
+The runtime accent of the interface (`--accent` and `--accent-soft` on `:root`, registered with `@property` so a change interpolates over 600 ms). It is meant to come from the current artwork's palette; until that module lands it holds the night-cinema prototype's amber (`#d9a441` / `#e8c67f`). Untouched screens still draw with the legacy rose utilities (`#e11d48`), which stay until their migration wave.
+_Avoid_: brand color, highlight color, theme color
 
 **Plate**:
-A small tinted label stating a fact about content: the format («ТВ»), the year, the episode duration, the Quality of a downloaded Episode («1080p»). Plates are the shipped way to state those facts; the night-cinema direction removes them in favour of tone steps and plain text.
+A small label stating a fact about content: the format («ТВ»), the year, the episode count, the Quality of a downloaded Episode («1080p») or the Bookmark status. Plates sit on a poster through the Poster overlay; everywhere else the night-cinema direction prefers tone steps and plain text.
 _Avoid_: badge, chip, tag, pill
 
 **Timecode**:
@@ -157,6 +161,22 @@ _Avoid_: overlay state, modal state
 **Poster**:
 The one shared media component (`src/shared/ui/poster.tsx`) that turns a Release, a bookmark snapshot, an Episode or an ImageSource into an image: it picks the image variant, joins the CDN base and draws the common placeholder. Its size vocabulary is `card`, `hero` and `row`.
 _Avoid_: thumbnail, cover, image widget
+
+**Poster overlay**:
+The surface stacked on a Poster (`src/shared/ui/poster-overlay.tsx`) that adds the status plate, the content facts and the quick Bookmark action by composing the shared Poster and BookmarkMenu. It never resolves image sources itself.
+_Avoid_: poster card, card overlay, cover widget
+
+**Glass surface**:
+The night-cinema material of floating chrome: a translucent dark fill, a 1px bright hairline border, backdrop blur on the surface itself and one soft drop shadow, shipped as the `glass` utility. It belongs to menus, dialogs, toasts and player islands - never to the whole playing frame.
+_Avoid_: frosted screen, blur overlay, acrylic
+
+**Heart field**:
+The decorative ground of the shell: one static `public/hearts.svg` masked over an accent gradient, fixed under the scrolling content and painted once. It is decoration only - hidden from assistive technology and never interactive.
+_Avoid_: background hearts, wallpaper, pattern
+
+**Sliding indicator**:
+The hairline under the active tab (`src/shared/ui/sliding-indicator.tsx`) that measures the active trigger and glides to it with the Web Animations API. It animates transform only - width is `scaleX` on a 1px line - and places instantly under `prefers-reduced-motion`.
+_Avoid_: active tab underline, tab marker, animated border
 
 ### Platform
 

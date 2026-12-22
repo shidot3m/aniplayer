@@ -30,12 +30,12 @@ export function Dialog({
       <button
         type="button"
         aria-label="Закрыть"
-        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity cursor-default"
+        className="fixed inset-0 cursor-default bg-black/60"
         onClick={onClose}
       />
       <div
         className={cn(
-          "relative z-50 w-full max-w-lg rounded-2xl border border-white/15 bg-[#090A0F]/90 backdrop-blur-2xl p-6 shadow-2xl transition-all text-slate-100",
+          "panel-enter glass relative z-50 w-full max-w-lg rounded-2xl p-6 text-foreground",
           className,
         )}
       >
@@ -43,7 +43,7 @@ export function Dialog({
           type="button"
           aria-label="Закрыть окно"
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          className="absolute right-4 top-4 cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-foreground"
         >
           <X className="h-5 w-5" />
         </button>
@@ -73,7 +73,7 @@ export function DialogTitle({
   className?: string;
 }) {
   return (
-    <h3 className={cn("text-lg font-bold leading-none tracking-tight text-white", className)}>
+    <h3 className={cn("text-lg font-bold leading-none tracking-tight text-foreground", className)}>
       {children}
     </h3>
   );

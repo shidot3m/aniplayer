@@ -52,7 +52,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
   ).length;
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center justify-between border-b border-white/10 bg-[#090A0F]/80 px-6 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center justify-between border-b border-white/10 bg-background/80 px-6 backdrop-blur-xl">
       {/* Left: Logo & Nav */}
       <div className="flex items-center gap-6">
         <button

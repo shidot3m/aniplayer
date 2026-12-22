@@ -101,7 +101,7 @@ export function DropdownMenuTrigger({
         context.setIsOpen((prev) => !prev);
       }}
       className={cn(
-        "inline-block cursor-pointer bg-transparent border-0 p-0 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 rounded-lg",
+        "inline-block cursor-pointer bg-transparent border-0 p-0 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-lg",
         className,
       )}
     >
@@ -198,10 +198,7 @@ export function DropdownMenuContent({
         right: coords.right !== undefined ? `${coords.right}px` : undefined,
         zIndex: 99999,
       }}
-      className={cn(
-        "min-w-[12rem] rounded-xl border border-white/15 bg-[#090A0F]/95 p-1.5 shadow-2xl backdrop-blur-2xl transition-all text-slate-200",
-        className,
-      )}
+      className={cn("glass min-w-[12rem] rounded-xl p-1.5 text-foreground", className)}
     >
       {children}
     </div>
@@ -264,7 +261,7 @@ export function DropdownMenuItem({
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       className={cn(
-        "flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-left text-slate-200 hover:bg-white/10 hover:text-white transition-colors bg-transparent border-0 focus:outline-hidden focus-visible:bg-white/10",
+        "flex w-full cursor-pointer select-none items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-xs font-medium text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-foreground focus:outline-hidden focus-visible:bg-white/10",
         className,
       )}
     >

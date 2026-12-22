@@ -1,0 +1,98 @@
+import type { ReactNode } from "react";
+import { cn } from "../lib/utils";
+import type { BookmarkCategory } from "../types";
+import { BookmarkMenu } from "./bookmark-menu";
+import { Poster, type PosterSize, type PosterSource } from "./poster";
+
+export type PosterOverlayStatusTone = "neutral" | "accent" | "success" | "warning";
+
+export interface PosterOverlayStatus {
+  label: string;
+  tone?: PosterOverlayStatusTone;
+}
+
+export interface PosterOverlayBookmark {
+  currentCategory: BookmarkCategory | null;
+  onSelect: (category: BookmarkCategory) => void;
+  onRemove: () => void;
+}
+
+export interface PosterOverlayProps {
+  source: PosterSource;
+  alt: string;
+  size?: PosterSize;
+  /** A plate stating the content state, e.g. the Bookmark category. */
+  status?: PosterOverlayStatus;
+  /** Small facts beside the status, e.g. «ТВ · 12 эп.». */
+  facts?: ReactNode;
+  /** The quick Bookmark action; omit to hide it. */
+  bookmark?: PosterOverlayBookmark;
+  /** Extra layer above the poster: a progress bar, a hover play mark. */
+  children?: ReactNode;
+  className?: string;
+}
+
+const STATUS_STYLES: Record<PosterOverlayStatusTone, string> = {
+  neutral: "text-white/95",
+  accent: "text-accent-soft",
+  success: "bg-emerald-950/80 text-emerald-200",
+  warning: "bg-amber-950/80 text-amber-200",
+};
+
+const PLATE = "rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm";
+
+/**
+ * A Poster with the night-cinema edges on top: the status plate, the content
+ * facts and the quick Bookmark action. The image itself is always the shared
+ * Poster; this surface adds nothing to the ImageSource chain.
+ */
+export function PosterOverlay({
+  source,
+  alt,
+  size = "card",
+  status,
+  facts,
+  bookmark,
+  children,
+  className,
+}: PosterOverlayProps) {
+  const hasPlates = !!(status || facts);
+
+  return (
+    <div className={cn("relative overflow-hidden rounded-md bg-surface", className)}>
+      <Poster source={source} size={size} alt={alt} />
+
+      {hasPlates && (
+        <div
+          data-poster-overlay-plates=""
+          className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-1.5"
+        >
+          {status && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5",
+                PLATE,
+                STATUS_STYLES[status.tone ?? "neutral"],
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="h-1 w-1 rounded-full bg-current shadow-[0_0_6px_currentColor]"
+              />
+              {status.label}
+            </span>
+          )}
+          {facts && <span className={cn("ml-auto text-white/95", PLATE)}>{facts}</span>}
+        </div>
+      )}
+
+      {bookmark && (
+        <div className={cn("absolute right-2", hasPlates ? "top-9" : "top-2")}>
+          <BookmarkMenu {...bookmark} />
+        </div>
+      )}
+
+      {children}
+    </div>
+  );
+}

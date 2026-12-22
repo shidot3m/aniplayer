@@ -5,21 +5,44 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Night-cinema runtime accent. Registered so a palette change interpolates
+   over 600 ms instead of snapping; the values live on :root below and are
+   replaced at runtime by the artwork palette. */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d9a441;
+}
+
+@property --accent-soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8c67f;
+}
+
 @theme {
-  --color-background: #090a0f;
+  /* Night-cinema semantic tokens (ADR 0018, ADR 0021). */
+  --color-background: #0b0a10;
+  --color-surface: #121216;
+  --color-foreground: #f2f0ea;
+  --color-faint: #5b5b64;
   --color-card: #12131a;
   --color-card-hover: #1a1c26;
-  --color-primary: #e11d48;
-  --color-primary-hover: #be123c;
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-soft);
   --color-primary-foreground: #ffffff;
   --color-secondary: #1e1b4b;
   --color-secondary-foreground: #f8fafc;
-  --color-accent: #6366f1;
-  --color-accent-hover: #4f46e5;
-  --color-accent-foreground: #ffffff;
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-soft);
+  --color-accent-foreground: #0b0a10;
   --color-muted: #1e202e;
   --color-muted-foreground: #94a3b8;
   --color-border: rgba(255, 255, 255, 0.08);
+  /* Motion charter of ADR 0021: strong ease-out for surfaces and the drawer
+     curve; the durations live on :root next to the accent. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* v4 ships an OKLCH palette; keep the v3 sRGB values used by the app. */
   --color-amber-300: #fcd34d;
   --color-amber-400: #fbbf24;
@@ -65,6 +88,18 @@
 
 :root {
   --radius: 0.75rem;
+  /* Runtime accent, replaced from artwork; the @property registrations above
+     make this transition interpolate. */
+  --accent: #d9a441;
+  --accent-soft: #e8c67f;
+  /* Motion charter durations (ADR 0021). */
+  --motion-hover: 140ms;
+  --motion-press: 100ms;
+  --motion-surface: 220ms;
+  --motion-indicator: 260ms;
+  transition:
+    --accent 600ms var(--ease-out-strong),
+    --accent-soft 600ms var(--ease-out-strong);
 }
 
 html,
@@ -79,8 +114,8 @@ body,
 
 body {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: #090a0f;
-  color: #f8fafc;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
 }
 
 /* Custom smooth scrollbar */
@@ -106,5 +141,91 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(225, 29, 72, 0.7);
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* ---------- night-cinema foundation ---------- */
+
+/* The glass surface material (ADR 0021): translucent dark fill, a hairline
+   bright border and blur on the surface itself. Apply it to control islands,
+   menus, the drawer, toasts and dialogs - never to the whole playing frame. */
+@utility glass {
+  background-color: rgba(10, 10, 14, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* One static heart field under the shell content: the SVG paints once, never
+   repeats, and stays in place while the screen above it scrolls. */
+.heart-field {
+  position: relative;
+  isolation: isolate;
+}
+
+.heart-field::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    var(--accent) 0%,
+    transparent 38%,
+    transparent 62%,
+    var(--accent-soft) 100%
+  );
+  opacity: 0.16;
+  -webkit-mask: url("/hearts.svg") center top / cover no-repeat;
+  mask: url("/hearts.svg") center top / cover no-repeat;
+}
+
+/* A screen change fades the content in; the header and the ground stay still. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.screen-enter {
+  animation: screen-in var(--motion-surface) var(--ease-out-strong);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.panel-enter {
+  animation: panel-in var(--motion-surface) var(--ease-out-strong);
+}
+
+/* A toast mounts through a transition, not keyframes, so a rapid new toast
+   retargets from the current value instead of restarting. */
+.toast-enter {
+  transition:
+    opacity var(--motion-surface) var(--ease-out-strong),
+    transform var(--motion-surface) var(--ease-out-strong);
+}
+
+@starting-style {
+  .toast-enter {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .panel-enter {
+    animation: none;
+  }
+
+  .toast-enter {
+    transition-property: opacity;
+  }
 }

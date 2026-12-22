@@ -38,15 +38,15 @@ export function BookmarkMenu({
         aria-label={
           isIcon ? (currentCategory ? `Закладка: ${triggerLabel}` : triggerLabel) : undefined
         }
-        className="rounded-lg focus-visible:ring-2 focus-visible:ring-rose-500"
+        className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent"
       >
         {isIcon ? (
           <span
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xl transition-colors",
+              "flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xl transition-colors duration-[var(--motion-hover)]",
               currentCategory
-                ? "bg-rose-600 text-white"
-                : "bg-black/70 text-slate-300 hover:bg-white/20 hover:text-white border border-white/10",
+                ? "bg-accent text-accent-foreground"
+                : "bg-black/70 text-muted-foreground hover:bg-white/20 hover:text-foreground border border-white/10",
             )}
           >
             <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
@@ -54,10 +54,10 @@ export function BookmarkMenu({
         ) : (
           <span
             className={cn(
-              "flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold border transition-all",
+              "flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold border transition-colors duration-[var(--motion-hover)]",
               currentCategory
-                ? "bg-rose-600/20 border-rose-500/40 text-rose-400"
-                : "bg-[#12131A] border-white/10 text-slate-300 hover:border-white/20 hover:text-white",
+                ? "bg-accent/15 border-accent/40 text-accent-soft"
+                : "bg-surface border-white/10 text-muted-foreground hover:border-white/20 hover:text-foreground",
             )}
           >
             <Bookmark className="h-4 w-4" aria-hidden="true" />
@@ -69,7 +69,7 @@ export function BookmarkMenu({
         align={align}
         role="menu"
         ariaLabel="Категории закладок"
-        className={cn("backdrop-blur-2xl bg-black/85 border-white/15", isIcon ? "w-40" : "w-48")}
+        className={cn(isIcon ? "w-40" : "w-48")}
       >
         {BOOKMARK_CATEGORIES.map((category) => {
           const isCurrent = currentCategory === category;
@@ -85,7 +85,7 @@ export function BookmarkMenu({
                   onSelect(category);
                 }
               }}
-              className={isCurrent ? "text-rose-400 font-semibold" : ""}
+              className={isCurrent ? "text-accent-soft font-semibold" : ""}
             >
               <span className="truncate">{CATEGORY_NAMES[category]}</span>
               {isCurrent && (

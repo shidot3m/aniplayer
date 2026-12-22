@@ -65,9 +65,9 @@ export default function App() {
     return (
       <Suspense
         fallback={
-          <div className="flex h-screen w-full flex-col bg-[#090A0F] text-slate-100 font-sans selection:bg-rose-600 selection:text-white overflow-hidden">
+          <div className="heart-field flex h-screen w-full flex-col bg-background text-foreground font-sans selection:bg-accent selection:text-background overflow-hidden">
             <Header onOpenSettings={() => setIsSettingsOpen(true)} />
-            <div className="flex flex-1 items-center justify-center text-slate-400">
+            <div className="flex flex-1 items-center justify-center text-muted-foreground">
               Загрузка плеера…
             </div>
           </div>
@@ -95,46 +95,48 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col bg-[#090A0F] text-slate-100 font-sans selection:bg-rose-600 selection:text-white overflow-hidden">
+    <div className="heart-field flex h-screen w-full flex-col bg-background text-foreground font-sans selection:bg-accent selection:text-background overflow-hidden">
       {/* Header */}
       <Header onOpenSettings={() => setIsSettingsOpen(true)} />
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden">
-        {activeScreen === "home" && (
-          <div className="mx-auto max-w-7xl px-6 py-6">
-            {/* Continue Watching Section */}
-            {!searchQuery && <ContinueWatching onSelectRelease={handleSelectRelease} />}
+        <div key={activeScreen} className="screen-enter">
+          {activeScreen === "home" && (
+            <div className="mx-auto max-w-7xl px-6 py-6">
+              {/* Continue Watching Section */}
+              {!searchQuery && <ContinueWatching onSelectRelease={handleSelectRelease} />}
 
-            <ReleasesGrid onSelectRelease={handleSelectRelease} />
+              <ReleasesGrid onSelectRelease={handleSelectRelease} />
 
-            {/* Release Schedule Section (Section 5.3 of spec) */}
-            {!searchQuery && latestReleases.length > 0 && (
-              <ReleaseSchedule releases={latestReleases} onSelectRelease={handleSelectRelease} />
-            )}
+              {/* Release Schedule Section (Section 5.3 of spec) */}
+              {!searchQuery && latestReleases.length > 0 && (
+                <ReleaseSchedule releases={latestReleases} onSelectRelease={handleSelectRelease} />
+              )}
 
-            {/* Genres Section at the End */}
-            {!searchQuery && (
-              <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
-            )}
-          </div>
-        )}
+              {/* Genres Section at the End */}
+              {!searchQuery && (
+                <GenreSelector selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
+              )}
+            </div>
+          )}
 
-        {activeScreen === "genre" && selectedGenre && (
-          <GenreView
-            genre={selectedGenre}
-            onSelectRelease={handleSelectRelease}
-            onBack={() => handleSelectGenre(null)}
-          />
-        )}
+          {activeScreen === "genre" && selectedGenre && (
+            <GenreView
+              genre={selectedGenre}
+              onSelectRelease={handleSelectRelease}
+              onBack={() => handleSelectGenre(null)}
+            />
+          )}
 
-        {activeScreen === "bookmarks" && <BookmarksView onSelectRelease={handleSelectRelease} />}
+          {activeScreen === "bookmarks" && <BookmarksView onSelectRelease={handleSelectRelease} />}
 
-        {activeScreen === "downloads" && <DownloadsView />}
+          {activeScreen === "downloads" && <DownloadsView />}
 
-        {activeScreen === "details" && selectedRelease && (
-          <ReleaseDetails release={selectedRelease} onBack={backFromDetails} />
-        )}
+          {activeScreen === "details" && selectedRelease && (
+            <ReleaseDetails release={selectedRelease} onBack={backFromDetails} />
+          )}
+        </div>
       </main>
 
       {/* Settings Dialog */}
