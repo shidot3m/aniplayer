@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use thiserror::Error;
 
-use crate::api::AnilibriaClient;
+use crate::api::{AnilibriaClient, ArtworkService};
 use crate::db::Database;
 use crate::downloader::HlsDownloader;
 use crate::state::AppState;
@@ -98,6 +98,7 @@ pub fn bootstrap() -> Result<AppState, StartupError> {
     Ok(AppState {
         db: db.clone(),
         api: Arc::new(AnilibriaClient::new()),
+        artwork: Arc::new(ArtworkService::from_env()),
         downloader: Arc::new(HlsDownloader::new(db)),
         app_dir: app_dir.clone(),
     })

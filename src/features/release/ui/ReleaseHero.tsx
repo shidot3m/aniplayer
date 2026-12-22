@@ -1,5 +1,6 @@
 import { CheckCircle2, ChevronDown, Clock, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useArtworkTheme } from "@/shared/lib/artworkTheme";
 import { formatDurationMinutes, formatTotalWatchTime } from "@/shared/lib/utils";
 import type { BookmarkCategory, EpisodeItem, Release } from "@/shared/types";
 import { Badge } from "@/shared/ui/badge";
@@ -33,6 +34,9 @@ export function ReleaseHero({
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
+
+  // The Release's own artwork drives the runtime accent while its page is open.
+  useArtworkTheme(release.poster);
 
   const descText = release.description;
   useEffect(() => {

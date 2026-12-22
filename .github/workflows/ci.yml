@@ -80,6 +80,7 @@ jobs:
         working-directory: src-tauri
         run: >-
           cargo test --locked
+          --test test_artwork
           --test test_db
           --test test_download_queue
           --test test_hls_playlist

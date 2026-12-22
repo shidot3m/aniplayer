@@ -58,6 +58,7 @@ fn run_with_state(state: AppState) -> Result<(), StartupError> {
             commands::api::api_get_release,
             commands::api::api_get_release_franchises,
             commands::api::api_search_releases,
+            commands::api::api_artwork_bytes,
             commands::downloads::downloader_start_episode,
             commands::downloads::downloader_start_release,
             commands::downloads::downloader_cancel_episode,

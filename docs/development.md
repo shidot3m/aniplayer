@@ -86,7 +86,7 @@ WebView2 не требует: старый рантайм стоит тольк�
 к прежнему npm-клиенту), типы, Biome, Vitest, сборку фронтенда, а также `cargo fmt --check`,
 clippy с запретом предупреждений, аудит зависимостей и герметичные Rust-тесты (`test_db`,
 `test_download_queue`, `test_hls_playlist`, `test_playback_source`, `test_security_config`,
-`test_distribution_config`, `test_startup`). Любая сломанная проверка роняет CI. Релизные сборки
+`test_distribution_config`, `test_artwork`, `test_startup`). Любая сломанная проверка роняет CI. Релизные сборки
 здесь не запускаются.
 
 `.github/workflows/release.yml` — отдельный релизный конвейер. Он запускается по ночному расписанию
@@ -134,7 +134,7 @@ Rust-проверки (из каталога `src-tauri`, с окружение�
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo audit
-cargo test --locked --test test_db --test test_download_queue --test test_hls_playlist \
+cargo test --locked --test test_artwork --test test_db --test test_download_queue --test test_hls_playlist \
   --test test_playback_source --test test_security_config --test test_distribution_config --test test_startup
 ```
 

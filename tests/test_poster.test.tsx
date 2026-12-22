@@ -158,7 +158,7 @@ describe("Poster ownership", () => {
 
   it("has no other home for the ImageSource chain", () => {
     const offenders = listSourceFiles()
-      .filter((file) => toSrcRelative(file) !== "shared/ui/poster.tsx")
+      .filter((file) => toSrcRelative(file) !== "shared/lib/imageSource.ts")
       .filter((file) => IMAGE_SOURCE_CHAIN.test(readFileSync(file, "utf8")))
       .map(toSrcRelative);
 

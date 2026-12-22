@@ -1,5 +1,6 @@
 use tauri::State;
 
+use crate::api::artwork::ArtworkError;
 use crate::api::models::{
     ApiStatus, FranchiseItem, GenreItem, GenreReleasesPage, ReleaseDetails, ReleasePreview,
 };
@@ -65,4 +66,13 @@ pub(crate) async fn api_search_releases(
     query: String,
 ) -> Result<Vec<ReleasePreview>, String> {
     state.api.search_releases(&query).await
+}
+
+#[tauri::command]
+pub(crate) async fn api_artwork_bytes(
+    state: State<'_, AppState>,
+    url: String,
+) -> Result<tauri::ipc::Response, ArtworkError> {
+    let bytes = state.artwork.bytes(&url).await?;
+    Ok(tauri::ipc::Response::new(bytes.to_vec()))
 }

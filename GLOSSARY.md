@@ -131,8 +131,12 @@ The app's design direction, recorded in ADR 0018: a dark screening room where th
 _Avoid_: dark theme, new design, redesign style, mode
 
 **Accent**:
-The runtime accent of the interface (`--accent` and `--accent-soft` on `:root`, registered with `@property` so a change interpolates over 600 ms). It is meant to come from the current artwork's palette; until that module lands it holds the night-cinema prototype's amber (`#d9a441` / `#e8c67f`). Untouched screens still draw with the legacy rose utilities (`#e11d48`), which stay until their migration wave.
+The runtime accent of the interface (`--accent` and `--accent-soft` on `:root`, registered with `@property` so a change interpolates over 600 ms). It comes from the current Release's Artwork palette, cached by URL; before an answer and in a plain browser it holds the night-cinema prototype's amber (`#d9a441` / `#e8c67f`). Untouched screens still draw with the legacy rose utilities (`#e11d48`), which stay until their migration wave.
 _Avoid_: brand color, highlight color, theme color
+
+**Artwork palette**:
+The accent pair derived from a poster (`shared/lib/artworkPalette.ts`): the image is quantized into dominant colors, and the winning color's hue is kept while its saturation is clamped to a readable range - a dominant tone and a lighter, softer companion. The WebView computes it from bytes Rust fetched, because the CDN sends no CORS headers; it is cached by artwork URL and applied to `:root`.
+_Avoid_: color extraction, dominant color, auto theme
 
 **Plate**:
 A small label stating a fact about content: the format («ТВ»), the year, the episode count, the Quality of a downloaded Episode («1080p») or the Bookmark status. Plates sit on a poster through the Poster overlay; everywhere else the night-cinema direction prefers tone steps and plain text.

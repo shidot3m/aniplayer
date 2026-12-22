@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { useState } from "react";
-import { CDN_BASE_URL } from "../lib/constants";
+import { posterPathOf } from "../lib/imageSource";
+import { resolveCdnUrl } from "../lib/imageUrl";
 import { cn } from "../lib/utils";
 import type { EpisodeItem, ImageSource, ReleasePreview } from "../types";
 
@@ -39,30 +40,10 @@ function imageOf(source: PosterSource): ImageSource | null {
   return source;
 }
 
-function posterPathOf(image?: ImageSource | null): string {
-  if (!image) return "";
-  return (
-    image.src ||
-    image.preview ||
-    image.optimized?.src ||
-    image.optimized?.preview ||
-    image.optimized?.thumbnail ||
-    image.thumbnail ||
-    ""
-  );
-}
-
-function formatPosterUrl(rawUrl: string): string {
-  if (!rawUrl) return "";
-  if (rawUrl.startsWith("http") || rawUrl.startsWith("data:")) return rawUrl;
-  const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
-  return `${CDN_BASE_URL}${cleanPath}`;
-}
-
 export function Poster({ source, size, alt, className, loading = "lazy", fallback }: PosterProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const primaryUrl = formatPosterUrl(posterPathOf(imageOf(source)));
-  const fallbackUrl = formatPosterUrl(posterPathOf(fallback));
+  const primaryUrl = resolveCdnUrl(posterPathOf(imageOf(source)));
+  const fallbackUrl = resolveCdnUrl(posterPathOf(fallback));
   const url = [primaryUrl, fallbackUrl]
     .filter(Boolean)
     .find((candidate) => candidate !== failedUrl);
