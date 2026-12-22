@@ -1,6 +1,4 @@
-use aniplayer_lib::downloader::hls::{
-    prepare_local_playlist, segment_file_name, DownloadProgressEvent,
-};
+use aniplayer_lib::downloader::{prepare_local_playlist, segment_file_name, DownloadProgressEvent};
 
 const PLAYLIST_URL: &str = "https://cache.libria.fun/videos/10329/1080/index.m3u8?token=abc";
 
