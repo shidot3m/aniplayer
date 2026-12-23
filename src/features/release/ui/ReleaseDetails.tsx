@@ -49,20 +49,19 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
     (acc, franchise) => acc + (franchise.franchise_releases?.length || 0),
     0,
   );
+  const hasEpisodes = (release.episodes?.length ?? 0) > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 text-slate-100">
-      <div className="mb-6 flex items-center justify-between">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="gap-2 text-slate-400 hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Назад в каталог</span>
-        </Button>
-      </div>
+    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onBack}
+        className="-ml-2 mb-5 gap-1.5 text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        Назад в каталог
+      </Button>
 
       <ReleaseHero
         release={release}
@@ -71,22 +70,25 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
         startEpisode={startEpisode}
         startPosition={startPosition}
         playButtonText={playButtonText}
+        isDownloadingAll={isDownloadingAll}
+        canDownload={hasEpisodes}
         onPlay={handlePlay}
+        onDownloadAll={handleDownloadAll}
         onBookmarkChange={(category) => setBookmark(release.id, category, release)}
         onRemoveBookmark={() => removeBookmark(release.id)}
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6">
-          <TabsTrigger value="episodes" className="px-5">
+          <TabsTrigger value="episodes" className="px-4">
             Эпизоды ({release.episodes?.length || 0})
           </TabsTrigger>
-          <TabsTrigger value="related" className="px-5">
-            Связанное {totalRelatedCount > 0 ? `(${totalRelatedCount})` : ""}
+          <TabsTrigger value="related" className="px-4">
+            Связанные {totalRelatedCount > 0 ? `(${totalRelatedCount})` : ""}
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="episodes">
+        <TabsContent value="episodes" className="panel-enter">
           <EpisodesTabContent
             episodes={release.episodes}
             releaseId={release.id}
@@ -103,7 +105,7 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
           />
         </TabsContent>
 
-        <TabsContent value="related">
+        <TabsContent value="related" className="panel-enter">
           <RelatedTab
             isLoading={isLoadingFranchises}
             franchises={franchises}

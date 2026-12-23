@@ -1,4 +1,4 @@
-import { CheckCircle2, Download } from "lucide-react";
+import { CheckCircle2, Download, Loader2 } from "lucide-react";
 import { historyEntryFor, historyIsCompleted, watchedEpisodeIds } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, HistoryItem, ImageSource } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
@@ -31,7 +31,7 @@ export function EpisodesTabContent({
 }: EpisodesTabContentProps) {
   if (!episodes || episodes.length === 0) {
     return (
-      <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#12131A]/50 text-xs text-slate-400">
+      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 text-xs text-muted-foreground">
         Список эпизодов пуст или еще загружается
       </div>
     );
@@ -42,14 +42,14 @@ export function EpisodesTabContent({
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>Всего эпизодов: {episodes.length}</span>
           {watchedCount > 0 && (
             <>
-              <span>•</span>
-              <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                <CheckCircle2 className="h-3.5 w-3.5" />
+              <span aria-hidden="true">•</span>
+              <span className="flex items-center gap-1 text-emerald-300/90">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   Просмотрено: {watchedCount} из {episodes.length}
                 </span>
@@ -62,14 +62,18 @@ export function EpisodesTabContent({
           size="sm"
           disabled={isDownloadingAll}
           onClick={onDownloadAll}
-          className="gap-2 text-xs text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 cursor-pointer"
+          className="shrink-0 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
         >
-          <Download className="h-3.5 w-3.5" />
+          {isDownloadingAll ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
           <span>{isDownloadingAll ? "Загрузка..." : "Скачать все"}</span>
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {episodes.map((episode) => {
           const episodeHistory = historyEntryFor(history, releaseId, episode.id);
           const isWatched = episodeHistory ? historyIsCompleted(episodeHistory) : false;

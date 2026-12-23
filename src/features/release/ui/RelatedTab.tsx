@@ -1,7 +1,7 @@
 import { Film, Loader2 } from "lucide-react";
 import { AnimeCard } from "@/features/catalog";
+import { plural } from "@/shared/lib/utils";
 import type { FranchiseItem, Release } from "@/shared/types";
-import { Badge } from "@/shared/ui/badge";
 
 export interface RelatedTabProps {
   isLoading: boolean;
@@ -19,19 +19,22 @@ export function RelatedTab({
   if (isLoading) {
     return (
       <div className="flex h-48 flex-col items-center justify-center gap-3">
-        <Loader2 className="h-7 w-7 animate-spin text-rose-500" />
-        <p className="text-xs text-slate-400">Загрузка связанных релизов...</p>
+        <Loader2 className="h-7 w-7 animate-spin text-accent" aria-hidden="true" />
+        <p className="text-xs text-muted-foreground">Загрузка связанных релизов…</p>
       </div>
     );
   }
 
-  const hasReleases = franchises.some((f) => (f.franchise_releases?.length || 0) > 0);
-  if (!hasReleases) {
+  const sections = franchises
+    .map((franchise) => ({ franchise, releases: franchise.franchise_releases ?? [] }))
+    .filter((section) => section.releases.length > 0);
+
+  if (sections.length === 0) {
     return (
-      <div className="flex min-h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#12131A]/40 p-6 text-center text-slate-400">
-        <Film className="mb-2 h-10 w-10 text-slate-600" />
-        <h4 className="text-sm font-semibold text-slate-300">Нет связанных сезонов</h4>
-        <p className="mt-1 text-xs text-slate-500">
+      <div className="flex min-h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 p-6 text-center">
+        <Film className="mb-3 h-8 w-8 text-faint" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-foreground">Нет связанных сезонов</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
           Для этого аниме нет других частей или фильмов в базе
         </p>
       </div>
@@ -40,39 +43,39 @@ export function RelatedTab({
 
   return (
     <div className="space-y-8">
-      {franchises.map((franchise) => (
-        <div key={franchise.id} className="space-y-3">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2">
-            <div>
-              <h3 className="text-sm font-bold text-white">{franchise.name}</h3>
-              <span className="text-xs text-slate-400">
-                Релизов в серии: {franchise.franchise_releases?.length || 0}
+      {sections.map(({ franchise, releases }, index) => {
+        const title = franchise.name || franchise.name_english || "Серия";
+
+        return (
+          <section key={franchise.id ?? index} aria-label={title}>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+              <span className="text-[11px] text-faint">
+                {releases.length} {plural(releases.length, ["релиз", "релиза", "релизов"])}
               </span>
             </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {franchise.franchise_releases?.map((item) => {
-              const rel = item.release;
-              if (!rel) return null;
-              const isCurrent = rel.id === currentReleaseId;
+            <div className="poster-grid">
+              {releases.map((item, itemIndex) => {
+                const rel = item.release;
+                if (!rel) return null;
+                const isCurrent = rel.id === currentReleaseId;
 
-              return (
-                <div key={item.id} className="relative group">
-                  <AnimeCard release={rel} onClick={() => onSelectRelease(rel)} />
-                  {isCurrent && (
-                    <div className="pointer-events-none absolute left-2 top-2 z-20">
-                      <Badge variant="rose" className="text-[10px] shadow-lg">
+                return (
+                  <div key={item.id ?? rel.id ?? itemIndex} className="relative min-w-0">
+                    <AnimeCard release={rel} onClick={() => onSelectRelease(rel)} />
+                    {isCurrent && (
+                      <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft backdrop-blur-sm">
                         Текущий
-                      </Badge>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
