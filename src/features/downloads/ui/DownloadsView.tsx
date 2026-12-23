@@ -17,7 +17,12 @@ import { offlineOf, qualityOf } from "@/shared/lib/episode";
 import { useShellStore } from "@/shared/lib/shell";
 import { formatBytes } from "@/shared/lib/utils";
 import { watchedEpisodeIdsByRelease } from "@/shared/lib/watchProgress";
-import type { DownloadedEpisodeMeta, EpisodeItem, Release } from "@/shared/types";
+import type {
+  DownloadedEpisodeMeta,
+  DownloadProgressEvent,
+  EpisodeItem,
+  Release,
+} from "@/shared/types";
 import { Button } from "@/shared/ui/button";
 import { type MediaBadgeItem, MediaRow } from "@/shared/ui/media-row";
 import { Poster } from "@/shared/ui/poster";
@@ -30,6 +35,7 @@ function DownloadedEpisodeRow({
   release,
   isWatched,
   request,
+  progress,
   onPlay,
   onDelete,
   onRetry,
@@ -38,6 +44,7 @@ function DownloadedEpisodeRow({
   release: Release | null;
   isWatched: boolean;
   request: DownloadRequest | null;
+  progress: DownloadProgressEvent | undefined;
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
   onRetry: (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => void;
@@ -46,6 +53,8 @@ function DownloadedEpisodeRow({
   // A row the startup pass reconciled after its download died with the process (issue #78): it is
   // indexed but has no playlist, so it must not read as a series ready to watch offline.
   const isInterrupted = meta.download_status === "FAILED" && !isCompleted;
+  const isDownloading = progress?.status === "DOWNLOADING";
+  const percent = Math.min(100, Math.max(0, Math.round(progress?.percent ?? 0)));
 
   const badges: MediaBadgeItem[] = [{ label: qualityOf(meta.quality), tone: "neutral" }];
   if (isInterrupted) badges.push({ label: "Не завершено", tone: "warning" });
@@ -59,10 +68,10 @@ function DownloadedEpisodeRow({
           aria-label={`Смотреть эпизод ${meta.episode_ordinal}`}
           onClick={() => isCompleted && onPlay(meta, release)}
           disabled={!isCompleted}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--motion-hover)] ${
             isCompleted
-              ? "border-rose-500/40 bg-rose-600/20 text-rose-400 hover:scale-105 hover:bg-rose-600 hover:text-white cursor-pointer"
-              : "border-white/10 bg-white/5 text-slate-500 cursor-not-allowed"
+              ? "cursor-pointer border-accent/40 bg-accent/15 text-accent-soft hover:bg-accent hover:text-accent-foreground"
+              : "cursor-not-allowed border-border bg-white/5 text-faint"
           }`}
         >
           {isInterrupted ? (
@@ -85,6 +94,8 @@ function DownloadedEpisodeRow({
               • Загрузка прервана, серия не готова к офлайну
             </span>
           )}
+          {isDownloading && <span className="text-accent-soft">• Загрузка: {percent}%</span>}
+          {isCompleted && <span className="text-emerald-400/90">• Готово</span>}
         </>
       }
       actions={
@@ -95,7 +106,7 @@ function DownloadedEpisodeRow({
               aria-label={`Скачать заново эпизод ${meta.episode_ordinal}`}
               onClick={() => onRetry(meta, request)}
               title="Скачать заново"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-accent/10 hover:text-accent-soft"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -104,15 +115,31 @@ function DownloadedEpisodeRow({
             type="button"
             aria-label="Удалить файл эпизода"
             onClick={() => onDelete(meta.episode_id)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-rose-500/10 hover:text-rose-400"
             title="Удалить эпизод с диска"
           >
             <Trash2 className="h-4 w-4" />
           </button>
         </>
       }
-      className="rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/15 hover:bg-white/[0.05]"
-    />
+      className="rounded-lg border border-border bg-surface/40 p-3 transition-colors duration-[var(--motion-hover)] hover:border-white/15 hover:bg-white/[0.04]"
+    >
+      {isDownloading && (
+        <div
+          role="progressbar"
+          aria-label={`Загрузка эпизода ${meta.episode_ordinal}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="mt-2 h-1 w-full max-w-80 overflow-hidden rounded-full bg-white/10"
+        >
+          <div
+            className="h-full origin-left rounded-full bg-linear-to-r from-accent to-accent-soft transition-transform duration-[var(--motion-hover)] ease-linear motion-reduce:transition-none"
+            style={{ transform: `scaleX(${percent / 100})` }}
+          />
+        </div>
+      )}
+    </MediaRow>
   );
 }
 
@@ -121,6 +148,7 @@ function DownloadedReleaseCard({
   items,
   release,
   watchedEpIds,
+  activeDownloads,
   onPlay,
   onDelete,
   onOpenFolder,
@@ -130,6 +158,7 @@ function DownloadedReleaseCard({
   items: DownloadedEpisodeMeta[];
   release: Release | null;
   watchedEpIds: ReadonlySet<string>;
+  activeDownloads: Record<string, DownloadProgressEvent>;
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
   onOpenFolder: (releaseId: number) => void;
@@ -150,25 +179,25 @@ function DownloadedReleaseCard({
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#12131A] p-5 shadow-xl transition-all">
+    <div className="rounded-lg border border-border bg-surface/40 p-4 sm:p-5">
       <MediaRow
         media={
-          <div className="h-14 w-11 overflow-hidden rounded-lg bg-black/40 border border-white/10">
+          <div className="h-14 w-11 overflow-hidden rounded border border-border bg-black/40">
             <Poster source={release} size="row" alt={title} />
           </div>
         }
         title={title}
-        titleAs="h3"
-        titleClassName="text-base font-bold"
+        titleAs="h2"
+        titleClassName="text-sm font-semibold"
         meta={
           <>
             <span className="flex items-center gap-1">
-              <Film className="h-3.5 w-3.5 text-rose-400" />
+              <Film className="h-3.5 w-3.5 text-accent-soft" aria-hidden="true" />
               {completed.length} эп.
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
-              <HardDrive className="h-3.5 w-3.5 text-slate-400" />
+              <HardDrive className="h-3.5 w-3.5 text-faint" aria-hidden="true" />
               {formatBytes(totalSize)}
             </span>
           </>
@@ -178,13 +207,13 @@ function DownloadedReleaseCard({
             variant="outline"
             size="sm"
             onClick={() => onOpenFolder(releaseId)}
-            className="gap-1.5 text-xs border-white/10 hover:border-white/20 text-slate-300 hover:text-white"
+            className="gap-1.5 text-xs"
           >
-            <FolderOpen className="h-3.5 w-3.5" />
+            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Папка аниме</span>
           </Button>
         }
-        className="flex-col items-start gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center"
+        className="flex-col items-start gap-4 border-b border-border pb-4 sm:flex-row sm:items-center"
       />
 
       <div className="mt-3.5 space-y-2">
@@ -195,6 +224,7 @@ function DownloadedReleaseCard({
             release={release}
             isWatched={watchedEpIds.has(epMeta.episode_id)}
             request={requestFor(epMeta.episode_id)}
+            progress={activeDownloads[epMeta.episode_id]}
             onPlay={onPlay}
             onDelete={onDelete}
             onRetry={onRetry}
@@ -219,6 +249,7 @@ export function DownloadsView() {
   const { showScreen } = useShellStore();
   const {
     downloadedEpisodes,
+    activeDownloads,
     fetchDownloadedEpisodes,
     deleteDownloadedEpisode,
     openDownloadsFolder,
@@ -284,16 +315,13 @@ export function DownloadsView() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
+    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
       {/* Top Banner */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <FolderDown className="h-6 w-6 text-rose-500" />
-            <span>Скачанные аниме</span>
-          </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Офлайн-библиотека • {completedEpisodes.length} серий • {formatBytes(totalSize)} на диске
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">Загрузки</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {completedEpisodes.length} серий • {formatBytes(totalSize)} на диске
           </p>
         </div>
 
@@ -302,9 +330,9 @@ export function DownloadsView() {
             variant="outline"
             size="sm"
             onClick={() => openDownloadsFolder()}
-            className="gap-2 border-white/10 hover:border-white/20 text-slate-300 hover:text-white"
+            className="gap-2"
           >
-            <FolderOpen className="h-4 w-4 text-rose-400" />
+            <FolderOpen className="h-4 w-4" aria-hidden="true" />
             <span>Открыть папку загрузок</span>
           </Button>
         </div>
@@ -312,12 +340,10 @@ export function DownloadsView() {
 
       {/* Content / Groups */}
       {groupedByRelease.size === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center rounded-2xl border border-white/5 bg-white/[0.02]">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 text-slate-500 mb-4">
-            <FolderDown className="h-8 w-8" />
-          </div>
-          <h3 className="text-base font-bold text-white mb-1">Нет скачанных серий</h3>
-          <p className="text-xs text-slate-400 max-w-sm mb-6">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 px-6 py-24 text-center">
+          <FolderDown className="mb-3 h-8 w-8 text-faint" aria-hidden="true" />
+          <h2 className="text-sm font-medium text-foreground">Нет скачанных серий</h2>
+          <p className="mb-6 mt-1 max-w-sm text-xs text-muted-foreground">
             Вы можете скачивать серии для просмотра без подключения к интернету на странице аниме.
           </p>
           <Button onClick={() => showScreen("home")} className="gap-2">
@@ -333,6 +359,7 @@ export function DownloadsView() {
               items={items}
               release={findRelease(releaseId)}
               watchedEpIds={watchedByRelease.get(releaseId) ?? NO_WATCHED_EPISODES}
+              activeDownloads={activeDownloads}
               onPlay={handlePlayOffline}
               onDelete={deleteDownloadedEpisode}
               onOpenFolder={openDownloadsFolder}

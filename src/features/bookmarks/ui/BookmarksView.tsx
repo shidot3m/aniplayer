@@ -1,26 +1,24 @@
-import { ArrowLeft, Bookmark, FolderHeart, Search } from "lucide-react";
+import { FolderHeart, Search } from "lucide-react";
 import { useState } from "react";
 import { AnimeCard, useCatalogStore } from "@/features/catalog";
+import { BOOKMARK_CATEGORIES, CATEGORY_NAMES } from "@/shared/lib/releaseUtils";
 import { useShellStore } from "@/shared/lib/shell";
+import { plural } from "@/shared/lib/utils";
 import type { BookmarkCategory, Release } from "@/shared/types";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 interface BookmarksViewProps {
   onSelectRelease: (release: Release) => void;
 }
 
-const CATEGORIES: { id: BookmarkCategory; label: string }[] = [
-  { id: "WATCHING", label: "Смотрю" },
-  { id: "PLANNED", label: "В планах" },
-  { id: "POSTPONED", label: "Отложено" },
-  { id: "ABANDONED", label: "Брошено" },
-  { id: "NOT_INTERESTED", label: "Не интересно" },
-  { id: "FAVORITES", label: "Любимое" },
-  { id: "WATCHED", label: "Просмотрено" },
-];
-
+/**
+ * The Bookmarks screen: one tab per Bookmark category with its count, the poster
+ * grid of the selected category and the category's empty state. The shared Tabs
+ * keep the selection and the sliding indicator; the cards are the same AnimeCard
+ * as the catalog, so a bookmark can be opened, moved or removed in place.
+ */
 export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
   const { bookmarks } = useCatalogStore();
   const { showScreen } = useShellStore();
@@ -28,6 +26,10 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
   const [query, setQuery] = useState("");
 
   const currentList = bookmarks[activeCategory] || [];
+  const totalBookmarks = BOOKMARK_CATEGORIES.reduce(
+    (sum, category) => sum + (bookmarks[category]?.length ?? 0),
+    0,
+  );
 
   // Parse release objects from bookmark JSON
   const parsedReleases: Release[] = currentList
@@ -52,73 +54,62 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
       })
     : parsedReleases;
 
+  const isFiltering = query.trim().length > 0;
+  const isCategoryEmpty = currentList.length === 0;
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6">
-      {/* Top Header */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/5 pb-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => showScreen("home")}
-            className="gap-2 text-slate-400 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Каталог</span>
-          </Button>
-          <div className="h-4 w-[1px] bg-white/10" />
-          <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Bookmark className="h-5 w-5 text-rose-500" />
-            Мои закладки
-          </h1>
+    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">Закладки</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {totalBookmarks} {plural(totalBookmarks, ["релиз", "релиза", "релизов"])} в{" "}
+            {BOOKMARK_CATEGORIES.length} категориях
+          </p>
         </div>
 
-        {/* Filter within bookmarks */}
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint"
+            aria-hidden="true"
+          />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Фильтр по названию..."
-            className="pl-9 bg-[#12131A] border-white/10 text-xs h-9"
+            placeholder="Фильтр по названию…"
+            aria-label="Фильтр закладок по названию"
+            className="h-9 pl-9 text-xs"
           />
         </div>
       </div>
 
-      {/* 7 Category Tabs */}
-      <div className="mb-6 flex flex-wrap gap-2 overflow-x-auto pb-1">
-        {CATEGORIES.map((cat) => {
-          const count = bookmarks[cat.id]?.length || 0;
-          const isSelected = activeCategory === cat.id;
+      <Tabs
+        value={activeCategory}
+        onValueChange={(value) => setActiveCategory(value as BookmarkCategory)}
+      >
+        <TabsList className="mb-6 gap-x-5">
+          {BOOKMARK_CATEGORIES.map((category) => {
+            const count = bookmarks[category]?.length ?? 0;
+            const isSelected = activeCategory === category;
 
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setActiveCategory(cat.id)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                isSelected
-                  ? "bg-rose-600 text-white"
-                  : "bg-[#12131A] text-slate-400 border border-white/5 hover:border-white/20 hover:text-white"
-              }`}
-            >
-              <span>{cat.label}</span>
-              <Badge
-                variant={isSelected ? "secondary" : "outline"}
-                className={`h-5 px-1.5 text-[10px] ${
-                  isSelected ? "bg-black/40 text-white border-0" : "text-slate-400 border-white/10"
-                }`}
-              >
-                {count}
-              </Badge>
-            </button>
-          );
-        })}
-      </div>
+            return (
+              <TabsTrigger key={category} value={category} className="gap-1.5 px-1 pb-2.5 pt-1">
+                <span>{CATEGORY_NAMES[category]}</span>
+                <span
+                  className={`text-[10px] tabular-nums ${
+                    isSelected ? "text-accent-soft" : "text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
-      {/* Grid of releases */}
       {filteredReleases.length > 0 ? (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="poster-grid">
           {filteredReleases.map((release) => (
             <AnimeCard
               key={release.id}
@@ -128,18 +119,28 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
           ))}
         </div>
       ) : (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] backdrop-blur-md p-8 text-center">
-          <FolderHeart className="h-12 w-12 text-slate-600 mb-3" />
-          <h3 className="text-sm font-semibold text-slate-200">
-            В категории «{CATEGORIES.find((c) => c.id === activeCategory)?.label}» пока пусто
-          </h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm">
-            Добавляйте интересные тайтлы в закладки из каталога, чтобы быстро возвращаться к
-            просмотру.
+        <div className="flex min-h-[280px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 p-8 text-center">
+          <FolderHeart className="mb-3 h-8 w-8 text-faint" aria-hidden="true" />
+          <h2 className="text-sm font-medium text-foreground">
+            {isCategoryEmpty
+              ? `В категории «${CATEGORY_NAMES[activeCategory]}» пока пусто`
+              : `По фильтру «${query.trim()}» ничего не нашлось`}
+          </h2>
+          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+            {isFiltering && !isCategoryEmpty
+              ? "Попробуйте другой запрос или очистите фильтр."
+              : "Добавляйте интересные тайтлы в закладки из каталога, чтобы быстро возвращаться к просмотру."}
           </p>
-          <Button variant="secondary" size="sm" onClick={() => showScreen("home")} className="mt-4">
-            Перейти в каталог
-          </Button>
+          {isCategoryEmpty && !isFiltering && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => showScreen("home")}
+              className="mt-4"
+            >
+              Перейти в каталог
+            </Button>
+          )}
         </div>
       )}
     </div>
