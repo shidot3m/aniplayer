@@ -117,7 +117,7 @@ describe("Release page actions", () => {
 
     expect(screen.getByText("Всего эпизодов: 2")).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: /Связанные/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Связанные/ }));
 
     expect(screen.queryByText("Всего эпизодов: 2")).toBeNull();
     await waitFor(() => expect(screen.getByText("Нет связанных сезонов")).toBeDefined());

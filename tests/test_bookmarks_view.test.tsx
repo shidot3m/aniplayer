@@ -38,13 +38,13 @@ describe("BookmarksView", () => {
 
     render(<BookmarksView onSelectRelease={vi.fn()} />);
 
-    expect(within(screen.getByRole("button", { name: /^Смотрю/ })).getByText("1")).toBeDefined();
-    expect(within(screen.getByRole("button", { name: /^В планах/ })).getByText("1")).toBeDefined();
-    expect(within(screen.getByRole("button", { name: /^Отложено/ })).getByText("0")).toBeDefined();
+    expect(within(screen.getByRole("tab", { name: /^Смотрю/ })).getByText("1")).toBeDefined();
+    expect(within(screen.getByRole("tab", { name: /^В планах/ })).getByText("1")).toBeDefined();
+    expect(within(screen.getByRole("tab", { name: /^Отложено/ })).getByText("0")).toBeDefined();
     expect(screen.getByRole("img", { name: "Alfa" })).toBeDefined();
     expect(screen.queryByRole("img", { name: "Bravo" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^В планах/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^В планах/ }));
 
     expect(screen.getByRole("img", { name: "Bravo" })).toBeDefined();
     expect(screen.queryByRole("img", { name: "Alfa" })).toBeNull();
@@ -57,7 +57,7 @@ describe("BookmarksView", () => {
 
     expect(screen.getByText("В категории «Смотрю» пока пусто")).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Любимое/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Любимое/ }));
 
     expect(screen.getByText("В категории «Любимое» пока пусто")).toBeDefined();
   });
@@ -68,12 +68,12 @@ describe("BookmarksView", () => {
     });
 
     const first = render(<BookmarksView onSelectRelease={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^В планах/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^В планах/ }));
     first.unmount();
 
     render(<BookmarksView onSelectRelease={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: /^В планах/ }).getAttribute("data-state")).toBe(
+    expect(screen.getByRole("tab", { name: /^В планах/ }).getAttribute("data-state")).toBe(
       "active",
     );
     expect(screen.getByRole("img", { name: "Bravo" })).toBeDefined();

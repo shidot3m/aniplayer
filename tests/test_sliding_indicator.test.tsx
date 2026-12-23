@@ -26,7 +26,7 @@ function stubMatchMedia(matches: boolean) {
 }
 
 function stubOffsets(name: string, left: number, width: number) {
-  const element = screen.getByRole("button", { name });
+  const element = screen.getByRole("tab", { name });
   Object.defineProperty(element, "offsetLeft", { configurable: true, value: left });
   Object.defineProperty(element, "offsetWidth", { configurable: true, value: width });
 }
@@ -65,7 +65,7 @@ describe("SlidingIndicator", () => {
     render(<TabsHarness />);
 
     stubOffsets("Связанные", 120, 96);
-    fireEvent.click(screen.getByRole("button", { name: "Связанные" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Связанные" }));
 
     expect(animate).toHaveBeenCalledTimes(1);
     const [keyframes, options] = animate.mock.calls[0] as unknown as [
@@ -86,7 +86,7 @@ describe("SlidingIndicator", () => {
     render(<TabsHarness />);
 
     stubOffsets("Связанные", 120, 96);
-    fireEvent.click(screen.getByRole("button", { name: "Связанные" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Связанные" }));
 
     expect(animate).not.toHaveBeenCalled();
     const indicator = document.querySelector<HTMLElement>("[data-sliding-indicator]");
@@ -98,7 +98,7 @@ describe("SlidingIndicator", () => {
     render(<TabsHarness />);
 
     stubOffsets("Связанные", 64, 72);
-    fireEvent.click(screen.getByRole("button", { name: "Связанные" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Связанные" }));
 
     const indicator = document.querySelector<HTMLElement>("[data-sliding-indicator]");
     expect(indicator?.style.transform).toBe("translateX(64px) scaleX(72)");

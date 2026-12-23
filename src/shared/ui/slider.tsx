@@ -29,8 +29,8 @@ export const Slider: React.FC<SliderProps> = ({
         className,
       )}
     >
-      <div className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/20">
-        <div className="h-full rounded-full bg-rose-500" style={{ width: `${percentage}%` }} />
+      <div className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/15">
+        <div className="h-full rounded-full bg-accent" style={{ width: `${percentage}%` }} />
       </div>
       <input
         type="range"

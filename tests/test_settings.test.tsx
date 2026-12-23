@@ -34,6 +34,18 @@ describe("SettingsDialog & PlayerStore Settings", () => {
     expect(screen.getByText("Сбросить")).toBeDefined();
   });
 
+  it("closes the Anime4K select on Escape without closing the dialog", () => {
+    const onClose = vi.fn();
+    render(<SettingsDialog isOpen={true} onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
+    const option = screen.getAllByRole("menuitemradio")[0];
+    fireEvent.keyDown(option, { key: "Escape" });
+
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("allows customizing hotkeys and resetting to defaults", async () => {
     const store = usePlayerStore.getState();
     await store.setHotkey("togglePlay", "KeyX");

@@ -2,7 +2,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePlayerStore } from "@/features/player";
 import type { PlayerHotkeysConfig } from "@/shared/types";
-import { Badge } from "@/shared/ui/badge";
+import { SettingsRow } from "./SettingsRow";
 
 export function formatKeyName(code: string): string {
   if (!code) return "Не назначено";
@@ -61,68 +61,57 @@ export function HotkeysTab({ isOpen }: { isOpen: boolean }) {
   }, [recordingAction, isOpen, setHotkey]);
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <span className="text-[11px] text-slate-400">
+    <div className="flex h-full flex-col text-xs">
+      <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
+        <span className="text-xs text-muted-foreground">
           Нажмите на клавишу для назначения нового бинда
         </span>
         <button
           type="button"
           onClick={resetHotkeys}
-          className="flex items-center gap-1.5 text-[11px] text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-xs text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <RotateCcw className="h-3 w-3" />
+          <RotateCcw className="h-3 w-3" aria-hidden="true" />
           <span>Сбросить</span>
         </button>
       </div>
 
-      <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
-        {HOTKEY_ACTIONS.map((action) => {
-          const currentKey = hotkeys[action.id];
-          const isRecording = recordingAction === action.id;
+      {HOTKEY_ACTIONS.map((action) => {
+        const currentKey = hotkeys[action.id];
+        const isRecording = recordingAction === action.id;
 
-          return (
-            <div
-              key={action.id}
-              className={`flex items-center justify-between rounded-xl px-3 py-2 border transition-colors ${
-                isRecording
-                  ? "border-rose-500 bg-rose-500/10 ring-1 ring-rose-500"
-                  : "border-white/5 bg-white/[0.02] hover:bg-white/[0.04]"
-              }`}
+        return (
+          <SettingsRow
+            key={action.id}
+            title={action.label}
+            hint={action.description}
+            className={isRecording ? "bg-accent/5" : undefined}
+          >
+            <button
+              type="button"
+              aria-label={`Назначить клавишу: ${action.label}`}
+              onClick={() => setRecordingAction(isRecording ? null : action.id)}
+              className="shrink-0 cursor-pointer rounded-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div>
-                <div className="font-medium text-white">{action.label}</div>
-                <div className="text-[10px] text-slate-400">{action.description}</div>
-              </div>
+              {isRecording ? (
+                <span className="animate-pulse rounded-md border border-accent/40 bg-accent/10 px-2.5 py-1 font-mono text-xs font-semibold text-accent motion-reduce:animate-none">
+                  Нажмите клавишу…
+                </span>
+              ) : (
+                <kbd className="inline-flex min-w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 px-2 py-1 font-mono text-xs font-semibold text-foreground transition-colors duration-[var(--motion-hover)] hover:border-white/25 hover:bg-white/10">
+                  {formatKeyName(currentKey)}
+                </kbd>
+              )}
+            </button>
+          </SettingsRow>
+        );
+      })}
 
-              <button
-                type="button"
-                onClick={() => setRecordingAction(isRecording ? null : action.id)}
-                className="cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-rose-500 rounded-lg"
-              >
-                {isRecording ? (
-                  <Badge
-                    variant="rose"
-                    className="animate-pulse px-2.5 py-1 text-[11px] font-mono font-semibold cursor-pointer"
-                  >
-                    Нажмите клавишу...
-                  </Badge>
-                ) : (
-                  <kbd className="inline-flex min-w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 px-2 py-1 font-mono text-[11px] font-semibold text-white shadow-xs hover:bg-white/20 hover:border-white/30 transition-colors">
-                    {formatKeyName(currentKey)}
-                  </kbd>
-                )}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5 text-[10px] text-slate-400 leading-relaxed">
-        <span className="font-semibold text-slate-300">Дополнительно: </span>
-        <span className="font-mono text-slate-200">Shift + 1..6</span> — выбор пресетов Anime4K,{" "}
-        <span className="font-mono text-slate-200">Shift + 0</span> — отключение фильтра,{" "}
-        <span className="font-mono text-slate-200">Esc</span> — отмена записи бинда.
+      <div className="mt-3 rounded-lg border border-border bg-white/5 p-2.5 text-xs leading-relaxed text-muted-foreground">
+        <span className="font-semibold text-foreground">Дополнительно: </span>
+        <span className="font-mono text-foreground">Shift + 1..6</span> — выбор пресетов Anime4K,{" "}
+        <span className="font-mono text-foreground">Shift + 0</span> — отключение фильтра,{" "}
+        <span className="font-mono text-foreground">Esc</span> — отмена записи бинда.
       </div>
     </div>
   );

@@ -8,6 +8,8 @@ interface DropdownContextValue {
   containerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
+  /** Which item receives focus when the menu opens from the keyboard. */
+  initialFocus: React.MutableRefObject<"first" | "last">;
 }
 
 const DropdownContext = React.createContext<DropdownContextValue | null>(null);
@@ -36,6 +38,7 @@ export function DropdownMenu({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const initialFocus = React.useRef<"first" | "last">("first");
 
   React.useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -52,6 +55,9 @@ export function DropdownMenu({
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        // Closes only the menu: the capture phase keeps the event from also
+        // reaching window-level handlers (a dialog's own Escape, fullscreen).
+        e.stopPropagation();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
@@ -59,16 +65,18 @@ export function DropdownMenu({
 
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
-      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keydown", handleKeyDown, true);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [isOpen, setIsOpen]);
 
   return (
-    <DropdownContext.Provider value={{ isOpen, setIsOpen, containerRef, contentRef, triggerRef }}>
+    <DropdownContext.Provider
+      value={{ isOpen, setIsOpen, containerRef, contentRef, triggerRef, initialFocus }}
+    >
       <div ref={containerRef} className="relative inline-block text-left">
         {children}
       </div>
@@ -79,6 +87,7 @@ export function DropdownMenu({
 export function DropdownMenuTrigger({
   children,
   className,
+  onKeyDown,
   "aria-haspopup": hasPopup = "menu",
   ...props
 }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "aria-haspopup"> & {
@@ -99,6 +108,13 @@ export function DropdownMenuTrigger({
       onClick={(e) => {
         e.stopPropagation();
         context.setIsOpen((prev) => !prev);
+      }}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+        e.preventDefault();
+        context.initialFocus.current = e.key === "ArrowUp" ? "last" : "first";
+        context.setIsOpen(true);
       }}
       className={cn(
         "inline-block cursor-pointer bg-transparent border-0 p-0 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-lg",
@@ -136,6 +152,8 @@ export function DropdownMenuContent({
   const isOpen = context?.isOpen ?? false;
   const containerRef = context?.containerRef;
   const contentRef = context?.contentRef;
+  const initialFocus = context?.initialFocus;
+  const setIsOpen = context?.setIsOpen;
 
   React.useLayoutEffect(() => {
     if (!isOpen || !containerRef?.current) return;
@@ -167,16 +185,31 @@ export function DropdownMenuContent({
     // A menu takes focus when it opens; a panel of controls (settings) keeps the
     // trigger focused and leaves the entry to the user.
     if (role === "menu") {
-      contentRef?.current?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)?.focus();
+      const items = contentRef?.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR);
+      const target = initialFocus?.current === "last" ? items?.[items.length - 1] : items?.[0];
+      target?.focus();
+      if (initialFocus) initialFocus.current = "first";
     }
+
+    // Leaving the menu by Tab or focus loss dismisses it; focus moving to an
+    // item or back to the trigger does not.
+    const content = contentRef?.current;
+    const handleFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && (content?.contains(next) || containerRef.current?.contains(next))) return;
+      setIsOpen?.(false);
+    };
+    content?.addEventListener("focusout", handleFocusOut);
+
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
 
     return () => {
+      content?.removeEventListener("focusout", handleFocusOut);
       window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [isOpen, containerRef, contentRef, align, role]);
+  }, [isOpen, containerRef, contentRef, align, role, initialFocus, setIsOpen]);
 
   if (!isOpen) return null;
 

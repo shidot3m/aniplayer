@@ -49,12 +49,12 @@ describe("Player and upscaler fixes", () => {
 
     render(<PlaybackTab />);
 
-    // Click Mode B+B button even while anime4k is disabled
-    const bbBtn = screen.getByText("Mode B+B (HQ)").closest("button");
-    expect(bbBtn).toBeDefined();
-    expect(bbBtn?.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
 
-    if (!bbBtn) throw new Error("Mode B+B button not found");
+    // Choose Mode B+B even while anime4k is disabled
+    const bbBtn = screen.getByRole("menuitemradio", { name: /Mode B\+B \(HQ\)/ });
+    expect(bbBtn.hasAttribute("disabled")).toBe(false);
+
     fireEvent.click(bbBtn);
 
     // Store must be updated

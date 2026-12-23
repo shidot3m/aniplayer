@@ -27,18 +27,39 @@ describe("Anime4K preset list", () => {
     }
   });
 
-  it("renders all six in Settings and applies a click to the live Setting", () => {
+  it("keeps the six presets behind one select and applies the chosen one", () => {
     usePlayerStore.setState({ anime4kEnabled: true, anime4kPreset: "Mode A+A (HQ)" });
 
     render(<PlaybackTab />);
 
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
+
     const ids = ANIME4K_PRESETS.map((preset) => preset.id);
-    expect(screen.getAllByRole("button", { name: /^Mode / })).toHaveLength(ids.length);
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(ids.length);
     expect(screen.queryByText(/APU/i)).toBeNull();
 
-    fireEvent.click(screen.getByText("Mode B (HQ)"));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Mode B \(HQ\)/ }));
 
     expect(usePlayerStore.getState().anime4kPreset).toBe("Mode B (HQ)");
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
+  });
+
+  it("keeps keyboard navigation and closes the select on Escape or an outside click", () => {
+    render(<PlaybackTab />);
+    const open = () => fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
+
+    open();
+    const options = screen.getAllByRole("menuitemradio");
+    options[0].focus();
+    fireEvent.keyDown(options[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(options[1]);
+    fireEvent.keyDown(options[1], { key: "Escape" });
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
+
+    open();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
   });
 
   it("comes back as a real preset when a stored one names a mode that does not exist", () => {

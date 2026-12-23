@@ -185,7 +185,9 @@ describe("Anime4K on a machine without WebGPU", () => {
     const upscaler = screen.getByLabelText("Переключить апскейлер Anime4K");
     expect(upscaler.hasAttribute("disabled")).toBe(true);
     expect(screen.getByText(/нужен webgpu/i)).toBeDefined();
-    expect(screen.getByText("Mode C+A (HQ)")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
+    expect(screen.getByRole("menuitemradio", { name: /Mode C\+A \(HQ\)/ })).toBeDefined();
   });
 });
 

@@ -1,6 +1,6 @@
-import { Keyboard, Sliders } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { HotkeysTab } from "./HotkeysTab";
 import { PlaybackTab } from "./PlaybackTab";
 
@@ -9,47 +9,48 @@ export interface SettingsDialogProps {
   onClose: () => void;
 }
 
+type SettingsTab = "playback" | "hotkeys";
+
+function isSettingsTab(value: string): value is SettingsTab {
+  return value === "playback" || value === "hotkeys";
+}
+
 export function SettingsDialog({ isOpen, onClose }: SettingsDialogProps) {
-  const [activeTab, setActiveTab] = useState<"playback" | "hotkeys">("playback");
+  const [activeTab, setActiveTab] = useState<SettingsTab>("playback");
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} className="max-w-xl">
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2">
-          <span>Настройки</span>
-        </DialogTitle>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      className="flex h-[min(78vh,36rem)] max-w-xl flex-col"
+    >
+      <DialogHeader className="mb-0 shrink-0">
+        <DialogTitle>Настройки</DialogTitle>
       </DialogHeader>
 
-      {/* Tabs Switcher */}
-      <div className="flex rounded-xl bg-white/[0.04] p-1 border border-white/10 mb-5">
-        <button
-          type="button"
-          onClick={() => setActiveTab("playback")}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-medium transition-all cursor-pointer ${
-            activeTab === "playback"
-              ? "bg-rose-600 text-white shadow-xs font-semibold"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
-          <Sliders className="h-3.5 w-3.5" />
-          <span>Воспроизведение</span>
-        </button>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (isSettingsTab(value)) setActiveTab(value);
+        }}
+        className="mt-4 flex min-h-0 flex-1 flex-col"
+      >
+        <TabsList className="shrink-0 gap-6">
+          <TabsTrigger value="playback" className="px-0.5 pb-3 pt-0 text-xs">
+            Воспроизведение
+          </TabsTrigger>
+          <TabsTrigger value="hotkeys" className="px-0.5 pb-3 pt-0 text-xs">
+            Горячие клавиши
+          </TabsTrigger>
+        </TabsList>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("hotkeys")}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-medium transition-all cursor-pointer ${
-            activeTab === "hotkeys"
-              ? "bg-rose-600 text-white shadow-xs font-semibold"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
-          <Keyboard className="h-3.5 w-3.5" />
-          <span>Горячие клавиши</span>
-        </button>
-      </div>
-
-      {activeTab === "playback" ? <PlaybackTab /> : <HotkeysTab isOpen={isOpen} />}
+        <TabsContent value="playback" className="mt-0 min-h-0 flex-1 overflow-y-auto pr-1">
+          <PlaybackTab />
+        </TabsContent>
+        <TabsContent value="hotkeys" className="mt-0 min-h-0 flex-1 overflow-y-auto pr-1">
+          <HotkeysTab isOpen={isOpen} />
+        </TabsContent>
+      </Tabs>
     </Dialog>
   );
 }
