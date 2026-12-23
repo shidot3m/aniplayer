@@ -115,9 +115,7 @@ export default function App() {
             </div>
           )}
 
-          {activeScreen === "genres" && (
-            <GenresView selectedGenre={selectedGenre} onSelectGenre={handleSelectGenre} />
-          )}
+          {activeScreen === "genres" && <GenresView onSelectGenre={handleSelectGenre} />}
 
           {activeScreen === "genre" && selectedGenre && (
             <GenreView

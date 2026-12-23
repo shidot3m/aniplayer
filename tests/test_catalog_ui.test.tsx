@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AnimeCard,
+  catalogApi,
   GenresView,
   HeroCarousel,
   ReleaseSchedule,
@@ -300,6 +301,7 @@ describe("SearchView", () => {
     useCatalogStore.setState({
       searchQuery: "второй",
       searchResults: [release(2, "Второй")],
+      searchResultsQuery: "второй",
       isSearching: false,
       bookmarks: EMPTY_BOOKMARKS,
     });
@@ -317,6 +319,7 @@ describe("SearchView", () => {
       latestReleases: [release(1, "Первый")],
       searchQuery: "",
       searchResults: [],
+      searchResultsQuery: "",
       isSearching: false,
     });
     render(<SearchView onSelectRelease={() => {}} />);
@@ -325,10 +328,49 @@ describe("SearchView", () => {
     expect(screen.getByText("Начните вводить запрос")).toBeDefined();
   });
 
+  it("captions the query the visible results belong to", () => {
+    useCatalogStore.setState({
+      searchQuery: "новый",
+      searchResults: [release(2, "Второй")],
+      searchResultsQuery: "старый",
+      isSearching: false,
+    });
+    render(<SearchView onSelectRelease={() => {}} />);
+
+    expect(screen.getByText("1 релиз по запросу «старый»")).toBeDefined();
+  });
+
   it("distinguishes an empty query from no matches", () => {
-    useCatalogStore.setState({ searchQuery: "ничего", searchResults: [], isSearching: false });
+    useCatalogStore.setState({
+      searchQuery: "ничего",
+      searchResults: [],
+      searchResultsQuery: "ничего",
+      isSearching: false,
+    });
     render(<SearchView onSelectRelease={() => {}} />);
 
     expect(screen.getByText("Ничего не нашлось")).toBeDefined();
+  });
+});
+
+describe("catalogStore search", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("applies only the newest search answer", async () => {
+    let resolveSlow: (results: Release[]) => void = () => {};
+    const slow = new Promise<Release[]>((resolve) => {
+      resolveSlow = resolve;
+    });
+    vi.spyOn(catalogApi, "searchReleases")
+      .mockImplementationOnce(() => slow)
+      .mockResolvedValueOnce([release(3, "Новый")]);
+
+    const first = useCatalogStore.getState().performSearch("старый");
+    await useCatalogStore.getState().performSearch("новый");
+    resolveSlow([release(2, "Старый")]);
+    await first;
+
+    expect(useCatalogStore.getState().searchResults.map((item) => item.id)).toEqual([3]);
+    expect(useCatalogStore.getState().searchResultsQuery).toBe("новый");
   });
 });

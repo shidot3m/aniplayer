@@ -2,12 +2,11 @@ import type { GenreItem } from "@/shared/types";
 import { GenreSelector } from "./GenreSelector";
 
 interface GenresViewProps {
-  selectedGenre?: GenreItem | null;
   onSelectGenre: (genre: GenreItem) => void;
 }
 
 /** The genre grid screen: every catalog category as a poster tile with its count. */
-export function GenresView({ selectedGenre, onSelectGenre }: GenresViewProps) {
+export function GenresView({ onSelectGenre }: GenresViewProps) {
   return (
     <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
       <div className="mb-6">
@@ -17,7 +16,7 @@ export function GenresView({ selectedGenre, onSelectGenre }: GenresViewProps) {
         </p>
       </div>
 
-      <GenreSelector selectedGenre={selectedGenre} onSelectGenre={onSelectGenre} />
+      <GenreSelector onSelectGenre={onSelectGenre} />
     </div>
   );
 }

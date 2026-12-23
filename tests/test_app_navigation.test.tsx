@@ -42,6 +42,7 @@ afterEach(() => {
     history: [],
     searchQuery: "",
     searchResults: [],
+    searchResultsQuery: "",
   });
   vi.clearAllMocks();
 });

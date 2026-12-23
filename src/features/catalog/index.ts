@@ -1,5 +1,6 @@
 export { catalogApi } from "./api/catalogApi";
 export { useCatalogStore } from "./state/catalogStore";
+export { useCatalogSearch } from "./state/useCatalogSearch";
 export { AnimeCard } from "./ui/AnimeCard";
 export { GenresView } from "./ui/GenresView";
 export { GenreView } from "./ui/GenreView";

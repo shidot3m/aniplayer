@@ -1,6 +1,6 @@
 import { Search, Settings, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useCatalogStore } from "@/features/catalog";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useCatalogSearch } from "@/features/catalog";
 import { useDownloadStore } from "@/features/downloads";
 import { type RootScreen, type Screen, useShellStore } from "@/shared/lib/shell";
 import { cn } from "@/shared/lib/utils";
@@ -11,24 +11,21 @@ interface HeaderProps {
   onOpenSettings?: () => void;
 }
 
-const NAV_ITEMS: { screen: RootScreen; label: string }[] = [
-  { screen: "home", label: "Каталог" },
-  { screen: "genres", label: "Жанры" },
-  { screen: "bookmarks", label: "Закладки" },
-  { screen: "downloads", label: "Загрузки" },
+/** One nav model: each link names the label it shows and the screens it owns. */
+const NAV_ITEMS: { screen: RootScreen; label: string; owns: Screen[] }[] = [
+  { screen: "home", label: "Каталог", owns: ["home"] },
+  { screen: "genres", label: "Жанры", owns: ["genres", "genre"] },
+  { screen: "bookmarks", label: "Закладки", owns: ["bookmarks"] },
+  { screen: "downloads", label: "Загрузки", owns: ["downloads"] },
 ];
 
 /** The link a screen belongs to; screens without one leave the indicator hidden. */
-const NAV_OF_SCREEN: Partial<Record<Screen, RootScreen>> = {
-  home: "home",
-  genres: "genres",
-  genre: "genres",
-  bookmarks: "bookmarks",
-  downloads: "downloads",
-};
+function navLinkOf(screen: Screen): RootScreen | null {
+  return NAV_ITEMS.find((item) => item.owns.includes(screen))?.screen ?? null;
+}
 
-const SEARCH_TRIGGER_CLASS =
-  "flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-left text-xs text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:border-white/20 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent cursor-pointer";
+const SEARCH_FIELD_CLASS =
+  "flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-xs text-muted-foreground transition-colors duration-[var(--motion-hover)]";
 
 /**
  * The shell chrome: the brand, the screens' links with one sliding indicator,
@@ -36,9 +33,10 @@ const SEARCH_TRIGGER_CLASS =
  * search screen and the query editor on it, so the home screen never filters.
  */
 export function Header({ onOpenSettings }: HeaderProps) {
-  const { searchQuery, setSearchQuery, performSearch } = useCatalogStore();
   const { activeScreen, showScreen } = useShellStore();
-  const activeDownloads = useDownloadStore(
+  const isSearchScreen = activeScreen === "search";
+  const { query, setQuery, searchNow, clear } = useCatalogSearch(isSearchScreen);
+  const activeDownloadCount = useDownloadStore(
     (state) =>
       Object.values(state.activeDownloads).filter((download) => download.status === "DOWNLOADING")
         .length,
@@ -47,33 +45,15 @@ export function Header({ onOpenSettings }: HeaderProps) {
   const linkRefs = useRef(new Map<RootScreen, HTMLButtonElement>());
   const [indicatorTarget, setIndicatorTarget] = useState<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const isSearchScreen = activeScreen === "search";
 
   useLayoutEffect(() => {
-    const activeLink = NAV_OF_SCREEN[activeScreen];
+    const activeLink = navLinkOf(activeScreen);
     setIndicatorTarget(activeLink ? (linkRefs.current.get(activeLink) ?? null) : null);
   }, [activeScreen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isSearchScreen) searchInputRef.current?.focus();
   }, [isSearchScreen]);
-
-  // While the search screen is open the field edits the query and the Catalog
-  // gateway is asked once the typing settles; elsewhere the field only opens it.
-  useEffect(() => {
-    if (!isSearchScreen) return;
-    searchTimer.current = setTimeout(() => performSearch(searchQuery.trim()), 300);
-    return () => {
-      if (searchTimer.current) clearTimeout(searchTimer.current);
-    };
-  }, [isSearchScreen, searchQuery, performSearch]);
-
-  const searchNow = () => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    performSearch(searchQuery.trim());
-  };
 
   return (
     <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-8 border-b border-border bg-background/80 px-6 backdrop-blur-xl">
@@ -94,7 +74,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
           )}
         />
         {NAV_ITEMS.map(({ screen, label }) => {
-          const isCurrent = NAV_OF_SCREEN[activeScreen] === screen;
+          const isCurrent = navLinkOf(activeScreen) === screen;
           return (
             <button
               key={screen}
@@ -111,7 +91,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
               )}
             >
               {label}
-              {screen === "downloads" && activeDownloads > 0 && (
+              {screen === "downloads" && activeDownloadCount > 0 && (
                 <span
                   aria-hidden="true"
                   className="absolute -right-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent"
@@ -124,13 +104,13 @@ export function Header({ onOpenSettings }: HeaderProps) {
 
       <div className="ml-auto flex items-center gap-3">
         {isSearchScreen ? (
-          <div className="flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-muted-foreground transition-colors duration-[var(--motion-hover)] focus-within:border-white/25">
+          <div className={cn(SEARCH_FIELD_CLASS, "focus-within:border-white/25")}>
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <input
               ref={searchInputRef}
               type="text"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") searchNow();
               }}
@@ -138,14 +118,11 @@ export function Header({ onOpenSettings }: HeaderProps) {
               aria-label="Поиск по каталогу"
               className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-faint"
             />
-            {searchQuery && (
+            {query && (
               <button
                 type="button"
                 aria-label="Очистить поиск"
-                onClick={() => {
-                  setSearchQuery("");
-                  performSearch("");
-                }}
+                onClick={clear}
                 className="grid cursor-pointer place-items-center text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -157,7 +134,10 @@ export function Header({ onOpenSettings }: HeaderProps) {
             type="button"
             onClick={() => showScreen("search")}
             aria-label="Поиск по каталогу"
-            className={SEARCH_TRIGGER_CLASS}
+            className={cn(
+              SEARCH_FIELD_CLASS,
+              "cursor-pointer text-left hover:border-white/20 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden",
+            )}
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Поиск по каталогу</span>

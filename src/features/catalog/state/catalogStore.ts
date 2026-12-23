@@ -38,6 +38,9 @@ async function deleteBookmark(releaseId: number): Promise<void> {
   else if (typeof window !== "undefined") deleteBrowserBookmark(releaseId);
 }
 
+/** Every search supersedes the previous one; a slower older answer is dropped. */
+let searchSeq = 0;
+
 interface CatalogState {
   selectedRelease: Release | null;
   selectedGenre: GenreItem | null;
@@ -47,6 +50,8 @@ interface CatalogState {
   isLoadingGenre: boolean;
   searchQuery: string;
   searchResults: Release[];
+  /** The query the visible results belong to; the field may already hold a newer one. */
+  searchResultsQuery: string;
   latestReleases: Release[];
   scheduleWeek: ScheduleWeekEntry[];
   genres: GenreItem[];
@@ -93,6 +98,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   isLoadingGenre: false,
   searchQuery: "",
   searchResults: [],
+  searchResultsQuery: "",
   latestReleases: [],
   scheduleWeek: [],
   genres: [],
@@ -176,17 +182,25 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   performSearch: async (query: string) => {
-    if (!query.trim()) {
-      set({ searchResults: [], isSearching: false });
+    const trimmed = query.trim();
+    searchSeq += 1;
+    const requestId = searchSeq;
+
+    if (!trimmed) {
+      set({ searchResults: [], searchResultsQuery: "", isSearching: false });
       return;
     }
     set({ isSearching: true });
     try {
-      const results = await catalogApi.searchReleases(query);
-      set({ searchResults: results, isSearching: false });
+      const results = await catalogApi.searchReleases(trimmed);
+      if (requestId === searchSeq) {
+        set({ searchResults: results, searchResultsQuery: trimmed, isSearching: false });
+      }
     } catch (e) {
-      console.error("Search failed:", e);
-      set({ searchResults: [], isSearching: false });
+      if (requestId === searchSeq) {
+        console.error("Search failed:", e);
+        set({ searchResults: [], searchResultsQuery: trimmed, isSearching: false });
+      }
     }
   },
 

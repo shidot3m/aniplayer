@@ -1,18 +1,17 @@
-import { cn, plural } from "@/shared/lib/utils";
+import { plural } from "@/shared/lib/utils";
 import type { GenreItem } from "@/shared/types";
 import { Poster } from "@/shared/ui/poster";
 import { useCatalogStore } from "../state/catalogStore";
 
 interface GenreSelectorProps {
-  selectedGenre?: GenreItem | null;
   onSelectGenre: (genre: GenreItem) => void;
 }
 
 /**
  * The genre tiles: the poster, the name and the Release count in night-cinema tone
- * steps. Selection is a ring, not a second color; the tiles fill the genres screen.
+ * steps. A tile opens its genre's Release list; the tiles fill the genres screen.
  */
-export function GenreSelector({ selectedGenre = null, onSelectGenre }: GenreSelectorProps) {
+export function GenreSelector({ onSelectGenre }: GenreSelectorProps) {
   const genres = useCatalogStore((state) => state.genres);
 
   if (genres.length === 0) {
@@ -26,20 +25,13 @@ export function GenreSelector({ selectedGenre = null, onSelectGenre }: GenreSele
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3.5">
       {genres.map((genre) => {
-        const isSelected = selectedGenre?.id === genre.id;
         return (
           <button
             key={genre.id}
             type="button"
             aria-label={`Жанр ${genre.name}`}
-            aria-pressed={isSelected}
             onClick={() => onSelectGenre(genre)}
-            className={cn(
-              "group card-tone relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-lg border text-left transition-colors duration-[var(--motion-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden",
-              isSelected
-                ? "border-accent ring-2 ring-accent/40"
-                : "border-border hover:border-white/20",
-            )}
+            className="group card-tone relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-lg border border-border text-left transition-colors duration-[var(--motion-hover)] hover:border-white/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
           >
             <Poster
               source={genre.image}
@@ -49,12 +41,7 @@ export function GenreSelector({ selectedGenre = null, onSelectGenre }: GenreSele
             />
             <div className="absolute inset-0 bg-linear-to-t/srgb from-background via-background/40 to-transparent" />
             <div className="relative z-10 flex h-full flex-col justify-end p-3">
-              <span
-                className={cn(
-                  "block truncate text-sm font-semibold leading-tight",
-                  isSelected ? "text-accent-soft" : "text-foreground",
-                )}
-              >
+              <span className="block truncate text-sm font-semibold leading-tight text-foreground">
                 {genre.name}
               </span>
               {genre.total_releases != null && (

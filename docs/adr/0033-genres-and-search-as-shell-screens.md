@@ -14,7 +14,7 @@ The shell showed one genre at a time (`genre`) reached from genre tiles at the b
 - **Genres owns the tiles.** The genre grid leaves the home screen for the `genres` screen. A tile selects the genre and opens the existing `genre` screen; its back returns to the grid, not to home. `GenreSelector` is a tile grid again, not a home section.
 - **Search is its own list.** The Header field is a trigger outside the search screen and the query editor on it. The debounced query calls `performSearch`, which still asks the Catalog gateway (`catalogApi.searchReleases`) - the transport policy is untouched. `SearchView` is the only screen that renders `searchResults`; the home grid reads only `latestReleases`, so a query can never filter it.
 - **The Header is chrome, not state.** Links name their screens, `SlidingIndicator` sits under the current link (`genre` keeps Жанры current), and screens without a link (`search`, `details`) fade the indicator out. The field holds no local query state: the catalog store owns the query and the results.
-- **Feature ownership is unchanged.** `GenresView`, `SearchView` and `GenreSelector` live in the catalog feature and are exported through its `index.ts`; `src/app` only composes them. No feature imports another feature's internals.
+- **Feature ownership is unchanged.** `GenresView` and `SearchView` live in the catalog feature and are exported through its `index.ts`; `GenreSelector` stays internal to it, and `useCatalogSearch` is the catalog's debounced query behavior the Header consumes. `src/app` only composes them. No feature imports another feature's internals.
 
 ## Considered options
 
