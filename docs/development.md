@@ -28,7 +28,7 @@
 - [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) с C++ (для `rusqlite`/Tauri)
 - WebView2 Runtime (в Windows 11 уже есть) — и WebGPU в нём, если включён апскейл Anime4K; без
   WebGPU апскейл недоступен, остальное работает как обычно
-- Python 3 — только для упаковки и проверки релизного набора
+- Python 3 — для упаковки, проверки релизного набора и стенда апскейла
 
 ## Запуск
 
@@ -150,6 +150,10 @@ cargo test --locked --test test_artwork --test test_db --test test_download_queu
   вторую из двух вещей, которые нужны hls.js, чтобы выдать `TextTrack`.
 - `scripts/tauri-win.cmd`, `scripts/msvc-cmd.cmd` — запуск `tauri` и `cargo` из MSYS-шеллов с
   окружением Visual Studio.
+- `experiments/upscale/models/` — стенд экспорта NN-моделей апскейла: закреплённые ревизии
+  ArtCNN Chroma и ERANet N12/N16, конвертация в ONNX в FP32 и отчёт паритета PyTorch против
+  ONNX Runtime; одна команда `python experiments/upscale/models/export_models.py`
+  (см. README стенда).
 
 ## Структура
 
@@ -161,6 +165,7 @@ src/shared/          Общие ui-компоненты, утилиты и до�
 src-tauri/           Rust-бэкенд: API-клиент, БД, HLS-загрузки, валидация источника, IPC-команды
 tests/               фронтенд-тесты (Vitest); границы фичер проверяет test_feature_boundaries.test.ts
 scripts/             упаковка portable-канала, проверка релизного набора, замеры каталога, запуск Tauri и cargo из MSYS-шеллов
+experiments/         экспериментальные стенды вне кода приложения (апскейл: экспорт моделей, паритет PyTorch/ONNX)
 docs/                архитектура, ADR, схема AniLiberty API, заметки по Anime4K, инструкции для агентов
 GLOSSARY.md          доменный словарь
 AGENTS.md            правила работы агентов

@@ -1,0 +1,9 @@
+# The reference forward pass runs in PyTorch; ONNX Runtime is the numerical oracle.
+# Source: PyPI, pinned to the stable releases current when the stand was added.
+torch==2.16.0
+onnx==1.23.2
+onnxruntime==1.30.0
+onnxscript==0.7.2
+numpy==2.4.6
+# Tests only.
+pytest==9.2.0
