@@ -62,6 +62,14 @@ _Avoid_: upscaler (in new text), filter chain, shader pipeline, mpv
 The one enhancement mode selected at a time: off, an Anime4K preset, or an NN profile (Balanced, Quality, Ultra). The chosen profile and the profile actually applied to a frame are stored separately, because a frame in flight may still belong to the previous one. An NN profile named Quality is written with its group - NN Quality - to keep it apart from Stream Quality.
 _Avoid_: upscale mode, filter mode, upscaler, quality (bare)
 
+**NN pass**:
+One WGSL compute shader of the NN upscaler - 3x3 convolution, SiLU, residual add, channel repeat, depth-to-space or clamp - shared by every NN model; a model graph is a sequence of passes over numbered tensor slots.
+_Avoid_: kernel, shader stage, op
+
+**Q0**:
+The FP32 precision profile of the NN upscaler: f32 weights and activations, the baseline Q1 (FP16) and INT8 are compared against. It runs without the shader-f16 feature.
+_Avoid_: baseline, default profile
+
 ### User state
 
 **Bookmark**:

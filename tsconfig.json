@@ -20,5 +20,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "experiments/upscale/webgpu/parity.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }

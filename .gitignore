@@ -44,5 +44,7 @@ Thumbs.db
 
 # Staged third-party downloads and scratch runs (see docs/architecture.md)
 .cache/
+# Compiled NN models for the WebGPU parity page
+experiments/upscale/webgpu/generated/
 # Scratch artifacts of runtime acceptance sessions (screenshots, probe scripts)
 _evidence/
