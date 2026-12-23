@@ -110,7 +110,7 @@ export function PlayerBottomChrome({
         >
           <span
             data-testid="player-seek-timecodes"
-            className="min-w-12 text-xs font-semibold tabular-nums text-slate-300"
+            className="min-w-12 text-xs font-semibold tabular-nums text-foreground"
           >
             {formatTime(currentTime)}
           </span>
@@ -123,7 +123,7 @@ export function PlayerBottomChrome({
               onSeek={onSeek}
             />
           </div>
-          <span className="min-w-12 text-right text-xs font-semibold tabular-nums text-slate-400">
+          <span className="min-w-12 text-right text-xs font-semibold tabular-nums text-muted-foreground">
             {formatTime(duration)}
           </span>
         </div>
@@ -139,7 +139,7 @@ export function PlayerBottomChrome({
                 Эпизод {episode.ordinal}
               </span>
               {episode.name && (
-                <span className="hidden truncate text-xs text-slate-400 md:inline">
+                <span className="hidden truncate text-xs text-muted-foreground md:inline">
                   {episode.name}
                 </span>
               )}
@@ -152,7 +152,7 @@ export function PlayerBottomChrome({
               aria-expanded={isDrawerOpen}
               title="Список эпизодов"
               onClick={() => setDrawerOpen(!isDrawerOpen)}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-300 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ListVideo className="h-4 w-4" />
             </button>
@@ -168,7 +168,7 @@ export function PlayerBottomChrome({
               disabled={!hasPrev}
               onClick={onPrev}
               title="Предыдущий эпизод"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-300 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <SkipBack className="h-4 w-4 fill-current" />
             </button>
@@ -193,7 +193,7 @@ export function PlayerBottomChrome({
               disabled={!hasNext}
               onClick={onNext}
               title="Следующий эпизод"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-300 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <SkipForward className="h-4 w-4 fill-current" />
             </button>
@@ -207,7 +207,7 @@ export function PlayerBottomChrome({
               type="button"
               onClick={toggleMute}
               title={muted ? "Включить звук" : "Без звука"}
-              className="cursor-pointer rounded-lg p-1 text-slate-300 transition-colors duration-[var(--motion-hover)] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               {muted ? (
                 <VolumeX className="h-4 w-4 text-highlight" />
@@ -233,7 +233,7 @@ export function PlayerBottomChrome({
               data-testid="player-fullscreen-btn"
               onClick={onToggleFullscreen}
               title={isFullscreen ? "Выйти из полноэкранного режима (F)" : "Во весь экран (F)"}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-slate-300 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>

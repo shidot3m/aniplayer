@@ -127,11 +127,11 @@ _Avoid_: settings map, config object
 ### Design
 
 **Night cinema**:
-The app's design direction, recorded in ADR 0018: a dark screening room where the poster and the playing frame are the only rich visual material and everything around them — chrome, surfaces, type — stays quiet. Dark only; no light theme exists. Its delivery was reverted before release, so it names where the interface is going, not what the current build draws.
+The app's design direction, recorded in ADR 0018: a dark screening room where the poster and the playing frame are the only rich visual material and everything around them - chrome, surfaces, type - stays quiet. Dark only; no light theme exists. The redesign is the current interface: every screen reads its semantic tokens, and the prototype in `_evidence/design/night-cinema/` stays as the frozen reference.
 _Avoid_: dark theme, new design, redesign style, mode
 
 **Accent**:
-The runtime accent of the interface (`--accent` and `--accent-soft` on `:root`, registered with `@property` so a change interpolates over 600 ms). It comes from the current Release's Artwork palette, cached by URL; before an answer and in a plain browser it holds the night-cinema prototype's amber (`#d9a441` / `#e8c67f`). Untouched screens still draw with the legacy rose utilities (`#e11d48`), which stay until their migration wave.
+The runtime accent of the interface (`--accent` and `--accent-soft` on `:root`, registered with `@property` so a change interpolates over 600 ms). It comes from the current Release's Artwork palette, cached by URL; before an answer and in a plain browser it holds the night-cinema prototype's amber (`#d9a441` / `#e8c67f`). Components read it through the semantic tokens (`accent`, `accent-soft`, `primary`), never through a stock palette utility.
 _Avoid_: brand color, highlight color, theme color
 
 **Artwork palette**:
@@ -139,7 +139,7 @@ The accent pair derived from a poster (`shared/lib/artworkPalette.ts`): the imag
 _Avoid_: color extraction, dominant color, auto theme
 
 **Plate**:
-A small label stating a fact about content: the format («ТВ»), the year, the episode count, the Quality of a downloaded Episode («1080p») or the Bookmark status. Plates sit on a poster through the Poster overlay; everywhere else the night-cinema direction prefers tone steps and plain text.
+A small label stating a fact about content: the format («ТВ»), the year, the episode count, the Quality of a downloaded Episode («1080p») or the Bookmark status. A Plate belongs on a Poster, drawn by the Poster overlay; no other surface carries one - elsewhere the night-cinema direction uses tone steps and plain text.
 _Avoid_: badge, chip, tag, pill
 
 **Timecode**:

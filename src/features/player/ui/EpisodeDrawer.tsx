@@ -32,13 +32,15 @@ export function EpisodeDrawer({
       <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <h3 className="text-sm font-bold text-foreground">Список эпизодов</h3>
-          <span className="text-xs text-slate-400">Всего: {release.episodes?.length || 0}</span>
+          <span className="text-xs text-muted-foreground">
+            Всего: {release.episodes?.length || 0}
+          </span>
         </div>
         <button
           type="button"
           aria-label="Закрыть окно"
           onClick={onClose}
-          className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X className="h-5 w-5" />
         </button>
@@ -77,7 +79,9 @@ export function EpisodeDrawer({
               }
               actions={
                 ep.duration ? (
-                  <span className="text-[10px] text-slate-400">{formatTime(ep.duration)}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {formatTime(ep.duration)}
+                  </span>
                 ) : undefined
               }
               onClick={() => onSelectEpisode(ep)}
@@ -86,7 +90,7 @@ export function EpisodeDrawer({
               className={`w-full rounded-xl p-2.5 text-left transition-colors duration-[var(--motion-hover)] ${
                 isCurrent
                   ? "border border-highlight/40 bg-crimson/20 text-white"
-                  : "border border-transparent text-slate-300 hover:bg-white/5"
+                  : "border border-transparent text-muted-foreground hover:bg-white/5"
               }`}
             />
           );

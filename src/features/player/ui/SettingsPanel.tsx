@@ -28,7 +28,7 @@ function Segmented<T extends string | number>({
 }) {
   return (
     <div>
-      <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+      <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
         {label}
       </span>
       <div className="flex gap-1">
@@ -40,7 +40,7 @@ function Segmented<T extends string | number>({
             className={`flex-1 cursor-pointer rounded-md py-1 text-center text-[11px] font-medium transition-colors duration-[var(--motion-hover)] ${
               value === option.value
                 ? "bg-crimson text-white"
-                : "bg-white/5 text-slate-300 hover:bg-white/10"
+                : "bg-white/5 text-muted-foreground hover:bg-white/10"
             }`}
           >
             {option.label}
@@ -81,7 +81,7 @@ export function SettingsPanel() {
           type="button"
           aria-label="Закрыть настройки"
           onClick={() => setSettingsOpen(false)}
-          className="cursor-pointer rounded-lg p-1 text-slate-400 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X className="h-4 w-4" />
         </button>
@@ -117,7 +117,7 @@ export function SettingsPanel() {
             <Sparkles className="h-3.5 w-3.5" />
             Апскейлер 4K
           </span>
-          <span className="mt-0.5 block text-[10px] text-slate-400">{upscalerHint}</span>
+          <span className="mt-0.5 block text-[10px] text-muted-foreground">{upscalerHint}</span>
         </div>
         <Switch
           checked={active}
@@ -131,7 +131,7 @@ export function SettingsPanel() {
 
       {/* Toggles */}
       <div className="space-y-2 pt-1 text-[11px]">
-        <div className="flex items-center justify-between text-slate-300 hover:text-white">
+        <div className="flex items-center justify-between text-foreground hover:text-white">
           <span>Пропуск OP / ED</span>
           <Switch
             checked={autoSkipOpEd}
@@ -140,7 +140,7 @@ export function SettingsPanel() {
           />
         </div>
 
-        <div className="flex items-center justify-between text-slate-300 hover:text-white">
+        <div className="flex items-center justify-between text-foreground hover:text-white">
           <span>Автопереход к след. серии</span>
           <Switch
             checked={autoplayNext}

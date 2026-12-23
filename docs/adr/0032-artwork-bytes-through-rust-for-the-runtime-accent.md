@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 
-Status: accepted. Amends ADR 0029: the ImageSource field vocabulary and the CDN join move to `shared/lib` (`imageSource.ts`, `imageUrl.ts`), so the Poster and the artwork palette read them from one place; the Poster still owns the display choice, the fallback and the placeholder.
+Status: accepted. Amends ADR 0029: the ImageSource field vocabulary and the CDN join move to `shared/lib` (`imageSource.ts`, `imageUrl.ts`), so the Poster and the artwork palette read them from one place; the Poster still owns the display choice, the fallback and the placeholder. Amended 2026-12-23 ([#117](https://github.com/shidot3m/aniplayer/issues/117)): the home hero has landed and consumes the hook too.
 
 ## Context
 
@@ -38,3 +38,7 @@ The remaining path is Rust, which already owns the AniLiberty client and has no 
 - `ANILIBERTY_CDN_URL` must name the same origin as the frontend's `VITE_CDN_URL` when either is overridden; both default to `https://aniliberty.top`.
 - The Rust cache is per process and bounded; the palette cache is per session and windowed.
 - `tests/test_artwork.rs` covers the allowlist, the size limit and cache eviction; `tests/test_artwork_palette.test.ts` covers quantization and the accent pair on fixed colors; `tests/test_artwork_theme.test.tsx` covers source order, cached repaint and the quiet fallback.
+
+## Amendment (2026-12-23, [#117](https://github.com/shidot3m/aniplayer/issues/117))
+
+The home hero has landed and `HeroCarousel` consumes `useArtworkTheme(activeRelease?.poster)` exactly as `ReleaseHero` does, so the "wired where the hero exists" consequence is closed. The quiet fallback is unchanged.

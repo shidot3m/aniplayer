@@ -59,7 +59,7 @@ export function PlayerVideoViewport({
       />
 
       {playbackError ? (
-        <div className="absolute max-w-lg rounded-lg bg-black/85 px-6 py-4 text-center text-sm text-rose-300">
+        <div className="absolute max-w-lg rounded-lg bg-black/85 px-6 py-4 text-center text-sm text-highlight">
           <p className="mb-2 font-semibold">Не удалось воспроизвести эпизод</p>
           <p>{playbackError}</p>
         </div>

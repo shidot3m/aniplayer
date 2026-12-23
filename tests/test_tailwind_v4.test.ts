@@ -38,9 +38,9 @@ describe("Tailwind 4 migration", () => {
     }
   });
 
-  it("keeps the v3 palette and line-heights for visual parity", () => {
+  it("keeps the v3 palette values the app still uses and the line-heights", () => {
     const css = read("src/index.css");
-    expect(css).toContain("--color-rose-600: #e11d48;");
+    expect(css).toContain("--color-emerald-400: #34d399;");
     expect(css).toContain("--text-xs--line-height: 1rem;");
   });
 });

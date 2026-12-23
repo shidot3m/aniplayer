@@ -43,7 +43,7 @@ function DownloadItemRow({
           {isCompleted ? (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
           ) : isFailed ? (
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-highlight" aria-hidden="true" />
           ) : (
             <Loader2
               className="h-4 w-4 shrink-0 animate-spin text-accent-soft motion-reduce:animate-none"
@@ -86,7 +86,7 @@ function DownloadItemRow({
             isCompleted
               ? "bg-emerald-500"
               : isFailed
-                ? "bg-rose-500"
+                ? "bg-crimson"
                 : "bg-linear-to-r from-accent to-accent-soft"
           }`}
           style={{ transform: `scaleX(${percent / 100})` }}
@@ -104,7 +104,7 @@ function DownloadItemRow({
         </span>
         <span className="shrink-0">{formatBytes(item.speed)}/с</span>
       </div>
-      {item.error && <div className="mt-1 truncate text-[10px] text-rose-400">{item.error}</div>}
+      {item.error && <div className="mt-1 truncate text-[10px] text-highlight">{item.error}</div>}
     </div>
   );
 }
@@ -196,7 +196,7 @@ export function DownloadFloatingWidget() {
                 <button
                   type="button"
                   onClick={cancelAllDownloads}
-                  className={`cursor-pointer text-[11px] text-rose-400 transition-colors duration-[var(--motion-hover)] hover:text-rose-300 ${FOCUS_RING}`}
+                  className={`cursor-pointer text-[11px] text-highlight transition-colors duration-[var(--motion-hover)] hover:text-foreground ${FOCUS_RING}`}
                 >
                   Отменить все
                 </button>

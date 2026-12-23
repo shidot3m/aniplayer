@@ -59,23 +59,9 @@
   --color-emerald-950: #022c22;
   --color-indigo-400: #818cf8;
   --color-red-600: #dc2626;
-  --color-rose-300: #fda4af;
-  --color-rose-400: #fb7185;
-  --color-rose-500: #f43f5e;
-  --color-rose-600: #e11d48;
-  --color-rose-700: #be123c;
-  --color-rose-900: #881337;
-  --color-rose-950: #4c0519;
   --color-sky-300: #7dd3fc;
   --color-sky-400: #38bdf8;
   --color-sky-500: #0ea5e9;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-900: #0f172a;
   --radius-lg: var(--radius, 0.75rem);
   --radius-md: calc(var(--radius, 0.75rem) - 2px);
   --radius-sm: calc(var(--radius, 0.75rem) - 4px);
@@ -134,7 +120,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(9, 10, 15, 0.6);
+  background: color-mix(in srgb, var(--color-background) 60%, transparent);
 }
 
 ::-webkit-scrollbar-thumb {

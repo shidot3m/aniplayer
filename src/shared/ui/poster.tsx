@@ -52,7 +52,7 @@ export function Poster({ source, size, alt, className, loading = "lazy", fallbac
     // A placeholder for a decorative image (empty alt) must not become a named
     // graphic: the icon stays visible, assistive technology skips it.
     const placeholderClass = cn(
-      "flex h-full w-full items-center justify-center bg-linear-to-br/srgb from-black to-[#121318] text-slate-600",
+      "flex h-full w-full items-center justify-center bg-linear-to-br/srgb from-black to-[#121318] text-faint",
       className,
     );
     return alt ? (

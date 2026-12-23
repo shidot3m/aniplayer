@@ -153,7 +153,7 @@ function DownloadedEpisodeRow({
             label="Удалить файл эпизода"
             title="Удалить эпизод с диска"
             onClick={() => onDelete(meta.episode_id)}
-            hoverClassName="hover:bg-rose-500/10 hover:text-rose-400"
+            hoverClassName="hover:bg-crimson/10 hover:text-highlight"
           >
             <Trash2 className="h-4 w-4" />
           </RowAction>

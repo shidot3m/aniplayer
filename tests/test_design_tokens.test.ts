@@ -18,8 +18,7 @@ describe("night-cinema foundation", () => {
     expect(css).toMatch(/--accent-soft 600ms/);
   });
 
-  it("keeps the legacy rose palette beside the semantic layer", () => {
-    expect(css).toContain("--color-rose-600: #e11d48;");
+  it("points primary at the runtime accent", () => {
     expect(css).toContain("--color-primary: var(--accent);");
   });
 
