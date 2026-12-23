@@ -5,8 +5,6 @@ import {
   ModeAA,
   ModeB,
   ModeBB,
-  ModeC,
-  ModeCA,
 } from "anime4k-webgpu";
 import { ANIME4K_PRESETS, DEFAULT_ANIME4K_PRESET } from "../state/playerStoreDefaults";
 
@@ -14,14 +12,12 @@ export type PipelineConstructor = new (
   descriptor: Anime4KPresetPipelineDescriptor,
 ) => Anime4KPipeline;
 
-/** The six presets, each mapped to the pipeline the package actually ships for it. */
+/** The four presets, each mapped to the pipeline the package actually ships for it. */
 const PRESET_MAP: Record<string, PipelineConstructor> = {
   "Mode A (HQ)": ModeA,
   "Mode A+A (HQ)": ModeAA,
   "Mode B (HQ)": ModeB,
   "Mode B+B (HQ)": ModeBB,
-  "Mode C (HQ)": ModeC,
-  "Mode C+A (HQ)": ModeCA,
 };
 
 export function resolvePresetPipeline(preset: string): PipelineConstructor {

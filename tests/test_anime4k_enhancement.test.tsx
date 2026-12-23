@@ -109,7 +109,7 @@ function resetEnhancementWorld(): void {
 describe("Anime4K enhancement hotkeys", () => {
   beforeEach(resetEnhancementWorld);
 
-  it("maps Shift+1..6 onto the six presets Settings offers, in the same order", async () => {
+  it("maps Shift+1..4 onto the four presets Settings offers, in the same order", async () => {
     await openPlayer();
 
     for (const [digit, preset] of [
@@ -117,8 +117,6 @@ describe("Anime4K enhancement hotkeys", () => {
       ["2", "Mode A+A (HQ)"],
       ["3", "Mode B (HQ)"],
       ["4", "Mode B+B (HQ)"],
-      ["5", "Mode C (HQ)"],
-      ["6", "Mode C+A (HQ)"],
     ]) {
       await pressPresetKey(digit);
       expect(usePlayerStore.getState().anime4kPreset).toBe(preset);
@@ -187,7 +185,7 @@ describe("Anime4K on a machine without WebGPU", () => {
     expect(screen.getByText(/нужен webgpu/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: /Пресет Anime4K/ }));
-    expect(screen.getByRole("menuitemradio", { name: /Mode C\+A \(HQ\)/ })).toBeDefined();
+    expect(screen.getByRole("menuitemradio", { name: /Mode B\+B \(HQ\)/ })).toBeDefined();
   });
 });
 
@@ -220,13 +218,13 @@ describe("Applying the enhancement to a live Episode", () => {
     const firstCanvas = canvas();
 
     await act(async () => {
-      await usePlayerStore.getState().setAnime4kPreset("Mode C+A (HQ)");
+      await usePlayerStore.getState().setAnime4kPreset("Mode B (HQ)");
     });
     await waitFor(() => expect(activeRenderer()).not.toBe(first));
 
     expect(first?.preset).toBe("Mode A (HQ)");
     expect(first?.stopped).toBe(true);
-    expect(activeRenderer()?.preset).toBe("Mode C+A (HQ)");
+    expect(activeRenderer()?.preset).toBe("Mode B (HQ)");
     expect(activeRenderer()?.started).toBe(true);
     expect(canvas()).toBe(firstCanvas);
     expect(video().className).toContain("opacity-0");

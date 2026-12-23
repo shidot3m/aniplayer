@@ -2,7 +2,7 @@
 
 Date: 2026-11-04
 
-Status: accepted ([#61](https://github.com/shidot3m/aniplayer/issues/61))
+Status: accepted ([#61](https://github.com/shidot3m/aniplayer/issues/61)), amended by [ADR 0035](0035-four-anime4k-presets.md) - the upscale ships four presets now, not six
 
 Implements the renderer [ADR 0014](0014-webview-is-the-only-playback-backend.md) planned and [ADR 0010](0010-mpv-subprocess-as-the-only-playback-backend.md) left behind, and adds a tier to [ADR 0002](0002-bundle-budget-and-code-splitting.md).
 

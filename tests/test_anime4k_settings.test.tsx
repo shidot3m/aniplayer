@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ANIME4K_PRESETS, usePlayerStore } from "@/features/player";
+import { DEFAULT_ANIME4K_PRESET } from "@/features/player/state/playerStoreDefaults";
 import { readSettings } from "@/features/player/state/settings/settingsSchema";
 import { PlaybackTab } from "@/features/settings/ui/PlaybackTab";
 
@@ -9,14 +10,12 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 describe("Anime4K preset list", () => {
-  it("offers the six presets that exist, and no invented alias", () => {
+  it("offers the four presets that exist, and no invented alias", () => {
     expect(ANIME4K_PRESETS.map((preset) => preset.id)).toEqual([
       "Mode A (HQ)",
       "Mode A+A (HQ)",
       "Mode B (HQ)",
       "Mode B+B (HQ)",
-      "Mode C (HQ)",
-      "Mode C+A (HQ)",
     ]);
   });
 
@@ -27,7 +26,7 @@ describe("Anime4K preset list", () => {
     }
   });
 
-  it("keeps the six presets behind one select and applies the chosen one", () => {
+  it("keeps the four presets behind one select and applies the chosen one", () => {
     usePlayerStore.setState({ anime4kEnabled: true, anime4kPreset: "Mode A+A (HQ)" });
 
     render(<PlaybackTab />);
@@ -62,7 +61,11 @@ describe("Anime4K preset list", () => {
     expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0);
   });
 
-  it("comes back as a real preset when a stored one names a mode that does not exist", () => {
-    expect(readSettings({ anime4k_preset: "Mode Fast (APU)" }).anime4kPreset).toBe("Mode A+A (HQ)");
+  it("comes back as the default when a stored preset names a mode that does not exist", () => {
+    for (const stored of ["Mode Fast (APU)", "Mode C (HQ)", "Mode C+A (HQ)"]) {
+      expect(readSettings({ anime4k_preset: stored }).anime4kPreset, stored).toBe(
+        DEFAULT_ANIME4K_PRESET,
+      );
+    }
   });
 });

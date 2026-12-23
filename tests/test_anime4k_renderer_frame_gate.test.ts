@@ -21,8 +21,6 @@ vi.mock("anime4k-webgpu", () => {
     ModeAA: FakePipeline,
     ModeB: FakePipeline,
     ModeBB: FakePipeline,
-    ModeC: FakePipeline,
-    ModeCA: FakePipeline,
   };
 });
 

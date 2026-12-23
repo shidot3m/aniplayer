@@ -31,16 +31,6 @@ export const ANIME4K_PRESETS: Anime4kPresetItem[] = [
     label: "Mode B+B (HQ)",
     description: "Усиленное подавление сильных артефактов и мягкая реконструкция контуров.",
   },
-  {
-    id: "Mode C (HQ)",
-    label: "Mode C (HQ)",
-    description: "Глубокое удаление шумов и артефактов. Для старых аниме, DVD-рипов и 480p.",
-  },
-  {
-    id: "Mode C+A (HQ)",
-    label: "Mode C+A (HQ)",
-    description: "Удаление тяжелых шумов с последующим резким восстановлением контуров Mode A.",
-  },
 ];
 
 export const DEFAULT_HOTKEYS: PlayerHotkeysConfig = {

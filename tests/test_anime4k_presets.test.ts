@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ANIME4K_PRESETS } from "@/features/player";
+import { DEFAULT_ANIME4K_PRESET } from "@/features/player/state/playerStoreDefaults";
 
 // This case exists to reach the real package; every other test drives the stubbed boundary.
 vi.unmock("@/features/player/renderer/anime4kRenderer");
@@ -26,6 +27,10 @@ describe("Anime4K preset mapping", () => {
   it("answers a name the package does not ship with the default pipeline", async () => {
     const { resolvePresetPipeline } = await loadRenderer();
 
-    expect(resolvePresetPipeline("Mode Fast (APU)")).toBe(resolvePresetPipeline("Mode A+A (HQ)"));
+    for (const unknown of ["Mode Fast (APU)", "Mode C (HQ)", "Mode C+A (HQ)"]) {
+      expect(resolvePresetPipeline(unknown), unknown).toBe(
+        resolvePresetPipeline(DEFAULT_ANIME4K_PRESET),
+      );
+    }
   });
 });

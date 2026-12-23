@@ -26,7 +26,7 @@ export interface UsePlayerHotkeysProps {
   setAnime4kEnabled: (enabled: boolean) => void;
 }
 
-/** Shift+1..6 select the presets in the order Settings shows them, so the two cannot drift. */
+/** Shift+1..4 select the presets in the order Settings shows them, so the two cannot drift. */
 const PRESET_HOTKEYS: Record<string, string> = Object.fromEntries(
   ANIME4K_PRESETS.map((preset, index) => [`Digit${index + 1}`, preset.id]),
 );

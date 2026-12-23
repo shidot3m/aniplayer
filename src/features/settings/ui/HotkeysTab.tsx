@@ -109,7 +109,7 @@ export function HotkeysTab({ isOpen }: { isOpen: boolean }) {
 
       <div className="mt-3 rounded-lg border border-border bg-white/5 p-2.5 text-xs leading-relaxed text-muted-foreground">
         <span className="font-semibold text-foreground">Дополнительно: </span>
-        <span className="font-mono text-foreground">Shift + 1..6</span> — выбор пресетов Anime4K,{" "}
+        <span className="font-mono text-foreground">Shift + 1..4</span> — выбор пресетов Anime4K,{" "}
         <span className="font-mono text-foreground">Shift + 0</span> — отключение фильтра,{" "}
         <span className="font-mono text-foreground">Esc</span> — отмена записи бинда.
       </div>
