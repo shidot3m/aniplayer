@@ -8,8 +8,9 @@ import {
   Play,
   RotateCcw,
   Trash2,
+  X,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
 import { type DownloadRequest, downloadRequestOf } from "@/shared/lib/downloadRequest";
@@ -30,6 +31,33 @@ import { useDownloadStore } from "../state/downloadStore";
 
 const NO_WATCHED_EPISODES: ReadonlySet<string> = new Set();
 
+/** One icon-only row action: the shared geometry, focus ring and the tone of its hover. */
+function RowAction({
+  label,
+  title,
+  onClick,
+  hoverClassName = "hover:bg-white/10 hover:text-foreground",
+  children,
+}: {
+  label: string;
+  title: string;
+  onClick: () => void;
+  hoverClassName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={title}
+      onClick={onClick}
+      className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${hoverClassName}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function DownloadedEpisodeRow({
   meta,
   release,
@@ -39,6 +67,7 @@ function DownloadedEpisodeRow({
   onPlay,
   onDelete,
   onRetry,
+  onCancel,
 }: {
   meta: DownloadedEpisodeMeta;
   release: Release | null;
@@ -48,6 +77,7 @@ function DownloadedEpisodeRow({
   onPlay: (meta: DownloadedEpisodeMeta, release: Release | null) => void;
   onDelete: (episodeId: string) => void;
   onRetry: (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => void;
+  onCancel: (episodeId: string) => void;
 }) {
   const isCompleted = meta.download_status === "COMPLETED";
   // A row the startup pass reconciled after its download died with the process (issue #78): it is
@@ -100,26 +130,33 @@ function DownloadedEpisodeRow({
       }
       actions={
         <>
+          {isDownloading && (
+            <RowAction
+              label={`Отменить загрузку эпизода ${meta.episode_ordinal}`}
+              title="Отменить загрузку"
+              onClick={() => onCancel(meta.episode_id)}
+            >
+              <X className="h-4 w-4" />
+            </RowAction>
+          )}
           {isInterrupted && (
-            <button
-              type="button"
-              aria-label={`Скачать заново эпизод ${meta.episode_ordinal}`}
-              onClick={() => onRetry(meta, request)}
+            <RowAction
+              label={`Скачать заново эпизод ${meta.episode_ordinal}`}
               title="Скачать заново"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-accent/10 hover:text-accent-soft"
+              onClick={() => onRetry(meta, request)}
+              hoverClassName="hover:bg-accent/10 hover:text-accent-soft"
             >
               <RotateCcw className="h-4 w-4" />
-            </button>
+            </RowAction>
           )}
-          <button
-            type="button"
-            aria-label="Удалить файл эпизода"
-            onClick={() => onDelete(meta.episode_id)}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-rose-500/10 hover:text-rose-400"
+          <RowAction
+            label="Удалить файл эпизода"
             title="Удалить эпизод с диска"
+            onClick={() => onDelete(meta.episode_id)}
+            hoverClassName="hover:bg-rose-500/10 hover:text-rose-400"
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </RowAction>
         </>
       }
       className="rounded-lg border border-border bg-surface/40 p-3 transition-colors duration-[var(--motion-hover)] hover:border-white/15 hover:bg-white/[0.04]"
@@ -153,6 +190,7 @@ function DownloadedReleaseCard({
   onDelete,
   onOpenFolder,
   onRetry,
+  onCancel,
 }: {
   releaseId: number;
   items: DownloadedEpisodeMeta[];
@@ -163,6 +201,7 @@ function DownloadedReleaseCard({
   onDelete: (episodeId: string) => void;
   onOpenFolder: (releaseId: number) => void;
   onRetry: (meta: DownloadedEpisodeMeta, request: DownloadRequest | null) => void;
+  onCancel: (episodeId: string) => void;
 }) {
   const preferredQuality = usePlayerStore((s) => s.preferredQuality);
   const title = release?.name?.main || `Аниме #${releaseId}`;
@@ -228,6 +267,7 @@ function DownloadedReleaseCard({
             onPlay={onPlay}
             onDelete={onDelete}
             onRetry={onRetry}
+            onCancel={onCancel}
           />
         ))}
       </div>
@@ -254,6 +294,7 @@ export function DownloadsView() {
     deleteDownloadedEpisode,
     openDownloadsFolder,
     retryDownload,
+    cancelDownload,
   } = useDownloadStore();
   const { openPlayer } = usePlayerStore();
 
@@ -364,6 +405,7 @@ export function DownloadsView() {
               onDelete={deleteDownloadedEpisode}
               onOpenFolder={openDownloadsFolder}
               onRetry={handleRetry}
+              onCancel={cancelDownload}
             />
           ))}
         </div>

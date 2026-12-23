@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BookmarksView } from "@/features/bookmarks";
+import { BookmarksView, useBookmarksViewStore } from "@/features/bookmarks";
 import { useCatalogStore } from "@/features/catalog";
 import { BOOKMARK_CATEGORIES } from "@/shared/lib/releaseUtils";
 import type { BookmarkCategory, BookmarkItem, Release } from "@/shared/types";
@@ -21,6 +21,7 @@ function emptyBookmarks(): Record<BookmarkCategory, BookmarkItem[]> {
 
 afterEach(() => {
   useCatalogStore.setState({ bookmarks: emptyBookmarks() });
+  useBookmarksViewStore.setState({ activeCategory: "WATCHING" });
 });
 
 describe("BookmarksView", () => {
@@ -59,5 +60,22 @@ describe("BookmarksView", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Любимое/ }));
 
     expect(screen.getByText("В категории «Любимое» пока пусто")).toBeDefined();
+  });
+
+  it("keeps the selected category after leaving and returning", () => {
+    useCatalogStore.setState({
+      bookmarks: { ...emptyBookmarks(), PLANNED: [bookmark("PLANNED", release(2, "Bravo"))] },
+    });
+
+    const first = render(<BookmarksView onSelectRelease={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^В планах/ }));
+    first.unmount();
+
+    render(<BookmarksView onSelectRelease={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: /^В планах/ }).getAttribute("data-state")).toBe(
+      "active",
+    );
+    expect(screen.getByRole("img", { name: "Bravo" })).toBeDefined();
   });
 });

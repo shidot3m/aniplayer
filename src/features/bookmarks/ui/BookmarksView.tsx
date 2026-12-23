@@ -8,6 +8,7 @@ import type { BookmarkCategory, Release } from "@/shared/types";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { useBookmarksViewStore } from "../state/bookmarksViewStore";
 
 interface BookmarksViewProps {
   onSelectRelease: (release: Release) => void;
@@ -15,14 +16,15 @@ interface BookmarksViewProps {
 
 /**
  * The Bookmarks screen: one tab per Bookmark category with its count, the poster
- * grid of the selected category and the category's empty state. The shared Tabs
- * keep the selection and the sliding indicator; the cards are the same AnimeCard
- * as the catalog, so a bookmark can be opened, moved or removed in place.
+ * grid of the selected category and the category's empty state. The selection is
+ * view state in `useBookmarksViewStore`, so it survives leaving the screen, and
+ * the shared Tabs draw it with the sliding indicator; the cards are the same
+ * AnimeCard as the catalog, so a bookmark can be opened, moved or removed in place.
  */
 export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
   const { bookmarks } = useCatalogStore();
   const { showScreen } = useShellStore();
-  const [activeCategory, setActiveCategory] = useState<BookmarkCategory>("WATCHING");
+  const { activeCategory, setActiveCategory } = useBookmarksViewStore();
   const [query, setQuery] = useState("");
 
   const currentList = bookmarks[activeCategory] || [];
