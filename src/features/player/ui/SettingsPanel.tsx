@@ -131,7 +131,7 @@ export function SettingsPanel() {
 
       {/* Toggles */}
       <div className="space-y-2 pt-1 text-[11px]">
-        <div className="flex items-center justify-between text-foreground hover:text-white">
+        <div className="flex items-center justify-between text-foreground">
           <span>Пропуск OP / ED</span>
           <Switch
             checked={autoSkipOpEd}
@@ -140,7 +140,7 @@ export function SettingsPanel() {
           />
         </div>
 
-        <div className="flex items-center justify-between text-foreground hover:text-white">
+        <div className="flex items-center justify-between text-foreground">
           <span>Автопереход к след. серии</span>
           <Switch
             checked={autoplayNext}

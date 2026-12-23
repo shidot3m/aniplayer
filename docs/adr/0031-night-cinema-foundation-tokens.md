@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 
-Status: accepted. Amends ADR 0018: the accent becomes the runtime autocolor value (the prototype's amber until the artwork palette module lands) and status/fact plates return on posters. The motion values are ADR 0021's charter, encoded as tokens. Amended 2026-12-23 ([#117](https://github.com/shidot3m/aniplayer/issues/117)): the artwork palette module has landed (ADR 0032), the legacy rose palette and the slate overrides are removed, and every screen reads the semantic layer.
+Status: accepted. Amends ADR 0018: the accent becomes the runtime autocolor value (the prototype's amber until the artwork palette module lands) and status/fact plates return on posters. The motion values are ADR 0021's charter, encoded as tokens. Amended 2026-12-23 ([#117](https://github.com/shidot3m/aniplayer/issues/117)): the artwork palette module has landed (ADR 0032), the legacy rose palette and the slate overrides are removed, and the screens take their ink and accent from the semantic layer.
 
 ## Context
 
@@ -35,7 +35,7 @@ ADR 0018 set the night-cinema direction and ADR 0021 amended its motion charter,
 
 The migration is complete: no screen keeps the rose utilities, and `src/index.css` declares neither the rose nor the slate palette entries. What took their place:
 
-- A failed or destructive state reads the crimson pair of ADR 0018: `--color-highlight` (`#e5487a`, the lightened shade measured for small text on dark) for error and destructive text, `--color-crimson` for a failed progress fill, and `bg-crimson/10` for a destructive hover tint.
+- Failed and destructive text reads the crimson pair of ADR 0018: `--color-highlight` (`#e5487a`, the lightened shade measured for small text on dark) for error and destructive text, `--color-crimson` for a failed progress fill, and `bg-crimson/10` for a destructive hover tint. The filled destructive button keeps its red utility: a status hue distinct from the crimson that marks progress and current states.
 - Slate utilities became the semantic ink steps: `foreground` for primary labels and the current timecode, `muted-foreground` for quiet chrome, `faint` for placeholders.
 - The scrollbar track no longer hardcodes the old ground; it mixes `--color-background`.
 - `tests/test_palette_policy.test.ts` fails if `rose-`, `#e11d48` or `#090a0f` reappears anywhere under `src`, and self-checks that each detector still matches its retired value.

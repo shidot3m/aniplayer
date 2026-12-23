@@ -3,13 +3,13 @@ import { join, relative } from "node:path";
 
 export const SRC_DIR = join(import.meta.dirname, "../../src");
 
-/** Every TypeScript source file under `dir`, recursively. */
-export function listSourceFiles(dir: string = SRC_DIR): string[] {
+/** Every file under `dir` whose name matches `pattern`, recursively. */
+export function listSourceFiles(dir: string = SRC_DIR, pattern: RegExp = /\.(ts|tsx)$/): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) files.push(...listSourceFiles(full));
-    else if (/\.(ts|tsx)$/.test(entry)) files.push(full);
+    if (statSync(full).isDirectory()) files.push(...listSourceFiles(full, pattern));
+    else if (pattern.test(entry)) files.push(full);
   }
   return files;
 }
