@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { SettingsMenu } from "@/features/player/ui/SettingsMenu";
+import { SettingsPanel } from "@/features/player/ui/SettingsPanel";
 import { Switch } from "../src/shared/ui/switch";
 
 function ControlledSwitch() {
@@ -39,11 +39,9 @@ describe("shadcn Switch Component", () => {
   });
 });
 
-describe("SettingsMenu Switch Integration", () => {
-  it("renders Switch components in SettingsMenu when opened", () => {
-    render(<SettingsMenu />);
-    const trigger = screen.getByTitle("Настройки плеера");
-    fireEvent.click(trigger);
+describe("Settings switch integration", () => {
+  it("renders Switch components in the settings panel", () => {
+    render(<SettingsPanel />);
 
     const switches = screen.getAllByRole("switch");
     expect(switches.length).toBe(3);

@@ -39,6 +39,10 @@
   --color-muted: #1e202e;
   --color-muted-foreground: #94a3b8;
   --color-border: rgba(255, 255, 255, 0.08);
+  /* Player accents (ADR 0021): crimson is progress and current states, the
+     lightened pink marks the OP/ED zones and small accent text. */
+  --color-crimson: #a4133c;
+  --color-highlight: #e5487a;
   /* Motion charter of ADR 0021: strong ease-out for surfaces and the drawer
      curve; the durations live on :root next to the accent. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
@@ -204,6 +208,25 @@ body {
   animation: panel-in var(--motion-surface) var(--ease-out-strong);
 }
 
+/* A player chrome surface grows from its trigger (ADR 0021): scale + opacity, never
+   the whole overlay. Reduced motion keeps the fade and drops the scale. */
+@keyframes player-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.player-panel-enter {
+  animation: player-panel-in 180ms var(--ease-out-strong);
+}
+
+@keyframes player-panel-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A toast mounts through a transition, not keyframes, so a rapid new toast
    retargets from the current value instead of restarting. */
 .toast-enter {
@@ -278,6 +301,11 @@ body {
   .screen-enter,
   .panel-enter {
     animation: none;
+  }
+
+  /* Reduced motion keeps the fade and drops the scale (ADR 0021). */
+  .player-panel-enter {
+    animation: player-panel-fade 180ms var(--ease-out-strong);
   }
 
   .toast-enter {

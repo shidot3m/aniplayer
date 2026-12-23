@@ -11,6 +11,8 @@ interface PlayerUiState {
   isSettingsOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  /** Closes whichever chrome surface is open, for the scrim, Esc and the panels. */
+  closeChrome: () => void;
 }
 
 export const usePlayerUiStore = create<PlayerUiState>((set) => ({
@@ -20,4 +22,10 @@ export const usePlayerUiStore = create<PlayerUiState>((set) => ({
     set(open ? { isDrawerOpen: true, isSettingsOpen: false } : { isDrawerOpen: false }),
   setSettingsOpen: (open) =>
     set(open ? { isSettingsOpen: true, isDrawerOpen: false } : { isSettingsOpen: false }),
+  closeChrome: () => set({ isDrawerOpen: false, isSettingsOpen: false }),
 }));
+
+/** One answer to "is a chrome surface open", so the chrome and the scrim cannot disagree. */
+export function useIsChromePanelOpen(): boolean {
+  return usePlayerUiStore((state) => state.isDrawerOpen || state.isSettingsOpen);
+}

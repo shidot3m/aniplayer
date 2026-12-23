@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { PlayerHotkeysConfig } from "@/shared/types";
 import { usePlayerStore } from "../state/playerStore";
 import { ANIME4K_PRESETS } from "../state/playerStoreDefaults";
+import { usePlayerUiStore } from "../state/playerUiStore";
 
 export interface UsePlayerHotkeysProps {
   onUserActivity: () => void;
@@ -93,7 +94,12 @@ function handlePlayerKey(e: KeyboardEvent, p: UsePlayerHotkeysProps, hk: PlayerH
     p.toggleFullscreen();
   } else if (code === "Escape") {
     e.preventDefault();
-    if (p.isFullscreen) {
+    // A chrome surface is the innermost thing Escape can close: it never reaches
+    // fullscreen or the player itself while the settings panel or the drawer is open.
+    const chrome = usePlayerUiStore.getState();
+    if (chrome.isDrawerOpen || chrome.isSettingsOpen) {
+      chrome.closeChrome();
+    } else if (p.isFullscreen) {
       p.exitFullscreen?.();
     } else if (p.onBack) {
       p.onBack();

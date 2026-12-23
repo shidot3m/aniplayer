@@ -78,12 +78,9 @@ export default function App() {
           release={currentRelease}
           episode={currentEpisode}
           onBack={async () => {
+            // Returning to the screen the player was opened from: the shell screen is
+            // untouched while the player is open, so closing is the whole policy.
             await closePlayer();
-            if (selectedRelease) {
-              showDetails();
-            } else {
-              showScreen("home");
-            }
           }}
           onGoToRelease={async () => {
             setSelectedRelease(currentRelease);

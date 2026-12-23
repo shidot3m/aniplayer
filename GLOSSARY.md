@@ -143,7 +143,7 @@ A small label stating a fact about content: the format («ТВ»), the year, the
 _Avoid_: badge, chip, tag, pill
 
 **Timecode**:
-Playback position and Episode duration read as `mm:ss` — in the player's bottom bar, on the resume card and on the episode rows. The single tabular-numeral treatment across every duration and Ordinal is part of the night-cinema direction and is not in the current build.
+Playback position and Episode duration read as `mm:ss` — at the edges of the player's seek island, on the resume card and on the episode rows. The single tabular-numeral treatment across every duration and Ordinal is part of the night-cinema direction.
 _Avoid_: mono labels, code font, counters
 
 **Control island**:
@@ -155,11 +155,11 @@ The dim layer laid over the playing frame while the settings surface or the epis
 _Avoid_: blur overlay, backdrop, veil, frosted screen
 
 **Transport**:
-The player's command module (`playerTransport.ts`): play, pause, seek, Volume and Speed, and the only path from the UI, the hotkeys and the bottom bar to the Playback session. It moves the session; it does not hold its position.
+The player's command module (`playerTransport.ts`): play, pause, seek, Volume and Speed, and the only path from the UI, the hotkeys and the Control islands to the Playback session. It moves the session; it does not hold its position.
 _Avoid_: controls, playback controller
 
 **Player chrome state**:
-What the player's chrome has open — the Episode drawer and the settings menu — owned by `playerUiStore`. Opening it re-renders only the surfaces that read it, never the Transport, and it never reaches the Playback session.
+What the player's chrome has open — the Episode drawer and the settings panel — owned by `playerUiStore`. Opening it re-renders only the surfaces that read it, never the Transport, and it never reaches the Playback session.
 _Avoid_: overlay state, modal state
 
 **Poster**:

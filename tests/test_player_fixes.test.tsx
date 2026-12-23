@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCatalogStore } from "@/features/catalog";
 import { ContinueWatching } from "@/features/continue-watching";
-import { SettingsMenu } from "@/features/player/ui/SettingsMenu";
+import { SettingsPanel } from "@/features/player/ui/SettingsPanel";
 import { ReleaseDetails } from "@/features/release";
 import type { HistoryItem, Release } from "@/shared/types";
 
@@ -139,10 +139,7 @@ describe("User Bug Fixes Verification", () => {
   });
 
   it("settings menu in player only has upscale on/off toggle and no preset list", () => {
-    render(<SettingsMenu />);
-
-    // Open the dropdown menu
-    fireEvent.click(screen.getByTitle("Настройки плеера"));
+    render(<SettingsPanel />);
 
     // Must have the on/off switch for upscale
     const upscaleSwitch = screen.getByRole("switch", { name: /апскейлер/i });

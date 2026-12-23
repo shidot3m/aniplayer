@@ -25,15 +25,12 @@ export const Slider: React.FC<SliderProps> = ({
   return (
     <div
       className={cn(
-        "relative flex w-full touch-none select-none items-center py-2 group cursor-pointer",
+        "relative flex w-full touch-none select-none items-center py-2 cursor-pointer",
         className,
       )}
     >
-      <div className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/20 group-hover:h-2 transition-all">
-        <div
-          className="h-full bg-rose-500 rounded-full transition-all"
-          style={{ width: `${percentage}%` }}
-        />
+      <div className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/20">
+        <div className="h-full rounded-full bg-rose-500" style={{ width: `${percentage}%` }} />
       </div>
       <input
         type="range"

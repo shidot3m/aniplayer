@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SeekBar } from "@/features/player/ui/SeekBar";
 import { getAvailableQualities, resolveEpisodeQuality } from "@/shared/lib/episode";
@@ -45,8 +45,8 @@ describe("Quality Selection & Clamping", () => {
 });
 
 describe("SeekBar Timeline Markers (OP/ED)", () => {
-  it("renders opening (amber) and ending (indigo) timeline markers with tooltips", () => {
-    const { container } = render(
+  it("draws the opening and ending zones from the given timecodes", () => {
+    render(
       <SeekBar
         currentTime={100}
         duration={1440} // 24 minutes
@@ -56,14 +56,40 @@ describe("SeekBar Timeline Markers (OP/ED)", () => {
       />,
     );
 
-    // Opening block (amber-400)
-    const opBlock = container.querySelector(".bg-amber-400\\/80");
-    expect(opBlock).toBeDefined();
-    expect(opBlock?.getAttribute("title")).toBe("Опенинг");
+    const opBlock = screen.getByTestId("seekbar-opening-marker");
+    expect(opBlock.getAttribute("title")).toBe("Опенинг");
+    expect(opBlock.getAttribute("style")).toContain("left: 4.1666");
+    expect(opBlock.getAttribute("style")).toContain("width: 6.25");
 
-    // Ending block (indigo-400)
-    const edBlock = container.querySelector(".bg-indigo-400\\/80");
-    expect(edBlock).toBeDefined();
-    expect(edBlock?.getAttribute("title")).toBe("Эндинг");
+    const edBlock = screen.getByTestId("seekbar-ending-marker");
+    expect(edBlock.getAttribute("title")).toBe("Эндинг");
+    expect(edBlock.getAttribute("style")).toContain("left: 90.2777");
+    expect(edBlock.getAttribute("style")).toContain("width: 6.25");
+  });
+
+  it("draws no zone when the episode has no Skip timecode", () => {
+    render(<SeekBar currentTime={100} duration={1440} onSeek={vi.fn()} />);
+
+    expect(screen.queryByTestId("seekbar-opening-marker")).toBeNull();
+    expect(screen.queryByTestId("seekbar-ending-marker")).toBeNull();
+  });
+
+  it("paints the zones over the played progress so they stay visible", () => {
+    const { container } = render(
+      <SeekBar
+        currentTime={1400}
+        duration={1440}
+        opening={{ start: 60, stop: 150 }}
+        ending={{ start: 1300, stop: 1390 }}
+        onSeek={vi.fn()}
+      />,
+    );
+
+    const progress = container.querySelector('[data-testid="seekbar-progress"]');
+    const opBlock = screen.getByTestId("seekbar-opening-marker");
+    expect(progress).not.toBeNull();
+    expect(
+      (progress as Element).compareDocumentPosition(opBlock) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

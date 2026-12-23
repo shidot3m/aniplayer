@@ -7,11 +7,9 @@ import { useAutoHide, useFullscreen } from "../hooks/usePlayerOverlayState";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
 import { useIsPlaying } from "../state/playerTransport";
-import { usePlayerUiStore } from "../state/playerUiStore";
-import { EpisodeDrawer } from "./EpisodeDrawer";
-import { PlayerBottomBar } from "./PlayerBottomBar";
-import { PlayerSkipToasts } from "./PlayerSkipToasts";
-import { PlayerTopBar } from "./PlayerTopBar";
+import { useIsChromePanelOpen, usePlayerUiStore } from "../state/playerUiStore";
+import { PlayerBottomChrome } from "./PlayerBottomChrome";
+import { PlayerTitleIsland } from "./PlayerTitleIsland";
 import { PlayerVideoViewport } from "./PlayerVideoViewport";
 
 interface PlayerOverlayProps {
@@ -30,8 +28,9 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
   const playEpisode = usePlayerStore((state) => state.playEpisode);
   const { active: isEnhancementActive } = useEnhancement();
 
-  const isDrawerOpen = usePlayerUiStore((state) => state.isDrawerOpen);
-  const { isVisible, handleUserActivity } = useAutoHide(isPlaying, isDrawerOpen);
+  const isPanelOpen = useIsChromePanelOpen();
+  const closeChrome = usePlayerUiStore((state) => state.closeChrome);
+  const { isVisible, handleUserActivity } = useAutoHide(isPlaying, isPanelOpen);
   const { isFullscreen, toggleFullscreen, exitFullscreen, exitFullscreenSideEffect } =
     useFullscreen();
 
@@ -84,36 +83,44 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
         onToggleFullscreen={toggleFullscreen}
       />
 
-      <PlayerTopBar isVisible={isVisible} release={release} onBack={handleBack} />
+      {/* Frame scrim: dims the picture, never blurs it, and sits under the chrome so the
+          islands stay clickable while a panel is open. */}
+      {isPanelOpen && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Закрыть панель плеера"
+          onClick={closeChrome}
+          className="fixed inset-0 z-20 cursor-default bg-black/40"
+        />
+      )}
 
-      <PlayerSkipToasts
-        autoSkipOpEd={autoSkipOpEd}
-        isInsideOpening={isInsideOpening}
-        isInsideEnding={isInsideEnding}
-        openingStop={episode.opening?.stop}
-        endingStop={episode.ending?.stop}
-        isAutoplayCountdown={isAutoplayCountdown}
-        timeLeft={timeLeft}
-        onSeek={handleSeek}
-        onNext={handleNext}
-      />
-
-      <PlayerBottomBar
+      <PlayerTitleIsland
         isVisible={isVisible}
-        episode={episode}
-        hasPrev={hasPrev}
-        hasNext={hasNext}
-        isFullscreen={isFullscreen}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onToggleFullscreen={toggleFullscreen}
+        release={release}
+        onBack={handleBack}
         onGoToRelease={handleGoToRelease}
       />
 
-      <EpisodeDrawer
+      <PlayerBottomChrome
+        isVisible={isVisible}
         release={release}
-        currentEpisode={episode}
+        episode={episode}
         watchedEpIds={watchedEpIds}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
+        isFullscreen={isFullscreen}
+        toast={{
+          autoSkipOpEd,
+          isInsideOpening,
+          isInsideEnding,
+          isAutoplayCountdown,
+          timeLeft,
+        }}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onToggleFullscreen={toggleFullscreen}
+        onSeek={handleSeek}
         onSelectEpisode={(ep) => playEpisode(release, ep)}
       />
     </div>
