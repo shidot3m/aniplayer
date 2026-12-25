@@ -24,6 +24,8 @@
     "src",
     "tests",
     "experiments/upscale/webgpu/parity.ts",
+    "experiments/upscale/q0/bench.ts",
+    "experiments/upscale/q0/pipeline.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]

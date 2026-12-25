@@ -154,6 +154,10 @@ cargo test --locked --test test_artwork --test test_db --test test_download_queu
   ArtCNN Chroma и ERANet N12/N16, конвертация в ONNX в FP32 и отчёт паритета PyTorch против
   ONNX Runtime; одна команда `python experiments/upscale/models/export_models.py`
   (см. README стенда).
+- `experiments/upscale/q0/` — стенд замера полного NN-пайплайна Q0 Balanced на клипе корпуса:
+  времена по стадиям p50/p95/p99, ожидание очереди, холодный старт, пик VRAM по `nvidia-smi`
+  и решение полный кадр / тайлинг; одна команда `python experiments/upscale/q0/run_bench.py`
+  (см. README стенда).
 
 ## Структура
 
@@ -165,7 +169,7 @@ src/shared/          Общие ui-компоненты, утилиты и до�
 src-tauri/           Rust-бэкенд: API-клиент, БД, HLS-загрузки, валидация источника, IPC-команды
 tests/               фронтенд-тесты (Vitest); границы фичер проверяет test_feature_boundaries.test.ts
 scripts/             упаковка portable-канала, проверка релизного набора, замеры каталога, запуск Tauri и cargo из MSYS-шеллов
-experiments/         экспериментальные стенды вне кода приложения (апскейл: экспорт моделей, паритет PyTorch/ONNX)
+experiments/         экспериментальные стенды вне кода приложения (апскейл: экспорт моделей, паритет PyTorch/ONNX, замер Q0)
 docs/                архитектура, ADR, схема AniLiberty API, заметки по Anime4K, инструкции для агентов
 GLOSSARY.md          доменный словарь
 AGENTS.md            правила работы агентов

@@ -1,0 +1,268 @@
+{
+  "generated_at": "2026-12-25T10:42:50+00:00",
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "driver": "591.86",
+    "memory_total": "8188 MiB"
+  },
+  "timing_method": "queue-completion",
+  "args": {
+    "frames": 10,
+    "warmup": 1,
+    "route": "both",
+    "budget_ms": 28.0,
+    "vram_margin_mib": 512.0
+  },
+  "device": {
+    "features": [
+      "core-features-and-limits"
+    ],
+    "shaderF16": false,
+    "timestampQuery": true,
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "lovelace",
+      "description": ""
+    },
+    "limits": {
+      "maxStorageBufferBindingSize": 2147483644,
+      "maxBufferSize": 2147483648
+    }
+  },
+  "clip": "panorama-city",
+  "budget_ms": 28.0,
+  "routes": [
+    {
+      "route": "720p",
+      "input": {
+        "width": 1280,
+        "height": 720
+      },
+      "output": {
+        "width": 2560,
+        "height": 1440
+      },
+      "cold_start_ms": 12416,
+      "cold_start_steps_ms": {
+        "adapter": 205.8,
+        "device": 26.9,
+        "graphs_and_weights": 32.1,
+        "pipelines_and_buffers": 5.2,
+        "clip_load": 279.6,
+        "first_frame": 11865
+      },
+      "frame_count": 10,
+      "summary": {
+        "count": 10,
+        "stages": {
+          "rgb_to_ycbcr": {
+            "gpu_ms": {
+              "p50": 3.75,
+              "p95": 4.87,
+              "p99": 5.374
+            }
+          },
+          "chroma": {
+            "gpu_ms": {
+              "p50": 10516.95,
+              "p95": 10533.4,
+              "p99": 10535.56
+            }
+          },
+          "compose_rgb": {
+            "gpu_ms": {
+              "p50": 3.5,
+              "p95": 3.92,
+              "p99": 4.064
+            }
+          },
+          "n12": {
+            "gpu_ms": {
+              "p50": 1173.95,
+              "p95": 1191.885,
+              "p99": 1192.137
+            }
+          },
+          "present": {
+            "gpu_ms": {
+              "p50": 3.4,
+              "p95": 4.11,
+              "p99": 4.182
+            }
+          }
+        },
+        "gpu_total_ms": {
+          "p50": 11701.35,
+          "p95": 11734.095,
+          "p99": 11735.139
+        },
+        "queue_wait_ms": {
+          "p50": 2.35,
+          "p95": 4.04,
+          "p99": 4.328
+        },
+        "wall_ms": {
+          "p50": 11716.4,
+          "p95": 11746.995,
+          "p99": 11748.759
+        }
+      },
+      "vram": {
+        "baseline_mib": 1761.0,
+        "peak_mib": 3524.0,
+        "delta_mib": 1763.0,
+        "total_mib": 8188.0,
+        "sample_count": 1330,
+        "interval_ms": 50.0
+      },
+      "peak_buffers_mib": 1448.9,
+      "decision": {
+        "mode": "tiling",
+        "reason": "тайлинг по замерам: p95 11734.1 мс > бюджета 28.0 мс",
+        "evidence": {
+          "p95_ms": 11734.095,
+          "budget_ms": 28.0,
+          "peak_vram_mib": 3524.0,
+          "total_vram_mib": 8188.0,
+          "vram_margin_mib": 512.0
+        }
+      },
+      "output_probe": {
+        "non_blank": true,
+        "hash": "c9504790"
+      },
+      "device": {
+        "features": [
+          "core-features-and-limits"
+        ],
+        "shaderF16": false,
+        "timestampQuery": true,
+        "adapter": {
+          "vendor": "nvidia",
+          "architecture": "lovelace",
+          "description": ""
+        },
+        "limits": {
+          "maxStorageBufferBindingSize": 2147483644,
+          "maxBufferSize": 2147483648
+        }
+      }
+    },
+    {
+      "route": "1080p",
+      "input": {
+        "width": 1920,
+        "height": 1080
+      },
+      "output": {
+        "width": 3840,
+        "height": 2160
+      },
+      "cold_start_ms": 27718.1,
+      "cold_start_steps_ms": {
+        "adapter": 81.8,
+        "device": 34.6,
+        "graphs_and_weights": 37.2,
+        "pipelines_and_buffers": 4.8,
+        "clip_load": 226,
+        "first_frame": 27332.3
+      },
+      "frame_count": 10,
+      "summary": {
+        "count": 10,
+        "stages": {
+          "rgb_to_ycbcr": {
+            "gpu_ms": {
+              "p50": 7.2,
+              "p95": 9.34,
+              "p99": 9.628
+            }
+          },
+          "chroma": {
+            "gpu_ms": {
+              "p50": 24369.55,
+              "p95": 24374.825,
+              "p99": 24375.365
+            }
+          },
+          "compose_rgb": {
+            "gpu_ms": {
+              "p50": 2.85,
+              "p95": 5.555,
+              "p99": 7.031
+            }
+          },
+          "n12": {
+            "gpu_ms": {
+              "p50": 2711.2,
+              "p95": 2761.505,
+              "p99": 2787.821
+            }
+          },
+          "present": {
+            "gpu_ms": {
+              "p50": 4.45,
+              "p95": 5.765,
+              "p99": 5.873
+            }
+          }
+        },
+        "gpu_total_ms": {
+          "p50": 27097.85,
+          "p95": 27141.505,
+          "p99": 27159.181
+        },
+        "queue_wait_ms": {
+          "p50": 3.15,
+          "p95": 5.375,
+          "p99": 6.275
+        },
+        "wall_ms": {
+          "p50": 27124.1,
+          "p95": 27169.095,
+          "p99": 27182.379
+        }
+      },
+      "vram": {
+        "baseline_mib": 2047.0,
+        "peak_mib": 5375.0,
+        "delta_mib": 3328.0,
+        "total_mib": 8188.0,
+        "sample_count": 3304,
+        "interval_ms": 50.0
+      },
+      "peak_buffers_mib": 3255.1,
+      "decision": {
+        "mode": "tiling",
+        "reason": "тайлинг по замерам: p95 27141.5 мс > бюджета 28.0 мс",
+        "evidence": {
+          "p95_ms": 27141.505,
+          "budget_ms": 28.0,
+          "peak_vram_mib": 5375.0,
+          "total_vram_mib": 8188.0,
+          "vram_margin_mib": 512.0
+        }
+      },
+      "output_probe": {
+        "non_blank": true,
+        "hash": "e8e458fa"
+      },
+      "device": {
+        "features": [
+          "core-features-and-limits"
+        ],
+        "shaderF16": false,
+        "timestampQuery": true,
+        "adapter": {
+          "vendor": "nvidia",
+          "architecture": "lovelace",
+          "description": ""
+        },
+        "limits": {
+          "maxStorageBufferBindingSize": 2147483644,
+          "maxBufferSize": 2147483648
+        }
+      }
+    }
+  ]
+}

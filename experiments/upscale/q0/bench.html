@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Q0 Balanced bench</title>
+    <style>
+      body { margin: 0; background: #101014; color: #e8e8ee; font: 14px system-ui; }
+      video, canvas { display: none; }
+      #status { padding: 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="status">measuring…</div>
+    <video id="clip" muted loop playsinline preload="auto"></video>
+    <canvas id="source"></canvas>
+    <canvas id="output"></canvas>
+    <script type="module" src="./bench.ts"></script>
+  </body>
+</html>

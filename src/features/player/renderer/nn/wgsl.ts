@@ -5,10 +5,15 @@
  * are always the dimensions of the tensor being read, so an elementwise pass and a
  * depth-to-space share the same convention. Everything is f32; there is no f16 path, which
  * is what makes the Q0 profile compute the same without the shader-f16 feature.
+ * Elementwise passes stride through the tensor in steps of 65535 workgroups x 64 threads,
+ * so full-size frames stay inside the WebGPU per-dimension workgroup limit.
  */
 
+/** One dispatch covers at most 65535 * 64 elements; longer tensors loop by this stride. */
+const STRIDE = "65535u * 64u";
+
 /** Uniform block shared by every pass; ops use the fields their pass documents. */
-const PARAMS = `
+export const PARAMS_WGSL = `
 struct Params {
   width: u32,
   height: u32,
@@ -73,12 +78,12 @@ const SILU = `
 
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x;
-  if (i >= params.width * params.height * params.channels) {
-    return;
+  let total = params.width * params.height * params.channels;
+  let stride = ${STRIDE};
+  for (var i = id.x; i < total; i = i + stride) {
+    let x = input[i];
+    output[i] = x / (1.0 + exp(-x));
   }
-  let x = input[i];
-  output[i] = x / (1.0 + exp(-x));
 }
 `;
 
@@ -91,11 +96,11 @@ const ADD = `
 
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x;
-  if (i >= params.width * params.height * params.channels) {
-    return;
+  let total = params.width * params.height * params.channels;
+  let stride = ${STRIDE};
+  for (var i = id.x; i < total; i = i + stride) {
+    output[i] = input[i] + other[i];
   }
-  output[i] = input[i] + other[i];
 }
 `;
 
@@ -107,14 +112,14 @@ const REPEAT_CHANNELS = `
 
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x;
   let plane = params.width * params.height;
-  if (i >= plane * params.outChannels) {
-    return;
-  }
+  let total = plane * params.outChannels;
+  let stride = ${STRIDE};
   let factor = u32(params.scale);
-  let channel = i / plane;
-  output[i] = input[(channel / factor) * plane + (i % plane)];
+  for (var i = id.x; i < total; i = i + stride) {
+    let channel = i / plane;
+    output[i] = input[(channel / factor) * plane + (i % plane)];
+  }
 }
 `;
 
@@ -126,22 +131,22 @@ const DEPTH_TO_SPACE = `
 
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x;
   let block = u32(params.scale);
   let w_in = params.width;
   let h_in = params.height;
   let w_out = w_in * block;
   let h_out = h_in * block;
-  if (i >= w_out * h_out * params.outChannels) {
-    return;
+  let total = w_out * h_out * params.outChannels;
+  let stride = ${STRIDE};
+  for (var i = id.x; i < total; i = i + stride) {
+    let x = i % w_out;
+    let y = (i / w_out) % h_out;
+    let c = i / (w_out * h_out);
+    let dx = x % block;
+    let dy = y % block;
+    let in_channel = c * block * block + dy * block + dx;
+    output[i] = input[in_channel * (w_in * h_in) + (y / block) * w_in + (x / block)];
   }
-  let x = i % w_out;
-  let y = (i / w_out) % h_out;
-  let c = i / (w_out * h_out);
-  let dx = x % block;
-  let dy = y % block;
-  let in_channel = c * block * block + dy * block + dx;
-  output[i] = input[in_channel * (w_in * h_in) + (y / block) * w_in + (x / block)];
 }
 `;
 
@@ -153,21 +158,21 @@ const CLIP = `
 
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let i = id.x;
-  if (i >= params.width * params.height * params.channels) {
-    return;
+  let total = params.width * params.height * params.channels;
+  let stride = ${STRIDE};
+  for (var i = id.x; i < total; i = i + stride) {
+    output[i] = clamp(input[i], params.low, params.high);
   }
-  output[i] = clamp(input[i], params.low, params.high);
 }
 `;
 
 export const NN_PASS_WGSL = {
-  conv: PARAMS + CONV,
-  silu: PARAMS + SILU,
-  add: PARAMS + ADD,
-  repeatChannels: PARAMS + REPEAT_CHANNELS,
-  depthToSpace: PARAMS + DEPTH_TO_SPACE,
-  clip: PARAMS + CLIP,
+  conv: PARAMS_WGSL + CONV,
+  silu: PARAMS_WGSL + SILU,
+  add: PARAMS_WGSL + ADD,
+  repeatChannels: PARAMS_WGSL + REPEAT_CHANNELS,
+  depthToSpace: PARAMS_WGSL + DEPTH_TO_SPACE,
+  clip: PARAMS_WGSL + CLIP,
 } as const;
 
 /** Every layer op is a pass, so the pass names are the layer names. */

@@ -70,6 +70,14 @@ _Avoid_: kernel, shader stage, op
 The FP32 precision profile of the NN upscaler: f32 weights and activations, the baseline Q1 (FP16) and INT8 are compared against. It runs without the shader-f16 feature.
 _Avoid_: baseline, default profile
 
+**Full frame**:
+Running an NN enhancement profile over the entire video frame in one dispatch set, without cutting it into tiles. Whether it fits is decided from measured per-stage p95 and peak VRAM; the WebGPU device limits and dispatch caps must also allow the frame's tensor planes.
+_Avoid_: whole image, uncropped pass
+
+**Tiling**:
+Splitting a frame into overlapping regions processed one after another so that an NN profile stays inside the frame-time and VRAM budgets when full frame does not fit.
+_Avoid_: cropping, chunks
+
 ### User state
 
 **Bookmark**:

@@ -31,14 +31,22 @@ export interface NnLayerDims {
   channels: number;
 }
 
+const MAX_WORKGROUPS = 65535;
+
 function ceilDiv(value: number, divisor: number): number {
   return Math.ceil(value / divisor);
+}
+
+function flatWorkgroups(elements: number): [number, number, number] {
+  // WGSL elementwise passes stride by MAX_WORKGROUPS * 64 until they cover the tensor.
+  return [Math.min(ceilDiv(elements, 64), MAX_WORKGROUPS), 1, 1];
 }
 
 /**
  * The dispatch grid for one layer. Conv threads are one output pixel and channel each
  * (8x8 pixel tiles, z over output channels); every other pass is flat, 64 threads a
- * workgroup. Depth-to-space keeps the element count, so it sizes like an elementwise pass.
+ * workgroup, capped at the WebGPU per-dimension limit. Depth-to-space keeps the element
+ * count, so it sizes like an elementwise pass.
  */
 export function workgroupsFor(layer: NnLayer, dims: NnLayerDims): [number, number, number] {
   switch (layer.op) {
@@ -47,10 +55,10 @@ export function workgroupsFor(layer: NnLayer, dims: NnLayerDims): [number, numbe
     case "silu":
     case "add":
     case "clip":
-      return [ceilDiv(dims.width * dims.height * dims.channels, 64), 1, 1];
+      return flatWorkgroups(dims.width * dims.height * dims.channels);
     case "repeatChannels":
-      return [ceilDiv(dims.width * dims.height * dims.channels * layer.factor, 64), 1, 1];
+      return flatWorkgroups(dims.width * dims.height * dims.channels * layer.factor);
     case "depthToSpace":
-      return [ceilDiv(dims.width * dims.height * dims.channels, 64), 1, 1];
+      return flatWorkgroups(dims.width * dims.height * dims.channels);
   }
 }
