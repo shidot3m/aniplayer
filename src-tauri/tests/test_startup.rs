@@ -121,6 +121,43 @@ fn database_survives_application_restart() {
 }
 
 #[test]
+fn update_backup_keeps_progress_and_bookmarks_even_if_the_next_backup_fails() {
+    let dir = unique_temp_dir("updater");
+    let path = dir.join("data").join("aniplayer.db");
+    let db = startup::open_database(&path).unwrap();
+    let backup = path.with_file_name("aniplayer.pre-update.db");
+    db.save_bookmark(&bookmark(42)).unwrap();
+    db.backup_for_update(&backup).unwrap();
+    db.save_history(&HistoryItem {
+        release_id: 42,
+        episode_id: "ep-1".to_string(),
+        episode_ordinal: 1.0,
+        last_position: 520.0,
+        duration: 1420.0,
+        is_completed: false,
+        updated_at: None,
+    })
+    .unwrap();
+    db.backup_for_update(&backup).unwrap();
+    assert!(db.backup_for_update(&dir).is_err());
+    assert_eq!(db.get_bookmarks(None).unwrap()[0].release_id, 42);
+    drop(db);
+
+    let snapshot = startup::open_database(&backup).unwrap();
+    assert_eq!(snapshot.get_bookmarks(None).unwrap()[0].release_id, 42);
+    assert_eq!(
+        snapshot.get_continue_watching().unwrap()[0].last_position,
+        520.0
+    );
+    drop(snapshot);
+    std::fs::rename(&path, dir.join("original.db")).unwrap();
+    assert!(startup::open_database(&path).is_err());
+    assert!(!path.exists());
+    assert!(backup.is_file());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn database_open_failure_is_an_actionable_error_naming_the_path() {
     let dir = unique_temp_dir("dbfail");
     let blocking_file = dir.join("data").join("blocking-file");

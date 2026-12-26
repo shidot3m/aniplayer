@@ -42,6 +42,16 @@ pub fn open_database(path: &std::path::Path) -> Result<Database, StartupError> {
         std::fs::create_dir_all(parent)
             .map_err(|e| context(format!("could not create the data folder: {e}")))?;
     }
+    let backup = path.with_file_name("aniplayer.pre-update.db");
+    if path.file_name() == Some(std::ffi::OsStr::new("aniplayer.db"))
+        && !path.try_exists().map_err(|e| context(e.to_string()))?
+        && backup.try_exists().map_err(|e| context(e.to_string()))?
+    {
+        return Err(context(format!(
+            "Database missing after update. Restore the backup from {} before starting.",
+            backup.display()
+        )));
+    }
     Database::new(path).map_err(|e| context(e.to_string()))
 }
 

@@ -18,6 +18,14 @@ impl Database {
         Ok(db)
     }
 
+    pub fn backup_for_update(&self, destination: &Path) -> Result<()> {
+        self.lock_conn()?.backup(
+            rusqlite::MAIN_DB,
+            destination,
+            None::<fn(rusqlite::backup::Progress)>,
+        )
+    }
+
     pub fn init_in_memory() -> Result<Self> {
         let conn = Connection::open_in_memory()?;
         let db = Self {

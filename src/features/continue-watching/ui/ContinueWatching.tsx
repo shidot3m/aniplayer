@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
+import { findBookmarkCategory } from "@/shared/lib/releaseUtils";
 import { useShellStore } from "@/shared/lib/shell";
 import type { HistoryItem, Release } from "@/shared/types";
 import { ContinueWatchingCard } from "./ContinueWatchingCard";
@@ -16,8 +17,14 @@ interface ContinueWatchingProps {
  * Episode. Without history, the catalog occupies the first row.
  */
 export function ContinueWatching({ onSelectRelease }: ContinueWatchingProps) {
-  const { history, hiddenContinue, cachedReleases, latestReleases, fetchReleaseDetails } =
-    useCatalogStore();
+  const {
+    history,
+    bookmarks,
+    hiddenContinue,
+    cachedReleases,
+    latestReleases,
+    fetchReleaseDetails,
+  } = useCatalogStore();
   const { playEpisode } = usePlayerStore();
 
   const releaseHistoryMap = useMemo(() => {
@@ -25,12 +32,14 @@ export function ContinueWatching({ onSelectRelease }: ContinueWatchingProps) {
     const hidden = new Set(hiddenContinue);
     for (const item of history || []) {
       if (hidden.has(item.release_id)) continue;
+      const category = findBookmarkCategory(bookmarks, item.release_id);
+      if (category && category !== "WATCHING") continue;
       const list = map.get(item.release_id) || [];
       list.push(item);
       map.set(item.release_id, list);
     }
     return map;
-  }, [history, hiddenContinue]);
+  }, [history, bookmarks, hiddenContinue]);
 
   useEffect(() => {
     for (const releaseId of releaseHistoryMap.keys()) {

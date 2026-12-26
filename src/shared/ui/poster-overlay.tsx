@@ -60,7 +60,7 @@ export function PosterOverlay({
   const plate = status && (
     <span
       className={cn(
-        "inline-flex max-w-full cursor-pointer min-w-0 items-center gap-[5px]",
+        "flex max-w-full cursor-pointer min-w-0 items-center gap-[5px]",
         PLATE,
         STATUS_STYLES[status.tone ?? "neutral"],
       )}

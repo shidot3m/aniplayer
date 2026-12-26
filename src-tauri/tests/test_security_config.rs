@@ -230,7 +230,7 @@ fn asset_protocol_is_enabled_and_granted_from_the_app_folder_at_startup() {
 ///
 /// [ADR 0014](../../docs/adr/0014-webview-is-the-only-playback-backend.md) is why the WebView is the backend.
 #[test]
-fn the_window_stack_is_a_single_opaque_window() {
+fn the_window_stack_is_a_single_custom_frame_window() {
     let config = app_config();
     let windows = &config.app.windows;
     assert_eq!(
@@ -240,7 +240,10 @@ fn the_window_stack_is_a_single_opaque_window() {
     );
     let main = &windows[0];
     assert_eq!(main.label, "main");
-    assert!(!main.transparent, "the main window carries the frame now");
+    assert!(
+        main.transparent,
+        "custom frame corners require transparency"
+    );
     assert!(
         !main.no_redirection_bitmap,
         "noRedirectionBitmap only serves a transparent window",
@@ -251,8 +254,8 @@ fn the_window_stack_is_a_single_opaque_window() {
     );
     assert_eq!(
         main.background_color,
-        Some(Color(9, 10, 15, 255)),
-        "the window opens in the app's own dark background instead of a transparent one",
+        Some(Color(0, 0, 0, 0)),
+        "the custom frame clears the corners",
     );
 }
 

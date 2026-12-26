@@ -18,6 +18,7 @@ import { useShellStore } from "@/shared/lib/shell";
 import { nextWatchTarget } from "@/shared/lib/watchProgress";
 import type { GenreItem, Release } from "@/shared/types";
 import { Header } from "./Header";
+import { smoothWheelRef } from "./smoothWheel";
 
 function enterScreen(node: HTMLDivElement | null) {
   if (!node) return;
@@ -122,7 +123,7 @@ export default function App() {
 
   return (
     <div className="flex h-full w-full flex-col bg-background text-foreground selection:bg-accent selection:text-background overflow-hidden">
-      <main className="relative flex-1 overflow-y-auto overflow-x-hidden">
+      <main ref={smoothWheelRef} className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <div className="heart-field">
           <Header onOpenSettings={() => setIsSettingsOpen(true)} />
           <div key={activeScreen} ref={enterScreen} className="relative">

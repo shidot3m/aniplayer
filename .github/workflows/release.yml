@@ -53,11 +53,15 @@ jobs:
 
       - name: Build both channels
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
           # One build produces both artifacts: the bare executable the portable archive is
           # packed from, and the per-user NSIS installer the bundler writes next to it.
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          bunx tauri build
+          if (!$env:TAURI_SIGNING_PRIVATE_KEY) { throw "Missing updater signing key" }
+          bunx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/package_portable.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -71,6 +75,15 @@ jobs:
             throw "tauri build did not produce $installer for the configured version $version"
           }
           Copy-Item $installer $env:INSTALLER_ASSET
+          if ($env:GITHUB_REF_TYPE -ne "tag") {
+            $signature = (Get-Content -Raw "$installer.sig").Trim()
+            if (!$signature) { throw "Missing NSIS signature" }
+            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/latest/$env:INSTALLER_ASSET"
+            @{
+              version = $version
+              platforms = @{ "windows-x86_64" = @{ url = $url; signature = $signature } }
+            } | ConvertTo-Json -Depth 4 | Set-Content latest.json -Encoding utf8NoBOM
+          }
 
       - name: Checksum the artifact set
         shell: pwsh
@@ -129,12 +142,12 @@ jobs:
                 --title "$title" --target "$GITHUB_SHA" --latest --notes "Publishing build..."
             fi
 
-            # The rolling release carries exactly this build's three files; anything else
+            # The rolling release carries exactly this build's four files; anything else
             # on it is an older build's artifact and would be a lie about the current one.
             while read -r asset; do
               [[ -z "$asset" ]] && continue
               case "$asset" in
-                "$PORTABLE_ASSET"|"$INSTALLER_ASSET"|"$SUMS_ASSET") ;;
+                "$PORTABLE_ASSET"|"$INSTALLER_ASSET"|"$SUMS_ASSET"|latest.json) ;;
                 *) gh release delete-asset "$release_tag" "$asset" --repo "$GITHUB_REPOSITORY" --yes ;;
               esac
             done < <(gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" --json assets \
@@ -142,6 +155,9 @@ jobs:
 
             gh release upload "$release_tag" --repo "$GITHUB_REPOSITORY" \
               "$PORTABLE_ASSET" "$INSTALLER_ASSET" "$SUMS_ASSET" --clobber
+
+            # Publish the manifest only after the signed installer is available.
+            gh release upload "$release_tag" --repo "$GITHUB_REPOSITORY" latest.json --clobber
 
             gh release edit "$release_tag" --repo "$GITHUB_REPOSITORY" \
               --title "$title" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
@@ -177,8 +193,13 @@ jobs:
           rm -rf "$dir" && mkdir -p "$dir"
           gh release download "$release_tag" --repo "$GITHUB_REPOSITORY" --dir "$dir"
           count=$(find "$dir" -maxdepth 1 -type f | wc -l)
-          if [[ "$count" -ne 3 ]]; then
-            echo "::error::$release_tag carries $count assets; the set is exactly three files"
+          expected=3
+          if [[ "$release_tag" == "latest" ]]; then
+            expected=4
+            cmp latest.json "$dir/latest.json"
+          fi
+          if [[ "$count" -ne "$expected" ]]; then
+            echo "::error::$release_tag carries $count assets; expected $expected files"
             find "$dir" -maxdepth 1 -type f
             exit 1
           fi

@@ -5,6 +5,8 @@ pub mod downloader;
 pub mod playback;
 pub mod startup;
 mod state;
+#[cfg(windows)]
+mod updates;
 
 pub use startup::StartupError;
 pub use state::AppState;
@@ -20,7 +22,10 @@ pub fn run() -> Result<(), StartupError> {
 
 fn run_with_state(state: AppState) -> Result<(), StartupError> {
     let downloads = state.app_dir.join("downloads");
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    let app = builder
         .plugin(tauri_plugin_opener::init())
         .manage(state)
         // The page reads a downloaded Episode through the asset protocol, and the protocol
@@ -34,9 +39,14 @@ fn run_with_state(state: AppState) -> Result<(), StartupError> {
             app.asset_protocol_scope()
                 .allow_directory(&downloads, true)
                 .map_err(|e| format!("could not open the downloads folder for playback: {e}"))?;
+            #[cfg(windows)]
+            if !cfg!(debug_assertions) && app.state::<AppState>().is_installed() {
+                updates::check(app.handle().clone());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::app::app_is_installed,
             commands::app::ping,
             commands::db::db_save_bookmark,
             commands::db::db_get_bookmarks,
@@ -69,8 +79,15 @@ fn run_with_state(state: AppState) -> Result<(), StartupError> {
             commands::app::app_is_fullscreen,
             commands::player::player_resolve_source,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .map_err(|e| StartupError::Run {
             reason: e.to_string(),
-        })
+        })?;
+    app.run(|_app, _event| {
+        #[cfg(windows)]
+        if let tauri::RunEvent::Exit = _event {
+            updates::install(_app);
+        }
+    });
+    Ok(())
 }

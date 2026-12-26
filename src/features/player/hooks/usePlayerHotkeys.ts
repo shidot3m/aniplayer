@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { PlayerHotkeysConfig } from "@/shared/types";
+import { playback } from "../renderer/playbackSession";
 import { usePlayerStore } from "../state/playerStore";
 import { ANIME4K_PRESETS } from "../state/playerStoreDefaults";
 import { usePlayerUiStore } from "../state/playerUiStore";
@@ -47,6 +48,7 @@ const TEXT_ENTRY_INPUT_TYPES = new Set([
 ]);
 
 function isTextEntry(target: EventTarget | null): boolean {
+  if (target instanceof HTMLElement && target.isContentEditable) return true;
   if (target instanceof HTMLTextAreaElement) return true;
   if (target instanceof HTMLInputElement) return TEXT_ENTRY_INPUT_TYPES.has(target.type);
   return false;
@@ -121,11 +123,48 @@ function handlePlayerKey(e: KeyboardEvent, p: UsePlayerHotkeysProps, hk: PlayerH
 }
 
 export function usePlayerHotkeys(p: UsePlayerHotkeysProps) {
+  const latest = useRef(p);
+  useEffect(() => {
+    latest.current = p;
+  }, [p]);
   const hotkeys = usePlayerStore((s) => s.hotkeys);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => handlePlayerKey(e, p, hotkeys);
+    let timer: number | undefined;
+    let boosted = false;
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+      if (boosted) playback.setSpeed(usePlayerStore.getState().speed);
+      boosted = false;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || hotkeys.togglePlay !== "Space" || isTextEntry(e.target)) {
+        handlePlayerKey(e, latest.current, hotkeys);
+        return;
+      }
+      e.preventDefault();
+      if (e.repeat || timer !== undefined) return;
+      latest.current.onUserActivity();
+      timer = window.setTimeout(() => {
+        boosted = true;
+        playback.setSpeed(2);
+      }, 300);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || timer === undefined) return;
+      const tap = !boosted;
+      reset();
+      if (tap) latest.current.togglePlay();
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [p, hotkeys]);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", reset);
+    return () => {
+      reset();
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", reset);
+    };
+  }, [hotkeys]);
 }

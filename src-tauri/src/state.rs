@@ -12,3 +12,9 @@ pub struct AppState {
     pub downloader: Arc<HlsDownloader>,
     pub app_dir: PathBuf,
 }
+
+impl AppState {
+    pub fn is_installed(&self) -> bool {
+        self.app_dir.join("uninstall.exe").is_file()
+    }
+}

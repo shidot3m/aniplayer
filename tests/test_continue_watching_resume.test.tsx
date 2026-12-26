@@ -61,6 +61,21 @@ describe("ContinueWatching resume position", () => {
     });
   });
 
+  it.each(["WATCHED", "PLANNED", "ABANDONED"] as const)(
+    "excludes %s despite saved progress",
+    (category) => {
+      useCatalogStore.setState({
+        history: [baseHistoryItem({ last_position: 76 })],
+        bookmarks: {
+          ...useCatalogStore.getState().bookmarks,
+          [category]: [{ release_id: mockRelease.id, category, release_data_json: "{}" }],
+        },
+      });
+      render(<ContinueWatching onSelectRelease={vi.fn()} />);
+      expect(screen.queryByText("Продолжить просмотр")).toBeNull();
+    },
+  );
+
   it("hides only the card until playback saves progress again", async () => {
     const history = [baseHistoryItem({ last_position: 76 })];
     useCatalogStore.setState({ history });

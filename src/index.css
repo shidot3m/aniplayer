@@ -417,6 +417,14 @@ body {
 }
 /* The hero's scrims: a vertical fade into the page and a left wash that keeps the
    title readable over any artwork; the glow is the runtime accent the artwork set. */
+.hero-scrim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/grain.png") repeat;
+  opacity: 0.035;
+}
+
 .hero-scrim {
   background:
     linear-gradient(

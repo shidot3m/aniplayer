@@ -205,6 +205,25 @@ describe("WebView playback", () => {
     expect(element.paused).toBe(false);
   });
 
+  it("boosts only while Space is held and restores the selected rate", async () => {
+    const { video } = await openPlayer();
+    const element = video();
+    await whenReady(element);
+    const rate = element.playbackRate;
+    const paused = element.paused;
+    vi.useFakeTimers();
+    try {
+      fireEvent.keyDown(window, { code: "Space" });
+      vi.advanceTimersByTime(310);
+      expect(element.playbackRate).toBe(2);
+      fireEvent.keyUp(window, { code: "Space" });
+      expect(element.playbackRate).toBe(rate);
+      expect(element.paused).toBe(paused);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("moves play/pause through the one transport, from the button and from the hotkey", async () => {
     const { video } = await openPlayer();
     const element = video();
@@ -215,6 +234,7 @@ describe("WebView playback", () => {
     expect(element.paused).toBe(true);
 
     fireEvent.keyDown(window, { code: "Space" });
+    fireEvent.keyUp(window, { code: "Space" });
     expect(usePlayerStore.getState().isPlaying).toBe(true);
     expect(element.paused).toBe(false);
   });

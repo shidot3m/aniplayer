@@ -101,7 +101,7 @@ The Episode to play next in a Release: the unfinished one at its saved position,
 _Avoid_: upcoming episode, following episode
 
 **Continue Watching**:
-The home-screen list of Releases with Watch progress, offering each one's Next Episode; a Release whose every Episode is watched leaves the list.
+The home-screen list of Releases with Watch progress and either no Bookmark or a WATCHING Bookmark, offering each one's Next Episode; a Release whose every Episode is watched leaves the list.
 _Avoid_: resume list, recent, in progress
 
 **Download**:

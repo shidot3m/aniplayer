@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Aniplayer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "com.aniplayer.app",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -33,6 +33,13 @@
       },
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
       "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost https: http://127.0.0.1:1420 ws://127.0.0.1:1420; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQxMzYzQjQxQjNFRTFDMDAKUldRQUhPNnpRVHMyUWVycEdiR2M0UjJkUEw0TzhkQUMvbTFaTklnRlREcEV0Tk1qdlY0SW9JdjkK",
+      "endpoints": ["https://github.com/shidot3m/aniplayer/releases/download/latest/latest.json"],
+      "windows": { "installMode": "passive" }
     }
   },
   "bundle": {

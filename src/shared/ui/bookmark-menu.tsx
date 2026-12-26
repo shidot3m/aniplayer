@@ -46,7 +46,7 @@ export function BookmarkMenu({
                 : triggerLabel
               : undefined
         }
-        className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex items-center rounded-lg focus-visible:ring-2 focus-visible:ring-accent"
       >
         {variant === "plate" ? (
           plate
