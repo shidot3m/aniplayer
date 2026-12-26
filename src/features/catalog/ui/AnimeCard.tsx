@@ -22,15 +22,15 @@ export function AnimeCard({ release, onClick }: AnimeCardProps) {
   const title = release.name.main;
 
   const episodes = release.episodes_total ?? release.episodes?.length ?? null;
-  const facts = release.type?.description ?? undefined;
+  const facts = [release.type?.description, episodes ? `${episodes} эп.` : null]
+    .filter(Boolean)
+    .join(" · ");
 
   const status: PosterOverlayStatus | undefined = currentCategory
     ? { label: CATEGORY_NAMES[currentCategory], tone: "accent" }
     : isWatched
       ? { label: "Просмотрено", tone: "success" }
-      : release.is_ongoing
-        ? { label: "Онгоинг", tone: "neutral" }
-        : undefined;
+      : undefined;
 
   return (
     <div className="group card-tone min-w-0">
@@ -53,11 +53,16 @@ export function AnimeCard({ release, onClick }: AnimeCardProps) {
           className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
         />
       </PosterOverlay>
-      <p className="mt-2 line-clamp-2 text-xs leading-snug text-foreground" title={title}>
+      <button
+        type="button"
+        onClick={onClick}
+        className="mt-[9px] line-clamp-2 w-full cursor-pointer text-left text-[12.5px] leading-[1.35] text-foreground"
+        title={title}
+      >
         {title}
-      </p>
-      <p className="mt-0.5 text-[11px] text-muted-foreground">
-        {[release.year, episodes !== null ? `${episodes} эп.` : null].filter(Boolean).join(" · ")}
+      </button>
+      <p className="mt-[3px] text-[11px] text-muted-foreground">
+        {[release.type?.description, release.year].filter(Boolean).join(" · ")}
       </p>
     </div>
   );

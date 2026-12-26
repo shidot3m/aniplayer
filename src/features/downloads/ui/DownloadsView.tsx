@@ -356,12 +356,12 @@ export function DownloadsView() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div className="screen-main">
       {/* Top Banner */}
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">Загрузки</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <h1 className="screen-heading">Загрузки</h1>
+          <p className="screen-caption">
             {completedEpisodes.length} серий • {formatBytes(totalSize)} на диске
           </p>
         </div>

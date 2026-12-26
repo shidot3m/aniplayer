@@ -79,7 +79,8 @@ export class Anime4kRenderer {
   private videoFrameCallbackId = 0;
   private destroyed = false;
   private forceRender = true;
-  private targetChanged = false;
+  private resizeTimer?: number;
+  private target: { width: number; height: number } | null = null;
   private firstFrameResolve: (() => void) | null = null;
 
   constructor(video: HTMLVideoElement, canvas: HTMLCanvasElement, preset: string) {
@@ -121,6 +122,7 @@ export class Anime4kRenderer {
       this.video.cancelVideoFrameCallback(this.videoFrameCallbackId);
     }
     window.removeEventListener("resize", this.onResize);
+    window.clearTimeout(this.resizeTimer);
     this.video.removeEventListener("seeked", this.onSeeked);
     this.inputTexture?.destroy();
     this.inputTexture = null;
@@ -139,8 +141,16 @@ export class Anime4kRenderer {
   }
 
   private onResize = (): void => {
-    this.targetChanged = true;
-    this.forceRender = true;
+    // Keep presenting the existing texture while WebView2 negotiates the window bounds.
+    window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => {
+      if (this.destroyed || !this.target || !this.canvas.clientWidth || !this.canvas.clientHeight)
+        return;
+      const next = this.getTargetDimensions();
+      if (next.width === this.target.width && next.height === this.target.height) return;
+      this.target = null;
+      this.forceRender = true;
+    }, 160);
   };
 
   private onSeeked = (): void => {
@@ -220,7 +230,6 @@ export class Anime4kRenderer {
 
     device.queue.submit([encoder.finish()]);
     this.forceRender = false;
-    this.targetChanged = false;
     this.settleFirstFrame();
   }
 
@@ -232,7 +241,7 @@ export class Anime4kRenderer {
       !this.inputTexture ||
       this.inputTexture.width !== this.video.videoWidth ||
       this.inputTexture.height !== this.video.videoHeight ||
-      (this.targetChanged && this.pipeline !== null);
+      !this.target;
     if (needsRebuild) {
       this.createPipeline(device);
     }
@@ -254,6 +263,7 @@ export class Anime4kRenderer {
     this.inputTexture = inputTexture;
 
     const PipelineClass = resolvePresetPipeline(this.preset);
+    this.target = this.getTargetDimensions();
     this.pipeline = new PipelineClass({
       device,
       inputTexture,
@@ -261,12 +271,12 @@ export class Anime4kRenderer {
         width: this.video.videoWidth,
         height: this.video.videoHeight,
       },
-      targetDimensions: this.getTargetDimensions(),
+      targetDimensions: this.target,
     });
 
     const outputTexture = this.pipeline.getOutputTexture();
-    this.canvas.width = outputTexture.width;
-    this.canvas.height = outputTexture.height;
+    if (this.canvas.width !== outputTexture.width) this.canvas.width = outputTexture.width;
+    if (this.canvas.height !== outputTexture.height) this.canvas.height = outputTexture.height;
     this.setupRenderPipeline(device, outputTexture);
   }
 

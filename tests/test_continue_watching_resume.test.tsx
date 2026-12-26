@@ -46,6 +46,7 @@ describe("ContinueWatching resume position", () => {
   beforeEach(() => {
     useCatalogStore.setState({
       history: [],
+      hiddenContinue: [],
       bookmarks: {
         WATCHING: [],
         PLANNED: [],
@@ -58,6 +59,19 @@ describe("ContinueWatching resume position", () => {
       cachedReleases: { [mockRelease.id]: mockRelease },
       latestReleases: [mockRelease],
     });
+  });
+
+  it("hides only the card until playback saves progress again", async () => {
+    const history = [baseHistoryItem({ last_position: 76 })];
+    useCatalogStore.setState({ history });
+    const { unmount } = render(<ContinueWatching onSelectRelease={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Убрать из продолжения/ }));
+    expect(screen.queryByText("Продолжить просмотр")).toBeNull();
+    expect(useCatalogStore.getState().history).toEqual(history);
+    expect(localStorage.getItem("aniplayer_hidden_continue")).toBe("[2001]");
+    unmount();
+    await useCatalogStore.getState().saveWatchProgress(mockRelease, episode2, 80, 1440);
+    expect(useCatalogStore.getState().hiddenContinue).toEqual([]);
   });
 
   it("resumes an in-progress episode at the saved position", () => {

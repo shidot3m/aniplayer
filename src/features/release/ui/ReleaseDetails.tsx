@@ -52,7 +52,7 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
   const hasEpisodes = (release.episodes?.length ?? 0) > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div className="screen-main pt-[18px]">
       <Button
         variant="ghost"
         size="sm"
@@ -79,11 +79,11 @@ export function ReleaseDetails({ release, onBack }: ReleaseDetailsProps) {
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="episodes" className="px-4">
+        <TabsList className="mb-[22px] gap-[26px]">
+          <TabsTrigger value="episodes" className="px-0.5 pt-0 pb-3 text-[13px]">
             Эпизоды ({release.episodes?.length || 0})
           </TabsTrigger>
-          <TabsTrigger value="related" className="px-4">
+          <TabsTrigger value="related" className="px-0.5 pt-0 pb-3 text-[13px]">
             Связанные {totalRelatedCount > 0 ? `(${totalRelatedCount})` : ""}
           </TabsTrigger>
         </TabsList>

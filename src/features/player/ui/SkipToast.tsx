@@ -32,7 +32,7 @@ export function SkipToast({ type, skipTo, countdownSeconds, onSkip }: SkipToastP
       <div className="glass flex items-center gap-3 rounded-2xl px-3 py-2">
         <span className="text-xs font-semibold text-foreground">
           Следующий эпизод через{" "}
-          <span className="text-highlight font-bold tabular-nums">{countdownSeconds ?? 0}</span> с
+          <span className="text-accent-soft font-bold tabular-nums">{countdownSeconds ?? 0}</span> с
         </span>
         <Button
           variant="default"
@@ -57,7 +57,7 @@ export function SkipToast({ type, skipTo, countdownSeconds, onSkip }: SkipToastP
         onClick={onSkip}
         className="flex cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <FastForward className="h-4 w-4 text-highlight" />
+        <FastForward className="h-4 w-4 text-accent-soft" />
         <span>
           Пропустить {label}
           {timecode}

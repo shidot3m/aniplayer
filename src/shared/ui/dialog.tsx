@@ -85,7 +85,7 @@ export function Dialog({
           aria-labelledby={titleId}
           tabIndex={-1}
           className={cn(
-            "panel-enter glass relative z-50 w-full max-w-lg rounded-2xl p-6 text-foreground focus:outline-hidden",
+            "dialog-enter glass bg-background/95 relative z-50 w-full max-w-lg rounded-2xl p-6 text-foreground focus:outline-hidden",
             className,
           )}
         >

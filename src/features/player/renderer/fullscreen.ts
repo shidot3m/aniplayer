@@ -10,6 +10,7 @@ export async function exitAnyFullscreen(): Promise<void> {
   try {
     if (inTauri()) {
       await call("app_set_fullscreen", { fullscreen: false });
+      window.dispatchEvent(new Event("aniplayer-fullscreen"));
     }
   } catch {
     /* ignore */

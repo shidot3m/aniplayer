@@ -25,7 +25,7 @@ function navLinkOf(screen: Screen): RootScreen | null {
 }
 
 const SEARCH_FIELD_CLASS =
-  "flex h-9 w-52 items-center gap-2 rounded-lg border border-border bg-white/[0.03] px-3 text-xs text-muted-foreground transition-colors duration-[var(--motion-hover)]";
+  "flex w-[200px] items-center gap-2 border-b border-white/30 py-1 pr-[18px] pl-0.5 text-[13px] text-white/75 transition-colors duration-[var(--motion-hover)]";
 
 /**
  * The shell chrome: the brand, the screens' links with one sliding indicator,
@@ -56,7 +56,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
   }, [isSearchScreen]);
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-8 border-b border-border bg-background/80 px-6 backdrop-blur-xl">
+    <header className="relative z-40 flex min-h-[71px] w-full shrink-0 items-center gap-[34px] px-5 min-[861px]:px-10">
       <button
         type="button"
         onClick={() => showScreen("home")}
@@ -86,8 +86,8 @@ export function Header({ onOpenSettings }: HeaderProps) {
               aria-current={isCurrent ? "page" : undefined}
               onClick={() => showScreen(screen)}
               className={cn(
-                "relative z-10 cursor-pointer rounded-sm py-1 text-[13px] transition-colors duration-[var(--motion-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden",
-                isCurrent ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                "relative z-10 cursor-pointer rounded-sm text-[13px] transition-colors duration-[var(--motion-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden",
+                isCurrent ? "text-foreground" : "text-white/70 hover:text-foreground",
               )}
             >
               {label}
@@ -150,7 +150,7 @@ export function Header({ onOpenSettings }: HeaderProps) {
           onClick={onOpenSettings}
           aria-label="Настройки"
           title="Настройки"
-          className="rounded-lg text-muted-foreground hover:text-foreground"
+          className="size-5 rounded-lg text-white/75 hover:text-foreground"
         >
           <Settings className="h-4 w-4" aria-hidden="true" />
         </Button>

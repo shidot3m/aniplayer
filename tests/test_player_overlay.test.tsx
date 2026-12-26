@@ -59,6 +59,21 @@ describe("PlayerOverlay layout", () => {
     usePlayerStore.setState({ currentTime: 0, duration: 0, isPlaying: false });
   });
 
+  it("shows only the buffered range containing the playhead", () => {
+    usePlayerStore.setState({ currentTime: 20, duration: 100 });
+    const { container } = renderOverlay();
+    const video = container.querySelector("video");
+    if (!video) throw new Error("Missing playback surface");
+    Object.defineProperty(video, "buffered", {
+      value: { length: 2, start: (i: number) => [0, 70][i], end: (i: number) => [50, 90][i] },
+    });
+    video.currentTime = 20;
+    fireEvent.progress(video);
+    expect(screen.getByTestId("seekbar-buffer").style.width).toBe("50%");
+    fireEvent.emptied(video);
+    expect(screen.queryByTestId("seekbar-buffer")).toBeNull();
+  });
+
   it("lays the chrome out as islands: title, seek above the row, episode/transport/utilities", async () => {
     renderOverlay();
     await act(async () => {});
@@ -66,7 +81,7 @@ describe("PlayerOverlay layout", () => {
     // Title island top-left: back, Release name and meta.
     expect(screen.getByTestId("player-back-btn")).toBeDefined();
     expect(screen.getByText("Адский режим")).toBeDefined();
-    expect(screen.getByText("ヘルモード")).toBeDefined();
+    expect(screen.getByText("ТВ · 2025 · 12 серий")).toBeDefined();
     expect(screen.getByTestId("player-to-anime-btn")).toBeDefined();
 
     // The seek island carries the timecodes and the timeline.
@@ -74,10 +89,12 @@ describe("PlayerOverlay layout", () => {
     expect(seekIsland.textContent).toContain("00:00");
     expect(screen.getByLabelText("Шкала времени")).toBeDefined();
 
-    // The episode island carries the Ordinal, the name and the list button.
+    // The episode label and both timecodes sit above the track.
     const episodeIsland = screen.getByTestId("player-episode-island");
-    expect(episodeIsland.textContent).toContain("Эпизод 1");
-    expect(episodeIsland.textContent).toContain("Призыв в другой мир");
+    expect(seekIsland.textContent).toContain("Серия 1 · Призыв в другой мир");
+    expect(seekIsland.textContent).toContain("00:00 / 24:00");
+    expect(episodeIsland.contains(screen.getByTestId("player-to-anime-btn"))).toBe(true);
+    expect(episodeIsland.textContent).toContain("Список эпизодов");
     expect(screen.getByTestId("player-episode-drawer-btn")).toBeDefined();
 
     // Transport island: prev, play/pause, next.

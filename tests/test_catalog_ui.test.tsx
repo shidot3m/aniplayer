@@ -69,6 +69,36 @@ function release(id: number, title: string): Release {
 describe("HeroCarousel", () => {
   const slides = [release(1, "Первый"), release(2, "Второй"), release(3, "Третий")];
 
+  it("features the weekly finale once and fills the remaining slots with latest releases", () => {
+    const previous = useCatalogStore.getState().scheduleWeek;
+    const finale = scheduleEntry(2, "Второй", 1, 12);
+    if (finale.release) finale.release.episodes_total = 12;
+    useCatalogStore.setState({ scheduleWeek: [scheduleEntry(4, "Другой", 1, 3), finale] });
+    try {
+      render(<HeroCarousel releases={slides} onSelectRelease={() => {}} />);
+      expect(screen.getByRole("heading", { name: "Второй" })).toBeDefined();
+      expect(screen.getByText("Понедельник")).toBeDefined();
+      expect(screen.getAllByRole("button", { name: /^Слайд / })).toHaveLength(3);
+    } finally {
+      useCatalogStore.setState({ scheduleWeek: previous });
+    }
+  });
+
+  it("prefers landscape artwork and separates playback from release details", () => {
+    const featured = { ...slides[0], background_covers: [{ preview: "/wide.jpg" }] };
+    const play = vi.fn();
+    const select = vi.fn();
+    const { container } = render(
+      <HeroCarousel releases={[featured]} onPlay={play} onSelectRelease={select} />,
+    );
+    expect(container.querySelector("img")?.src).toMatch(/wide\.jpg$/);
+    fireEvent.click(screen.getByRole("button", { name: "Смотреть" }));
+    expect(play).toHaveBeenCalledWith(featured);
+    expect(select).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Подробнее" }));
+    expect(select).toHaveBeenCalledWith(featured);
+  });
+
   it("shows one slide at a time and moves with the arrows", () => {
     render(<HeroCarousel releases={slides} onSelectRelease={() => {}} />);
 
@@ -158,8 +188,8 @@ describe("AnimeCard", () => {
 
     render(<AnimeCard release={mockRelease} onClick={() => {}} />);
     expect(screen.getByText("Адский режим")).toBeDefined();
-    expect(screen.getByText(/ТВ/)).toBeDefined();
-    expect(screen.getByText(/12 эп/)).toBeDefined();
+    expect(screen.getByText("ТВ · 2025")).toBeDefined();
+    expect(screen.getByText("ТВ · 12 эп.")).toBeDefined();
   });
 
   it("opens the Release from the card", () => {
@@ -244,6 +274,7 @@ describe("ReleaseSchedule", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Вт/ }));
     expect(screen.getByText("Вторничный")).toBeDefined();
+    expect(screen.getByText("серия 3 · ТВ")).toBeDefined();
 
     fireEvent.click(screen.getByRole("tab", { name: /Ср/ }));
     expect(screen.getByText("В этот день новых серий нет")).toBeDefined();
@@ -288,11 +319,13 @@ describe("GenresView", () => {
     expect(onSelectGenre).toHaveBeenCalledWith({ id: 1, name: "Экшн", total_releases: 12 });
   });
 
-  it("says so when the catalog has no genres", () => {
-    useCatalogStore.setState({ genres: [] });
-    render(<GenresView onSelectGenre={() => {}} />);
-
-    expect(screen.getByText(/Жанры появятся здесь/)).toBeDefined();
+  it("distinguishes an in-flight genre request from an empty response", () => {
+    useCatalogStore.setState({ genres: [], genreStatus: "loading" });
+    const view = render(<GenresView onSelectGenre={() => {}} />);
+    expect(screen.getByRole("status").textContent).toBe("Загружаем жанры…");
+    useCatalogStore.setState({ genreStatus: "ready" });
+    view.rerender(<GenresView onSelectGenre={() => {}} />);
+    expect(screen.getByRole("button", { name: /Список жанров пуст/ })).toBeDefined();
   });
 });
 

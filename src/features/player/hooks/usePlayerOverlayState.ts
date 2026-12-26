@@ -61,6 +61,7 @@ async function setWindowFullscreen(next: boolean) {
   try {
     if (inTauri()) {
       await call("app_set_fullscreen", { fullscreen: next });
+      window.dispatchEvent(new Event("aniplayer-fullscreen"));
       return;
     }
   } catch {

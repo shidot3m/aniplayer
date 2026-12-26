@@ -22,6 +22,15 @@ import {
 } from "./catalogCache";
 import { fetchGenrePage, invalidateGenreRequests } from "./genreApi";
 
+function hiddenReleases(): number[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem("aniplayer_hidden_continue") ?? "[]");
+    return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Bookmarks live in SQLite inside Tauri and in browser storage otherwise: one branch per direction. */
 async function readBookmarks(): Promise<BookmarkItem[]> {
   if (inTauri()) return call<BookmarkItem[]>("db_get_bookmarks", { category: null });
@@ -55,7 +64,10 @@ interface CatalogState {
   latestReleases: Release[];
   scheduleWeek: ScheduleWeekEntry[];
   genres: GenreItem[];
+  genreStatus: "idle" | "loading" | "ready" | "error";
   history: HistoryItem[];
+  hiddenContinue: number[];
+  setContinueHidden: (id: number, hidden: boolean) => void;
   cachedReleases: Record<number, Release>;
   bookmarks: Record<BookmarkCategory, BookmarkItem[]>;
   isSearching: boolean;
@@ -73,7 +85,10 @@ interface CatalogState {
   loadGenres: () => Promise<void>;
   fetchAllBookmarks: () => Promise<void>;
   cacheReleases: (releases: Release[]) => void;
-  fetchReleaseDetails: (releaseId: number) => Promise<Release | null>;
+  fetchReleaseDetails: (
+    releaseId: number,
+    options?: { requireCovers: boolean },
+  ) => Promise<Release | null>;
   saveWatchProgress: (
     release: Release,
     episode: EpisodeItem,
@@ -102,7 +117,21 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   latestReleases: [],
   scheduleWeek: [],
   genres: [],
+  genreStatus: "idle",
   history: [],
+  hiddenContinue: hiddenReleases(),
+  setContinueHidden: (id, hidden) => {
+    const ids = new Set(get().hiddenContinue);
+    if (hidden) ids.add(id);
+    else ids.delete(id);
+    const hiddenContinue = [...ids];
+    set({ hiddenContinue });
+    try {
+      localStorage.setItem("aniplayer_hidden_continue", JSON.stringify(hiddenContinue));
+    } catch (error) {
+      console.error("Could not save Continue Watching visibility", error);
+    }
+  },
   cachedReleases: getInitialCachedReleases(),
   bookmarks: INITIAL_BOOKMARKS,
   isSearching: false,
@@ -166,9 +195,12 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   loadGenres: async () => {
+    if (get().genreStatus === "loading") return;
+    set({ genreStatus: "loading" });
     try {
-      set({ genres: await catalogApi.getGenres() });
+      set({ genres: await catalogApi.getGenres(), genreStatus: "ready" });
     } catch (e) {
+      set({ genreStatus: "error" });
       console.error("Failed to load genres:", e);
     }
   },
@@ -218,9 +250,12 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     });
   },
 
-  fetchReleaseDetails: async (releaseId: number): Promise<Release | null> => {
+  fetchReleaseDetails: async (releaseId, options): Promise<Release | null> => {
     const cached = get().cachedReleases[releaseId];
-    if (cached?.episodes && cached.episodes.length > 0) {
+    if (
+      cached?.episodes?.length &&
+      (!options?.requireCovers || cached.background_covers !== undefined)
+    ) {
       return cached;
     }
 
@@ -241,6 +276,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     duration: number,
   ) => {
     const item = historyEntryOf(release.id, episode, position, duration);
+    if (get().hiddenContinue.includes(release.id)) get().setContinueHidden(release.id, false);
 
     get().cacheReleases([release]);
 
@@ -273,6 +309,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   loadInitialData: async () => {
     set({ isLoading: true });
     try {
+      const genresReady = get().loadGenres();
       let latest: Release[] = [];
       let historyItems: HistoryItem[] = [];
 
@@ -294,7 +331,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
         history: historyItems,
         isLoading: false,
       });
-      await Promise.all([get().fetchAllBookmarks(), get().loadGenres(), get().loadScheduleWeek()]);
+      await Promise.all([get().fetchAllBookmarks(), genresReady, get().loadScheduleWeek()]);
 
       // Asynchronously fetch release details for recent history items missing from cache
       for (const h of historyItems.slice(0, 10)) {

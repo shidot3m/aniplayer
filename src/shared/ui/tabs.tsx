@@ -152,7 +152,7 @@ export function TabsContent({ value, children, className }: TabItemProps) {
       role="tabpanel"
       id={panelId(context.baseId, value)}
       aria-labelledby={tabId(context.baseId, value)}
-      className={cn("mt-4", className)}
+      className={cn("panel-enter mt-4", className)}
     >
       {children}
     </div>

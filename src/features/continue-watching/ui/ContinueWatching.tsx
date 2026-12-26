@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useCatalogStore } from "@/features/catalog";
 import { usePlayerStore } from "@/features/player";
+import { useShellStore } from "@/shared/lib/shell";
 import type { HistoryItem, Release } from "@/shared/types";
 import { ContinueWatchingCard } from "./ContinueWatchingCard";
 import { buildContinueWatchingItems } from "./continueWatchingItems";
@@ -11,23 +12,25 @@ interface ContinueWatchingProps {
 
 /**
  * The Continue Watching strip on the home screen: one card per Release with Watch
- * progress, newest first. A card opens its Release; its play control resumes the Next
- * Episode. The strip states its emptiness instead of disappearing, so the home screen
- * keeps the same sections whether or not anything has been watched.
+ * progress, newest first. The title opens its Release; the poster resumes the Next
+ * Episode. Without history, the catalog occupies the first row.
  */
 export function ContinueWatching({ onSelectRelease }: ContinueWatchingProps) {
-  const { history, cachedReleases, latestReleases, fetchReleaseDetails } = useCatalogStore();
+  const { history, hiddenContinue, cachedReleases, latestReleases, fetchReleaseDetails } =
+    useCatalogStore();
   const { playEpisode } = usePlayerStore();
 
   const releaseHistoryMap = useMemo(() => {
     const map = new Map<number, HistoryItem[]>();
+    const hidden = new Set(hiddenContinue);
     for (const item of history || []) {
+      if (hidden.has(item.release_id)) continue;
       const list = map.get(item.release_id) || [];
       list.push(item);
       map.set(item.release_id, list);
     }
     return map;
-  }, [history]);
+  }, [history, hiddenContinue]);
 
   useEffect(() => {
     for (const releaseId of releaseHistoryMap.keys()) {
@@ -42,33 +45,33 @@ export function ContinueWatching({ onSelectRelease }: ContinueWatchingProps) {
     [releaseHistoryMap, cachedReleases, latestReleases],
   );
 
+  if (!carouselItems.length) return null;
+
   return (
     <section className="mt-9">
       <div className="mb-4 flex items-baseline justify-between">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           Продолжить просмотр
         </h2>
-        {carouselItems.length > 0 && (
-          <span className="text-[11px] text-faint">{carouselItems.length}</span>
-        )}
+        <button
+          type="button"
+          className="text-xs text-muted-foreground hover:text-foreground"
+          onClick={() => useShellStore.getState().showScreen("bookmarks")}
+        >
+          Все закладки
+        </button>
       </div>
 
-      {carouselItems.length > 0 ? (
-        <div className="poster-grid">
-          {carouselItems.map((item) => (
-            <ContinueWatchingCard
-              key={`${item.releaseId}-${item.episodeOrdinal}`}
-              item={item}
-              onSelectRelease={onSelectRelease}
-              onPlayEpisode={playEpisode}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-border bg-surface/40 text-xs text-muted-foreground">
-          Начните смотреть, и релиз появится здесь с прогрессом
-        </div>
-      )}
+      <div className="poster-grid">
+        {carouselItems.map((item) => (
+          <ContinueWatchingCard
+            key={`${item.releaseId}-${item.episodeOrdinal}`}
+            item={item}
+            onSelectRelease={onSelectRelease}
+            onPlayEpisode={playEpisode}
+          />
+        ))}
+      </div>
     </section>
   );
 }

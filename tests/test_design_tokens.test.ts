@@ -24,9 +24,9 @@ describe("night-cinema foundation", () => {
 
   it("ships the glass material and the motion charter tokens", () => {
     expect(css).toMatch(/@utility glass\s*\{/);
-    expect(css).toContain("--ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);");
+    expect(css).toContain("--ease-out-strong: cubic-bezier(0.22, 0.61, 0.36, 1);");
     expect(css).toContain("--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);");
-    expect(css).toContain("--motion-indicator: 260ms;");
+    expect(css).toContain("--motion-indicator: 340ms;");
   });
 
   it("paints the heart field once from one static asset, under the content", () => {

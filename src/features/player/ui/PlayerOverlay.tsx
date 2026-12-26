@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCatalogStore } from "@/features/catalog";
+import { useArtworkTheme } from "@/shared/lib/artworkTheme";
 import { watchedEpisodeIds } from "@/shared/lib/watchProgress";
 import type { EpisodeItem, Release } from "@/shared/types";
 import { usePlayerControllers } from "../hooks/usePlayerControllers";
@@ -20,6 +21,8 @@ interface PlayerOverlayProps {
 }
 
 export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: PlayerOverlayProps) {
+  useArtworkTheme(release.poster ?? release.background_covers?.[0]);
+  const [bufferedEnd, setBufferedEnd] = useState(0);
   const history = useCatalogStore((state) => state.history);
   const isPlaying = useIsPlaying();
   const playbackError = usePlayerStore((state) => state.playbackError);
@@ -74,8 +77,10 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
   const watchedEpIds = useMemo(() => watchedEpisodeIds(history, release.id), [history, release.id]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-black select-none font-sans">
+    <div className="screen-enter relative h-full w-full overflow-hidden bg-black select-none">
       <PlayerVideoViewport
+        onBufferedEnd={setBufferedEnd}
+        preview={episode.preview ?? release.background_covers?.[0]}
         playbackError={playbackError}
         enhancementActive={isEnhancementActive}
         anime4kPreset={anime4kPreset}
@@ -95,14 +100,15 @@ export function PlayerOverlay({ release, episode, onBack, onGoToRelease }: Playe
         />
       )}
 
-      <PlayerTitleIsland
-        isVisible={isVisible}
-        release={release}
-        onBack={handleBack}
-        onGoToRelease={handleGoToRelease}
+      <div
+        aria-hidden="true"
+        className={`player-scrim pointer-events-none absolute inset-0 transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0"}`}
       />
+      <PlayerTitleIsland isVisible={isVisible} release={release} onBack={handleBack} />
 
       <PlayerBottomChrome
+        bufferedEnd={bufferedEnd}
+        onGoToRelease={handleGoToRelease}
         isVisible={isVisible}
         release={release}
         episode={episode}

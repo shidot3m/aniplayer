@@ -47,7 +47,7 @@ export function PlayerPanels({
         <div
           ref={panelRef}
           tabIndex={-1}
-          className="player-panel-enter pointer-events-auto origin-bottom-left outline-hidden"
+          className="drawer-enter pointer-events-auto origin-bottom-left outline-hidden"
         >
           <EpisodeDrawer
             release={release}
@@ -63,12 +63,10 @@ export function PlayerPanels({
       )}
 
       {isSettingsOpen && (
-        // The gear sits one fullscreen button and one gap from the island's right edge;
-        // the margin puts the panel's origin over the trigger, not over fullscreen.
         <div
           ref={panelRef}
           tabIndex={-1}
-          className="player-panel-enter pointer-events-auto ml-auto mr-[54px] origin-bottom-right outline-hidden"
+          className="player-panel-enter pointer-events-auto ml-auto origin-bottom-right outline-hidden"
         >
           <SettingsPanel />
         </div>

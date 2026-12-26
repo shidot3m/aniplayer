@@ -3,8 +3,8 @@ import { cn } from "../lib/utils";
 
 // Mirrors --motion-indicator and --ease-out-strong for environments without a
 // stylesheet (tests); the live values are read from the tokens when present.
-const FALLBACK_DURATION_MS = 260;
-const FALLBACK_EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+const FALLBACK_DURATION_MS = 340;
+const FALLBACK_EASING = "cubic-bezier(0.22, 0.61, 0.36, 1)";
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;

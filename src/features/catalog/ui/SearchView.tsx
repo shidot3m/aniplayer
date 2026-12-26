@@ -26,10 +26,10 @@ export function SearchView({ onSelectRelease }: SearchViewProps) {
         : "Название релиза, жанр или студия";
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div className="screen-main">
       <div className="mb-6">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">Поиск</h1>
-        <p className="mt-1 text-xs text-muted-foreground">{caption}</p>
+        <h1 className="screen-heading">Поиск</h1>
+        <p className="screen-caption">{caption}</p>
       </div>
 
       {isSearching && !hasResults ? (

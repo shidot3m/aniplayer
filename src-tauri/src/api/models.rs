@@ -136,6 +136,7 @@ pub struct ReleaseDetails {
     pub year: Option<i64>,
     pub episodes_total: Option<i64>,
     pub average_duration_of_episode: Option<f64>,
+    pub background_covers: Option<Vec<ImageSource>>,
     pub poster: Option<ImageSource>,
     pub description: Option<String>,
     pub is_ongoing: Option<bool>,

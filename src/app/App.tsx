@@ -15,8 +15,24 @@ import { LazyPlayerOverlay, usePlayerStore } from "@/features/player";
 import { ReleaseDetails } from "@/features/release";
 import { SettingsDialog } from "@/features/settings";
 import { useShellStore } from "@/shared/lib/shell";
+import { nextWatchTarget } from "@/shared/lib/watchProgress";
 import type { GenreItem, Release } from "@/shared/types";
 import { Header } from "./Header";
+
+function enterScreen(node: HTMLDivElement | null) {
+  if (!node) return;
+  const scroller = node.closest("main");
+  if (scroller) scroller.scrollTop = 0;
+  if (!node.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const enter = node.animate(
+    [
+      { opacity: 0.72, transform: "translateY(4px)" },
+      { opacity: 1, transform: "translateY(0)" },
+    ],
+    { duration: 200, easing: "cubic-bezier(.22,.61,.36,1)" },
+  );
+  return () => enter.cancel();
+}
 
 export default function App() {
   const {
@@ -57,6 +73,18 @@ export default function App() {
     selectReleaseWithDetails(release);
   };
 
+  const playFeatured = async (release: Release) => {
+    const full = await useCatalogStore.getState().fetchReleaseDetails(release.id);
+    if (useShellStore.getState().activeScreen !== "home") return;
+    const target = nextWatchTarget(
+      full?.episodes ?? [],
+      useCatalogStore.getState().history,
+      release.id,
+    );
+    if (!full || !target) return handleSelectRelease(release);
+    await usePlayerStore.getState().playEpisode(full, target.episode, target.startPosition);
+  };
+
   const handleSelectGenre = (genre: GenreItem) => {
     selectGenre(genre);
     showScreen("genre");
@@ -66,7 +94,7 @@ export default function App() {
     return (
       <Suspense
         fallback={
-          <div className="heart-field flex h-screen w-full flex-col bg-background text-foreground font-sans selection:bg-accent selection:text-background overflow-hidden">
+          <div className="flex h-full w-full flex-col bg-background text-foreground selection:bg-accent selection:text-background overflow-hidden">
             <Header onOpenSettings={() => setIsSettingsOpen(true)} />
             <div className="flex flex-1 items-center justify-center text-muted-foreground">
               Загрузка плеера…
@@ -93,44 +121,50 @@ export default function App() {
   }
 
   return (
-    <div className="heart-field flex h-screen w-full flex-col bg-background text-foreground font-sans selection:bg-accent selection:text-background overflow-hidden">
-      {/* Header */}
-      <Header onOpenSettings={() => setIsSettingsOpen(true)} />
+    <div className="flex h-full w-full flex-col bg-background text-foreground selection:bg-accent selection:text-background overflow-hidden">
+      <main className="relative flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="heart-field">
+          <Header onOpenSettings={() => setIsSettingsOpen(true)} />
+          <div key={activeScreen} ref={enterScreen} className="relative">
+            {activeScreen === "home" && (
+              <>
+                <HeroCarousel
+                  releases={latestReleases}
+                  onSelectRelease={handleSelectRelease}
+                  onPlay={playFeatured}
+                />
+                <div className="px-5 pt-2.5 pb-5 min-[861px]:px-10">
+                  <ContinueWatching onSelectRelease={handleSelectRelease} />
 
-      {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div key={activeScreen} className="screen-enter">
-          {activeScreen === "home" && (
-            <div className="mx-auto max-w-7xl px-6 py-6">
-              <HeroCarousel releases={latestReleases} onSelectRelease={handleSelectRelease} />
+                  <ReleasesGrid onSelectRelease={handleSelectRelease} />
 
-              <ContinueWatching onSelectRelease={handleSelectRelease} />
+                  <ReleaseSchedule onSelectRelease={handleSelectRelease} />
+                </div>
+              </>
+            )}
 
-              <ReleasesGrid onSelectRelease={handleSelectRelease} />
+            {activeScreen === "genres" && <GenresView onSelectGenre={handleSelectGenre} />}
 
-              <ReleaseSchedule onSelectRelease={handleSelectRelease} />
-            </div>
-          )}
+            {activeScreen === "genre" && selectedGenre && (
+              <GenreView
+                genre={selectedGenre}
+                onSelectRelease={handleSelectRelease}
+                onBack={() => showScreen("genres")}
+              />
+            )}
 
-          {activeScreen === "genres" && <GenresView onSelectGenre={handleSelectGenre} />}
+            {activeScreen === "search" && <SearchView onSelectRelease={handleSelectRelease} />}
 
-          {activeScreen === "genre" && selectedGenre && (
-            <GenreView
-              genre={selectedGenre}
-              onSelectRelease={handleSelectRelease}
-              onBack={() => showScreen("genres")}
-            />
-          )}
+            {activeScreen === "bookmarks" && (
+              <BookmarksView onSelectRelease={handleSelectRelease} />
+            )}
 
-          {activeScreen === "search" && <SearchView onSelectRelease={handleSelectRelease} />}
+            {activeScreen === "downloads" && <DownloadsView />}
 
-          {activeScreen === "bookmarks" && <BookmarksView onSelectRelease={handleSelectRelease} />}
-
-          {activeScreen === "downloads" && <DownloadsView />}
-
-          {activeScreen === "details" && selectedRelease && (
-            <ReleaseDetails release={selectedRelease} onBack={backFromDetails} />
-          )}
+            {activeScreen === "details" && selectedRelease && (
+              <ReleaseDetails release={selectedRelease} onBack={backFromDetails} />
+            )}
+          </div>
         </div>
       </main>
 

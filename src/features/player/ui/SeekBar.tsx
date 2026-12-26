@@ -4,6 +4,7 @@ import { formatTime } from "@/shared/lib/utils";
 import type { SkipTimecode } from "@/shared/types";
 
 interface SeekBarProps {
+  bufferedEnd?: number;
   currentTime: number;
   duration: number;
   opening?: SkipTimecode | null;
@@ -28,7 +29,14 @@ function zoneOf(duration: number, zone?: SkipTimecode | null): Zone | null {
   return { start, width: Math.max(0, stop - start) };
 }
 
-export function SeekBar({ currentTime, duration, opening, ending, onSeek }: SeekBarProps) {
+export function SeekBar({
+  bufferedEnd = 0,
+  currentTime,
+  duration,
+  opening,
+  ending,
+  onSeek,
+}: SeekBarProps) {
   const [hoverPosition, setHoverPosition] = useState<number | null>(null);
 
   const safeDuration = duration > 0 ? duration : 1;
@@ -60,7 +68,7 @@ export function SeekBar({ currentTime, duration, opening, ending, onSeek }: Seek
     hoverPosition <= ending.stop;
 
   return (
-    <div className="group relative flex h-6 w-full items-center">
+    <div className="group relative flex h-[18px] w-full items-center pt-1.5">
       {/* Tooltip on Hover */}
       {hoverPosition !== null && duration > 0 && (
         <div
@@ -69,16 +77,23 @@ export function SeekBar({ currentTime, duration, opening, ending, onSeek }: Seek
         >
           <span className="tabular-nums">{formatTime(hoverPosition)}</span>
           {isHoverInOpening && (
-            <span className="text-highlight font-semibold text-[10px]">· Опенинг</span>
+            <span className="text-accent-soft font-semibold text-[10px]">· Опенинг</span>
           )}
           {isHoverInEnding && (
-            <span className="text-highlight font-semibold text-[10px]">· Эндинг</span>
+            <span className="text-accent-soft font-semibold text-[10px]">· Эндинг</span>
           )}
         </div>
       )}
 
       {/* Track Base */}
-      <div className="relative h-1.5 w-full rounded-full bg-white/20 pointer-events-none">
+      <div className="relative h-1 w-full rounded-full bg-white/15 pointer-events-none transition-[height] duration-[160ms] group-hover:h-1.5 group-focus-within:h-1.5 motion-reduce:transition-none">
+        {duration > 0 && bufferedEnd > currentTime && (
+          <div
+            data-testid="seekbar-buffer"
+            className="absolute inset-y-0 left-0 rounded-full bg-white/15"
+            style={{ width: `${Math.min(100, (bufferedEnd * 100) / duration)}%` }}
+          />
+        )}
         {/* Hover Highlight */}
         {hoverPosition !== null && (
           <div
@@ -90,7 +105,7 @@ export function SeekBar({ currentTime, duration, opening, ending, onSeek }: Seek
         {/* Played Progress */}
         <div
           data-testid="seekbar-progress"
-          className="absolute left-0 top-0 h-full rounded-full bg-crimson"
+          className="absolute left-0 top-0 h-full rounded-full bg-linear-to-r/srgb from-accent to-accent-soft"
           style={{ width: `${progressPercent}%` }}
         />
 
@@ -99,7 +114,7 @@ export function SeekBar({ currentTime, duration, opening, ending, onSeek }: Seek
           <div
             data-testid="seekbar-opening-marker"
             title="Опенинг"
-            className="absolute top-0 h-full bg-highlight/70"
+            className="absolute top-0 h-full bg-accent-soft/70"
             style={{ left: `${openingZone.start}%`, width: `${openingZone.width}%` }}
           />
         )}
@@ -109,14 +124,14 @@ export function SeekBar({ currentTime, duration, opening, ending, onSeek }: Seek
           <div
             data-testid="seekbar-ending-marker"
             title="Эндинг"
-            className="absolute top-0 h-full bg-highlight/70"
+            className="absolute top-0 h-full bg-[#cfd4e0]/35 ring-1 ring-inset ring-[#cfd4e0]/50"
             style={{ left: `${endingZone.start}%`, width: `${endingZone.width}%` }}
           />
         )}
 
         {/* Thumb */}
         <div
-          className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white opacity-0 shadow-lg transition-opacity duration-[var(--motion-hover)] group-hover:opacity-100 group-focus-within:opacity-100"
+          className="absolute top-1/2 size-[11px] -translate-y-1/2 -translate-x-1/2 scale-0 rounded-full bg-white ring-[3px] ring-accent/35 transition-transform duration-[180ms] group-hover:scale-100 group-focus-within:scale-100 motion-reduce:transition-none"
           style={{ left: `${progressPercent}%` }}
         />
       </div>

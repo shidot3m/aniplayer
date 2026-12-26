@@ -159,7 +159,7 @@ A small label stating a fact about content: the format («ТВ»), the year, the
 _Avoid_: badge, chip, tag, pill
 
 **Timecode**:
-Playback position and Episode duration read as `mm:ss` — at the edges of the player's seek island, on the resume card and on the episode rows. The single tabular-numeral treatment across every duration and Ordinal is part of the night-cinema direction.
+Playback position and Episode duration read as `mm:ss` — above the player's timeline and on episode rows. The single tabular-numeral treatment across every duration and Ordinal is part of the night-cinema direction.
 _Avoid_: mono labels, code font, counters
 
 **Control island**:
@@ -167,7 +167,7 @@ One floating group of player controls serving a single function — seeking, tra
 _Avoid_: control bar, toolbar, panel, cluster
 
 **Frame scrim**:
-The dim layer laid over the playing frame while the settings surface or the episode drawer is open. It darkens the frame without blurring it, so the picture stays sharp behind the chrome; blur belongs to the glass surfaces themselves, never to the whole frame.
+A gradient under the visible controls that darkens the top and bottom of the playing frame. Opening settings or the episode drawer dims the frame further.
 _Avoid_: blur overlay, backdrop, veil, frosted screen
 
 **Transport**:
@@ -187,11 +187,11 @@ The surface stacked on a Poster (`src/shared/ui/poster-overlay.tsx`) that adds t
 _Avoid_: poster card, card overlay, cover widget
 
 **Glass surface**:
-The night-cinema material of floating chrome: a translucent dark fill, a 1px bright hairline border, backdrop blur on the surface itself and one soft drop shadow, shipped as the `glass` utility. It belongs to menus, dialogs, toasts and player islands - never to the whole playing frame.
+The night-cinema material of floating chrome: a translucent dark fill, a 1px bright hairline border, edge refraction on the surface itself and one soft drop shadow, shipped as the `glass` utility. It belongs to menus, dialogs, toasts and floating player panels.
 _Avoid_: frosted screen, blur overlay, acrylic
 
 **Heart field**:
-The decorative ground of the shell: one static `public/hearts.svg` masked over an accent gradient, fixed under the scrolling content and painted once. It is decoration only - hidden from assistive technology and never interactive.
+The decorative ground of the shell: one static `public/hearts.svg` masked over an accent gradient, sized to the full page and scrolling with its content. It is decoration only - hidden from assistive technology and never interactive.
 _Avoid_: background hearts, wallpaper, pattern
 
 **Sliding indicator**:

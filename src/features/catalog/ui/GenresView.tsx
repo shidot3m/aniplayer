@@ -8,12 +8,10 @@ interface GenresViewProps {
 /** The genre grid screen: every catalog category as a poster tile with its count. */
 export function GenresView({ onSelectGenre }: GenresViewProps) {
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div className="screen-main">
       <div className="mb-6">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">Жанры</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Каталог категорий и тематических подборок
-        </p>
+        <h1 className="screen-heading">Жанры</h1>
+        <p className="screen-caption">Каталог категорий и тематических подборок</p>
       </div>
 
       <GenreSelector onSelectGenre={onSelectGenre} />

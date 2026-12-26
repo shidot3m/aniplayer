@@ -82,6 +82,7 @@ export interface ReleasePreview {
 }
 
 export interface ReleaseDetails extends ReleasePreview {
+  background_covers?: ImageSource[] | null;
   average_duration_of_episode?: number | null;
   genres?: GenreItem[] | null;
   episodes: EpisodeItem[];

@@ -138,17 +138,17 @@ describe("User Bug Fixes Verification", () => {
     expect(screen.getByText("Продолжить с 4 эпизода")).toBeDefined();
   });
 
-  it("settings menu in player only has upscale on/off toggle and no preset list", () => {
+  it("settings exposes the four supported presets alongside the upscale switch", () => {
     render(<SettingsPanel />);
 
     // Must have the on/off switch for upscale
     const upscaleSwitch = screen.getByRole("switch", { name: /апскейлер/i });
     expect(upscaleSwitch).toBeDefined();
 
-    // Must NOT have preset selection buttons in the player settings
-    expect(screen.queryByText(/Mode A\+A \(HQ/i)).toBeNull();
-    expect(screen.queryByText(/Mode A \(Быстрый\)/i)).toBeNull();
-    expect(screen.queryByText(/Mode B\+B/i)).toBeNull();
+    for (const name of ["Mode A (HQ)", "Mode A+A (HQ)", "Mode B (HQ)", "Mode B+B (HQ)"]) {
+      expect(screen.getByRole("button", { name })).toBeDefined();
+    }
+    expect(screen.getAllByRole("button", { name: /^Mode /, pressed: true })).toHaveLength(1);
     expect(screen.queryByText(/Mode C\+A/i)).toBeNull();
   });
 

@@ -14,7 +14,8 @@ export interface BookmarkMenuProps {
   onSelect: (category: BookmarkCategory) => void;
   onRemove: () => void;
   /** `icon` is the compact card trigger; `labeled` shows the category beside the icon. */
-  variant?: "icon" | "labeled";
+  variant?: "icon" | "labeled" | "plate";
+  plate?: React.ReactNode;
   align?: "left" | "right";
 }
 
@@ -26,6 +27,7 @@ export function BookmarkMenu({
   currentCategory,
   onSelect,
   onRemove,
+  plate,
   variant = "icon",
   align = "right",
 }: BookmarkMenuProps) {
@@ -36,14 +38,22 @@ export function BookmarkMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={
-          isIcon ? (currentCategory ? `Закладка: ${triggerLabel}` : triggerLabel) : undefined
+          variant === "plate"
+            ? `Изменить закладку: ${triggerLabel}`
+            : isIcon
+              ? currentCategory
+                ? `Закладка: ${triggerLabel}`
+                : triggerLabel
+              : undefined
         }
         className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent"
       >
-        {isIcon ? (
+        {variant === "plate" ? (
+          plate
+        ) : isIcon ? (
           <span
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xl transition-colors duration-[var(--motion-hover)]",
+              "flex size-[26px] items-center justify-center rounded-full refract transition-colors duration-[var(--motion-hover)]",
               currentCategory
                 ? "bg-accent text-accent-foreground"
                 : "bg-black/70 text-muted-foreground hover:bg-white/20 hover:text-foreground border border-white/10",
@@ -54,10 +64,10 @@ export function BookmarkMenu({
         ) : (
           <span
             className={cn(
-              "flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold border transition-colors duration-[var(--motion-hover)]",
+              "flex h-10 items-center gap-2 rounded-[8px] px-5 text-[13px] font-medium border transition-colors duration-[var(--motion-hover)]",
               currentCategory
                 ? "bg-accent/15 border-accent/40 text-accent-soft"
-                : "bg-surface border-white/10 text-muted-foreground hover:border-white/20 hover:text-foreground",
+                : "bg-transparent border-white/15 text-foreground hover:bg-white/5",
             )}
           >
             <Bookmark className="h-4 w-4" aria-hidden="true" />

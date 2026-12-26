@@ -19,7 +19,7 @@ export function SettingsButton() {
       aria-haspopup="dialog"
       aria-expanded={isOpen}
       onClick={() => setSettingsOpen(!isOpen)}
-      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+      className="flex size-[30px] cursor-pointer items-center justify-center rounded-xl text-white/80 transition-colors duration-[var(--motion-hover)] hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
     >
       <Settings className="h-4 w-4" />
     </button>

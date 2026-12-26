@@ -22,7 +22,7 @@ export function SettingsDialog({ isOpen, onClose }: SettingsDialogProps) {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      className="flex h-[min(78vh,36rem)] max-w-xl flex-col"
+      className="flex h-[min(78vh,36rem)] max-w-[640px] flex-col"
     >
       <DialogHeader className="mb-0 shrink-0">
         <DialogTitle>Настройки</DialogTitle>

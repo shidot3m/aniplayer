@@ -44,7 +44,7 @@ export function GenreView({ genre, onSelectRelease, onBack }: GenreViewProps) {
   };
 
   return (
-    <div ref={topRef} className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div ref={topRef} className="screen-main">
       <button
         type="button"
         onClick={onBack}
@@ -55,8 +55,8 @@ export function GenreView({ genre, onSelectRelease, onBack }: GenreViewProps) {
       </button>
 
       <div className="mb-6 border-b border-border pb-5">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">{genre.name}</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <h1 className="screen-heading">{genre.name}</h1>
+        <p className="screen-caption">
           {genre.total_releases != null
             ? `${genre.total_releases} ${plural(genre.total_releases, ["релиз", "релиза", "релизов"])} в каталоге`
             : "Все релизы выбранной категории"}

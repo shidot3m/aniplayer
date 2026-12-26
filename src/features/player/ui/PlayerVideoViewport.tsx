@@ -1,10 +1,15 @@
 // No caption track is rendered, because no catalog tier carries a text track to caption with:
 // the measured refusal and its revisit trigger are in docs/adr/0017.
 import { useCallback, useState } from "react";
+import { posterPathOf } from "@/shared/lib/imageSource";
+import { resolveCdnUrl } from "@/shared/lib/imageUrl";
+import type { ImageSource } from "@/shared/types";
 import { usePlaybackSurface } from "../renderer/usePlaybackSurface";
 import { Anime4kCanvas } from "./Anime4kCanvas";
 
 interface PlayerVideoViewportProps {
+  onBufferedEnd: (seconds: number) => void;
+  preview?: ImageSource | null;
   playbackError?: string | null;
   enhancementActive: boolean;
   anime4kPreset: string;
@@ -17,6 +22,8 @@ interface PlayerVideoViewportProps {
  * Media Source Extensions, with the React controls laid over it in the same window.
  */
 export function PlayerVideoViewport({
+  onBufferedEnd,
+  preview,
   playbackError,
   enhancementActive,
   anime4kPreset,
@@ -37,6 +44,18 @@ export function PlayerVideoViewport({
       {/* Once the renderer paints, the element underneath keeps decoding and driving audio. */}
       <video
         ref={videoRef}
+        onEmptied={() => onBufferedEnd(0)}
+        onProgress={({ currentTarget: video }) => {
+          const ranges = video.buffered;
+          for (let i = 0; i < ranges.length; i++) {
+            if (ranges.start(i) <= video.currentTime && video.currentTime <= ranges.end(i)) {
+              onBufferedEnd(ranges.end(i));
+              return;
+            }
+          }
+          onBufferedEnd(0);
+        }}
+        poster={resolveCdnUrl(posterPathOf(preview)) || undefined}
         className={`h-full w-full bg-black object-contain ${
           enhancementActive && painted ? "opacity-0" : ""
         }`}

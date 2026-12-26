@@ -76,8 +76,8 @@ describe("SlidingIndicator", () => {
       { transform: "translateX(0px) scaleX(0)" },
       { transform: "translateX(120px) scaleX(96)" },
     ]);
-    expect(options.duration).toBe(260);
-    expect(options.easing).toBe("cubic-bezier(0.23, 1, 0.32, 1)");
+    expect(options.duration).toBe(340);
+    expect(options.easing).toBe("cubic-bezier(0.22, 0.61, 0.36, 1)");
   });
 
   it("moves the indicator to the target when prefers-reduced-motion is set", () => {

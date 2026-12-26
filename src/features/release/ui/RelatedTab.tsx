@@ -65,7 +65,7 @@ export function RelatedTab({
                   <div key={item.id ?? rel.id ?? itemIndex} className="relative min-w-0">
                     <AnimeCard release={rel} onClick={() => onSelectRelease(rel)} />
                     {isCurrent && (
-                      <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft backdrop-blur-sm">
+                      <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft refract">
                         Текущий
                       </span>
                     )}

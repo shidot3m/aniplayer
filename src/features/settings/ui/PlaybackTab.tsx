@@ -1,5 +1,13 @@
 import { Check, ChevronDown, Sparkles } from "lucide-react";
-import { ANIME4K_PRESETS, setVolume, useEnhancement, usePlayerStore } from "@/features/player";
+import { useLayoutEffect, useRef } from "react";
+import { useShallow } from "zustand/react/shallow";
+import {
+  ANIME4K_PRESETS,
+  previewVolume,
+  setVolume,
+  useEnhancement,
+  usePlayerStore,
+} from "@/features/player";
 import type { VideoQuality } from "@/shared/types";
 import {
   DropdownMenu,
@@ -37,7 +45,7 @@ function PresetRow() {
           role="menu"
           ariaLabel="Пресеты Anime4K"
           align="right"
-          className="max-h-72 min-w-[18rem] overflow-y-auto"
+          className="[--menu-limit:18rem] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto bg-surface"
         >
           {ANIME4K_PRESETS.map((option) => {
             const selected = option.id === preset;
@@ -47,7 +55,7 @@ function PresetRow() {
                 role="menuitemradio"
                 aria-checked={selected}
                 onClick={() => setPreset(option.id)}
-                className="flex-col items-start gap-0.5 py-2"
+                className="flex-col items-start gap-0.5 py-2 text-foreground aria-checked:bg-accent/10"
               >
                 <span className="flex w-full items-center justify-between gap-2 font-semibold">
                   {option.label}
@@ -69,7 +77,6 @@ function PresetRow() {
 
 export function PlaybackTab() {
   const {
-    volume,
     preferredQuality,
     setPreferredQuality,
     autoSkipOpEd,
@@ -77,9 +84,71 @@ export function PlaybackTab() {
     autoplayNext,
     setAutoplayNext,
     setAnime4kEnabled,
-  } = usePlayerStore();
+  } = usePlayerStore(
+    useShallow(
+      ({
+        preferredQuality,
+        setPreferredQuality,
+        autoSkipOpEd,
+        setAutoSkipOpEd,
+        autoplayNext,
+        setAutoplayNext,
+        setAnime4kEnabled,
+      }) => ({
+        preferredQuality,
+        setPreferredQuality,
+        autoSkipOpEd,
+        setAutoSkipOpEd,
+        autoplayNext,
+        setAutoplayNext,
+        setAnime4kEnabled,
+      }),
+    ),
+  );
 
   const { active, blocked, fault } = useEnhancement();
+  const fill = useRef<HTMLDivElement>(null);
+  const position = Math.max(
+    0,
+    QUALITY_OPTIONS.findIndex((option) => option.id === preferredQuality),
+  );
+  const previous = useRef(position);
+  useLayoutEffect(() => {
+    const node = fill.current;
+    const from = previous.current;
+    previous.current = position;
+    if (
+      !node?.animate ||
+      from === position ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const vertical =
+      node.offsetTop !== 0 ||
+      (position === 0 && node.offsetWidth === node.parentElement?.clientWidth);
+    const step = vertical ? node.offsetHeight + 4 : node.offsetWidth + 4;
+    const delta = (from - position) * step;
+    const axis = vertical ? "Y" : "X";
+    const stretch = Math.min(1.65, 1 + Math.abs(delta) / (step * 3));
+    const animation = node.animate(
+      [
+        { transform: `translate${axis}(${delta}px)` },
+        {
+          offset: 0.43,
+          transform: `translate${axis}(${delta * 0.46}px) scale${axis}(${stretch})`,
+          borderRadius: "24px",
+        },
+        {
+          offset: 0.8,
+          transform: `translate${axis}(${-Math.sign(delta) * 2}px) scale${axis}(0.97)`,
+        },
+        { transform: "none" },
+      ],
+      { duration: 420, easing: "cubic-bezier(.33,0,.24,1)" },
+    );
+    return () => animation.cancel();
+  }, [position]);
+
   const selectedQuality = QUALITY_OPTIONS.find((option) => option.id === preferredQuality);
 
   return (
@@ -87,25 +156,34 @@ export function PlaybackTab() {
       <div className="border-b border-border py-3.5">
         <fieldset className="m-0 min-w-0 border-0 p-0">
           <legend className="mb-2 text-sm text-foreground">Качество видео по умолчанию</legend>
-          <div className="grid grid-cols-1 gap-1 rounded-lg border border-white/10 bg-white/5 p-1 sm:grid-cols-3">
-            {QUALITY_OPTIONS.map((option) => {
-              const selected = preferredQuality === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setPreferredQuality(option.id)}
-                  className={`cursor-pointer rounded-md px-2 py-1.5 text-xs transition-colors duration-[var(--motion-hover)] ${
-                    selected
-                      ? "bg-accent font-semibold text-accent-foreground"
-                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                  }`}
-                >
-                  {option.title}
-                </button>
-              );
-            })}
+          <div className="overflow-hidden rounded-lg border border-white/10 bg-white/5 p-1">
+            <div className="relative grid grid-cols-1 gap-1 sm:grid-cols-3">
+              <div
+                ref={fill}
+                data-quality-fill=""
+                aria-hidden="true"
+                className="pointer-events-none absolute h-[calc((100%-8px)/3)] w-full rounded-md bg-accent sm:h-full sm:w-[calc((100%-8px)/3)]"
+                style={{ "--slot": position } as React.CSSProperties}
+              />
+              {QUALITY_OPTIONS.map((option) => {
+                const selected = preferredQuality === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setPreferredQuality(option.id)}
+                    className={`relative cursor-pointer rounded-md px-2 py-1.5 text-xs transition-colors duration-[var(--motion-hover)] ${
+                      selected
+                        ? "font-semibold text-accent-foreground"
+                        : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                    }`}
+                  >
+                    {option.title}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">{selectedQuality?.desc}</p>
         </fieldset>
@@ -150,21 +228,29 @@ export function PlaybackTab() {
         />
       </SettingsRow>
 
-      <div className="py-3.5">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm text-foreground">Громкость по умолчанию</span>
-          <span className="text-xs font-semibold tabular-nums text-accent">{volume}%</span>
-        </div>
-        <Slider
-          value={volume}
-          min={0}
-          max={100}
-          step={1}
-          ariaLabel="Громкость по умолчанию"
-          onChange={setVolume}
-          className="py-1"
-        />
+      <DefaultVolume />
+    </div>
+  );
+}
+
+function DefaultVolume() {
+  const volume = usePlayerStore((state) => state.volume);
+  return (
+    <div className="py-3.5">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-sm text-foreground">Громкость по умолчанию</span>
+        <span className="text-xs font-semibold tabular-nums text-accent">{volume}%</span>
       </div>
+      <Slider
+        value={volume}
+        min={0}
+        max={100}
+        step={1}
+        ariaLabel="Громкость по умолчанию"
+        onPreview={previewVolume}
+        onChange={setVolume}
+        className="py-1"
+      />
     </div>
   );
 }

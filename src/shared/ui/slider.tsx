@@ -1,4 +1,4 @@
-import type * as React from "react";
+import { type FC, useEffect, useRef } from "react";
 import { cn } from "../lib/utils";
 
 export interface SliderProps {
@@ -6,42 +6,67 @@ export interface SliderProps {
   min?: number;
   max?: number;
   step?: number;
+  onPreview?: (val: number) => void;
   onChange: (val: number) => void;
   ariaLabel: string;
   className?: string;
 }
 
-export const Slider: React.FC<SliderProps> = ({
+export const Slider: FC<SliderProps> = ({
   value,
   min = 0,
   max = 100,
   step = 1,
   onChange,
+  onPreview,
   ariaLabel,
   className,
 }) => {
-  const percentage = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
-
+  const dragging = useRef(false);
+  const pending = useRef<number | null>(null);
+  const commit = () => {
+    dragging.current = false;
+    const final = pending.current;
+    pending.current = null;
+    if (final !== null) onChange(final);
+  };
+  useEffect(
+    () => () => {
+      if (pending.current !== null) onChange(pending.current);
+      pending.current = null;
+    },
+    [onChange],
+  );
+  const ratio = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
   return (
-    <div
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      aria-label={ariaLabel}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !onPreview) return;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        dragging.current = true;
+      }}
+      onPointerUp={commit}
+      onPointerCancel={commit}
+      onLostPointerCapture={commit}
+      onBlur={commit}
+      onChange={(event) => {
+        const next = event.currentTarget.valueAsNumber;
+        if (dragging.current && onPreview) {
+          pending.current = next;
+          onPreview(next);
+        } else onChange(next);
+      }}
+      style={{ "--fill": `calc(${ratio * 100}% + ${5 - ratio * 10}px)` } as React.CSSProperties}
       className={cn(
-        "relative flex w-full touch-none select-none items-center py-2 cursor-pointer",
+        "volume-range block w-full cursor-pointer touch-none appearance-none bg-transparent py-2 focus-visible:ring-2 focus-visible:ring-accent",
         className,
       )}
-    >
-      <div className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/15">
-        <div className="h-full rounded-full bg-accent" style={{ width: `${percentage}%` }} />
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
-      />
-    </div>
+    />
   );
 };

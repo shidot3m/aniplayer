@@ -60,11 +60,11 @@ export function BookmarksView({ onSelectRelease }: BookmarksViewProps) {
   const isCategoryEmpty = currentList.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 pb-20">
+    <div className="screen-main">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">Закладки</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <h1 className="screen-heading">Закладки</h1>
+          <p className="screen-caption">
             {totalBookmarks} {plural(totalBookmarks, ["релиз", "релиза", "релизов"])} в{" "}
             {BOOKMARK_CATEGORIES.length} категориях
           </p>

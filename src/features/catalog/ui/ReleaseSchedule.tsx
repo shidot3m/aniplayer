@@ -1,4 +1,5 @@
-import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CATEGORY_NAMES, findBookmarkCategory } from "@/shared/lib/releaseUtils";
 import { plural } from "@/shared/lib/utils";
 import type { Release, ScheduleWeekEntry } from "@/shared/types";
 import { PosterOverlay } from "@/shared/ui/poster-overlay";
@@ -54,22 +55,34 @@ function ScheduleCard({
   entry: ScheduleWeekEntry;
   onSelectRelease: (release: Release) => void;
 }) {
+  const { bookmarks, setBookmark, removeBookmark } = useCatalogStore();
   const release = entry.release;
   if (!release) return null;
 
   const title = release.name?.main ?? `Аниме #${release.id}`;
   const episode = episodeOf(entry);
+  const category = findBookmarkCategory(bookmarks, release.id);
   // The schedule carries a Release preview, not its Episodes: the empty list is the
   // truth here, and the details fetch fills it when the Release opens.
   const openRelease = () => onSelectRelease({ ...release, episodes: [] });
 
   return (
-    <div className="group min-w-0">
+    <div className="group card-tone min-w-0">
       <PosterOverlay
         source={release}
         alt={title}
-        status={episode !== null ? { label: `Серия ${episode}`, tone: "accent" } : undefined}
-        facts={release.type?.description ?? undefined}
+        status={category ? { label: CATEGORY_NAMES[category], tone: "accent" } : undefined}
+        facts={[
+          release.type?.description,
+          release.episodes_total ? `${release.episodes_total} эп.` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        bookmark={{
+          currentCategory: category,
+          onSelect: (category) => setBookmark(release.id, category, { ...release, episodes: [] }),
+          onRemove: () => removeBookmark(release.id),
+        }}
         className="aspect-[2/3]"
       >
         <button
@@ -79,9 +92,11 @@ function ScheduleCard({
           className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
         />
       </PosterOverlay>
-      <p className="mt-2 line-clamp-2 text-xs leading-snug text-foreground">{title}</p>
-      <span className="mt-0.5 block text-[11px] text-muted-foreground">
-        {[release.year, release.is_ongoing ? "онгоинг" : null].filter(Boolean).join(" · ")}
+      <p className="mt-2 line-clamp-2 text-[12.5px] leading-[1.35] text-foreground">{title}</p>
+      <span className="mt-[3px] block text-[11px] text-muted-foreground">
+        {[episode !== null ? `серия ${episode}` : null, release.type?.description]
+          .filter(Boolean)
+          .join(" · ")}
       </span>
     </div>
   );
@@ -115,7 +130,12 @@ export function ReleaseSchedule({ onSelectRelease }: ReleaseScheduleProps) {
   const totalAirings = airingDays.reduce((sum, day) => sum + (byDay.get(day.id) ?? []).length, 0);
   const startDay = byDay.get(todayId())?.length ? todayId() : (airingDays[0]?.id ?? todayId());
   const activeDay = chosenDay ?? startDay;
-  const activeEntries = byDay.get(activeDay) ?? [];
+  const [leavingDay, setLeavingDay] = useState<number | null>(null);
+  useEffect(() => {
+    if (leavingDay === null) return;
+    const timer = window.setTimeout(() => setLeavingDay(null), 180);
+    return () => window.clearTimeout(timer);
+  }, [leavingDay]);
 
   useLayoutEffect(() => {
     const tab = listRef.current?.querySelector<HTMLElement>(`[data-day="${activeDay}"]`) ?? null;
@@ -123,7 +143,12 @@ export function ReleaseSchedule({ onSelectRelease }: ReleaseScheduleProps) {
   }, [activeDay]);
 
   const activate = (day: number, focus = false) => {
-    setChosenDay(day);
+    if (day !== activeDay) {
+      setLeavingDay(
+        window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches ? activeDay : null,
+      );
+      setChosenDay(day);
+    }
     if (focus) {
       listRef.current?.querySelector<HTMLElement>(`[data-day="${day}"]`)?.focus();
     }
@@ -208,28 +233,39 @@ export function ReleaseSchedule({ onSelectRelease }: ReleaseScheduleProps) {
             <SlidingIndicator target={indicatorTarget} />
           </div>
 
-          <div
-            key={activeDay}
-            id={`schedule-panel-${activeDay}`}
-            role="tabpanel"
-            aria-labelledby={`schedule-tab-${activeDay}`}
-            className="panel-enter mt-4"
-          >
-            {activeEntries.length > 0 ? (
-              <div className="poster-grid">
-                {activeEntries.map((entry) => (
-                  <ScheduleCard
-                    key={`${entry.release?.id}-${episodeOf(entry)}`}
-                    entry={entry}
-                    onSelectRelease={onSelectRelease}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="px-0.5 py-6 text-[13px] text-muted-foreground">
-                В этот день новых серий нет
-              </p>
-            )}
+          <div className="relative mt-4">
+            {[leavingDay, activeDay].map((day) => {
+              if (day === null) return null;
+              const entries = byDay.get(day) ?? [];
+              const leaving = day !== activeDay;
+              return (
+                <div
+                  key={day}
+                  id={`schedule-panel-${day}`}
+                  role="tabpanel"
+                  aria-labelledby={`schedule-tab-${day}`}
+                  aria-hidden={leaving}
+                  inert={leaving}
+                  className={leaving ? "day-exit absolute inset-x-0 top-0" : "day-enter"}
+                >
+                  {entries.length ? (
+                    <div className="poster-grid gap-y-5">
+                      {entries.map((entry) => (
+                        <ScheduleCard
+                          key={`${entry.release?.id}-${episodeOf(entry)}`}
+                          entry={entry}
+                          onSelectRelease={onSelectRelease}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="px-0.5 py-6 text-[13px] text-muted-foreground">
+                      В этот день новых серий нет
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </>
       )}

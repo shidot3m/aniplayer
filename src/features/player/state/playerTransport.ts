@@ -53,12 +53,16 @@ export function seekRelative(offset: number): void {
   seekTo(Math.max(0, Math.min(limit, currentTime + offset)));
 }
 
-export async function setVolume(volume: number): Promise<void> {
+export function previewVolume(volume: number): number {
   const clamped = clampVolume(volume) ?? SETTINGS.volume.defaultValue;
   const muted = clamped === 0;
   usePlayerStore.setState({ volume: clamped, isMuted: muted });
   playback.setVolume(clamped, muted);
-  await saveSetting("volume", clamped);
+  return clamped;
+}
+
+export async function setVolume(volume: number): Promise<void> {
+  await saveSetting("volume", previewVolume(volume));
 }
 
 export function toggleMute(): void {

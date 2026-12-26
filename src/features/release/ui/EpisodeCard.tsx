@@ -30,7 +30,7 @@ export function EpisodeCard({
 }: EpisodeCardProps) {
   return (
     <div
-      className={`group relative aspect-video w-full overflow-hidden rounded-lg border bg-surface transition-colors duration-[var(--motion-hover)] ${
+      className={`group card-tone relative aspect-video w-full overflow-hidden rounded-lg border bg-surface transition-colors duration-[var(--motion-hover)] ${
         isWatched
           ? "border-emerald-500/30 hover:border-emerald-500/50"
           : "border-border hover:border-white/20"
@@ -55,11 +55,11 @@ export function EpisodeCard({
 
       {/* Ordinal and watched plates, always visible */}
       <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex items-center gap-1.5">
-        <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white/95 backdrop-blur-sm">
+        <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white/95 refract">
           Эпизод {ep.ordinal}
         </span>
         {isWatched && (
-          <span className="flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 backdrop-blur-sm">
+          <span className="flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 refract">
             <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
             Просмотрен
           </span>
@@ -74,7 +74,7 @@ export function EpisodeCard({
             className="rounded-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
             <div
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-black/70 text-muted-foreground backdrop-blur-sm transition-colors duration-[var(--motion-hover)] hover:bg-white/20 hover:text-foreground"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-black/70 text-muted-foreground refract transition-colors duration-[var(--motion-hover)] hover:bg-white/20 hover:text-foreground"
               title="Действия с эпизодом"
             >
               <MoreVertical className="h-4 w-4" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function EpisodeCard({
           onClick={onDownload}
           disabled={isDownloading}
           aria-label={`Скачать эпизод ${ep.ordinal}`}
-          className="pointer-events-auto grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md border border-white/15 bg-black/70 text-muted-foreground backdrop-blur-sm transition-colors duration-[var(--motion-hover)] hover:bg-white/20 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50"
+          className="pointer-events-auto grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-md border border-white/15 bg-black/70 text-muted-foreground refract transition-colors duration-[var(--motion-hover)] hover:bg-white/20 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50"
         >
           {isDownloading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

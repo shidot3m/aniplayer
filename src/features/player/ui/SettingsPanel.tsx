@@ -1,13 +1,14 @@
-import { Sparkles, X, Zap } from "lucide-react";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { getAvailableQualities } from "@/shared/lib/episode";
 import { Switch } from "@/shared/ui/switch";
 import { useEnhancement } from "../renderer/useEnhancement";
 import { usePlayerStore } from "../state/playerStore";
+import { ANIME4K_PRESETS } from "../state/playerStoreDefaults";
 import { setSpeed } from "../state/playerTransport";
 import { usePlayerUiStore } from "../state/playerUiStore";
 
-const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
+const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
 interface SegmentOption<T> {
   value: T;
@@ -31,16 +32,25 @@ function Segmented<T extends string | number>({
       <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
         {label}
       </span>
-      <div className="flex gap-1">
+      <div
+        className="grid grid-cols-2 gap-1.5"
+        style={{
+          gridTemplateColumns:
+            options.length > 4 || options.length === 3
+              ? `repeat(${options.length},minmax(0,1fr))`
+              : undefined,
+        }}
+      >
         {options.map((option) => (
           <button
             key={String(option.value)}
             type="button"
+            aria-pressed={value === option.value}
             onClick={() => onSelect(option.value)}
-            className={`flex-1 cursor-pointer rounded-md py-1 text-center text-[11px] font-medium transition-colors duration-[var(--motion-hover)] ${
+            className={`flex-1 cursor-pointer rounded-[6px] border border-white/10 py-[5px] text-center text-[11px] font-medium transition-colors duration-[var(--motion-hover)] ${
               value === option.value
-                ? "bg-crimson text-white"
-                : "bg-white/5 text-muted-foreground hover:bg-white/10"
+                ? "bg-accent text-accent-foreground"
+                : "bg-transparent text-muted-foreground hover:bg-white/10"
             }`}
           >
             {option.label}
@@ -55,6 +65,8 @@ function Segmented<T extends string | number>({
 export function SettingsPanel() {
   const setSettingsOpen = usePlayerUiStore((state) => state.setSettingsOpen);
 
+  const preset = usePlayerStore((state) => state.anime4kPreset);
+  const setPreset = usePlayerStore((state) => state.setAnime4kPreset);
   const speed = usePlayerStore((state) => state.speed);
   const setAnime4kEnabled = usePlayerStore((state) => state.setAnime4kEnabled);
   const autoSkipOpEd = usePlayerStore((state) => state.autoSkipOpEd);
@@ -73,7 +85,7 @@ export function SettingsPanel() {
     <div
       role="dialog"
       aria-label="Настройки плеера"
-      className="glass flex max-h-[min(60vh,30rem)] w-72 flex-col gap-3 overflow-y-auto rounded-2xl p-3"
+      className="glass flex max-h-[min(60vh,30rem)] w-[300px] flex-col gap-2.5 overflow-y-auto rounded-[12px] bg-background/80 p-4"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold text-foreground">Настройки плеера</h3>
@@ -87,48 +99,40 @@ export function SettingsPanel() {
         </button>
       </div>
 
+      {qualities.length > 0 && (
+        <Segmented
+          label="Качество видео"
+          options={[...qualities].reverse().map((q) => ({ value: q, label: q }))}
+          value={activeQuality}
+          onSelect={setQuality}
+        />
+      )}
       <Segmented
-        label={
-          <>
-            <Zap className="h-3.5 w-3.5 text-highlight" />
-            Скорость
-          </>
-        }
-        options={SPEEDS.map((s) => ({ value: s, label: `${s}x` }))}
+        label="Скорость"
+        options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
         value={speed}
         onSelect={setSpeed}
       />
-
-      <div className="h-[1px] bg-white/10" />
-
-      <Segmented
-        label="Качество видео"
-        options={qualities.map((q) => ({ value: q, label: q }))}
-        value={activeQuality}
-        onSelect={setQuality}
-      />
-
-      <div className="h-[1px] bg-white/10" />
-
-      {/* Upscaler Toggle Only (No presets dropdown in player, preset chosen in App Settings) */}
-      <div className="flex items-center justify-between py-1">
-        <div>
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-highlight">
-            <Sparkles className="h-3.5 w-3.5" />
-            Апскейлер 4K
-          </span>
-          <span className="mt-0.5 block text-[10px] text-muted-foreground">{upscalerHint}</span>
+      <div>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold">Anime4K</span>
+          <Switch
+            checked={active}
+            disabled={blocked !== null}
+            onCheckedChange={setAnime4kEnabled}
+            aria-label="Переключить апскейлер 4K"
+          />
         </div>
-        <Switch
-          checked={active}
-          disabled={blocked !== null}
-          onCheckedChange={setAnime4kEnabled}
-          aria-label="Переключить апскейлер 4K"
+        <Segmented
+          label={<span className="sr-only">Пресет Anime4K</span>}
+          options={ANIME4K_PRESETS.map(({ id, label }) => ({ value: id, label }))}
+          value={preset}
+          onSelect={setPreset}
         />
+        {(blocked || fault) && (
+          <span className="mt-1 block text-[10px] text-muted-foreground">{upscalerHint}</span>
+        )}
       </div>
-
-      <div className="h-[1px] bg-white/10" />
-
       {/* Toggles */}
       <div className="space-y-2 pt-1 text-[11px]">
         <div className="flex items-center justify-between text-foreground">

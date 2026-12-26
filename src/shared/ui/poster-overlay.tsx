@@ -39,7 +39,8 @@ const STATUS_STYLES: Record<PosterOverlayStatusTone, string> = {
   warning: "bg-amber-950/80 text-amber-200",
 };
 
-const PLATE = "rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm";
+const PLATE =
+  "rounded-[4px] bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold leading-normal whitespace-nowrap refract";
 
 /**
  * A Poster with the night-cinema edges on top: the status plate, the content
@@ -56,10 +57,28 @@ export function PosterOverlay({
   children,
   className,
 }: PosterOverlayProps) {
+  const plate = status && (
+    <span
+      className={cn(
+        "inline-flex max-w-full cursor-pointer min-w-0 items-center gap-[5px]",
+        PLATE,
+        STATUS_STYLES[status.tone ?? "neutral"],
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="size-[5px] rounded-full bg-current shadow-[0_0_6px_currentColor]"
+      />
+      <span className="truncate">{status.label}</span>
+    </span>
+  );
+
   const hasPlates = !!(status || facts);
 
   return (
-    <div className={cn("relative overflow-hidden rounded-md bg-surface", className)}>
+    <div
+      className={cn("group/poster relative overflow-hidden rounded-[6px] bg-surface", className)}
+    >
       <Poster source={source} size={size} alt={alt} />
 
       {hasPlates && (
@@ -67,27 +86,24 @@ export function PosterOverlay({
           data-poster-overlay-plates=""
           className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-1.5"
         >
-          {status && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5",
-                PLATE,
-                STATUS_STYLES[status.tone ?? "neutral"],
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="h-1 w-1 rounded-full bg-current shadow-[0_0_6px_currentColor]"
-              />
-              {status.label}
-            </span>
+          {bookmark && plate ? (
+            <div className="pointer-events-auto relative z-10 min-w-0">
+              <BookmarkMenu {...bookmark} variant="plate" align="left" plate={plate} />
+            </div>
+          ) : (
+            plate
           )}
           {facts && <span className={cn("ml-auto text-white/95", PLATE)}>{facts}</span>}
         </div>
       )}
 
       {bookmark && (
-        <div className={cn("absolute right-2 z-10", hasPlates ? "top-9" : "top-2")}>
+        <div
+          className={cn(
+            "absolute right-2 z-10 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/poster:opacity-100 focus-within:opacity-100",
+            hasPlates ? "top-9" : "top-2",
+          )}
+        >
           <BookmarkMenu {...bookmark} />
         </div>
       )}

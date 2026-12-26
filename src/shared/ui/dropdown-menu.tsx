@@ -161,8 +161,13 @@ export function DropdownMenuContent({
     const updatePosition = () => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUpwards = spaceBelow < 220 && rect.top > 220;
+      const menu = contentRef?.current;
+      if (!menu) return;
+      const spaceBelow = window.innerHeight - rect.bottom - 14;
+      const spaceAbove = rect.top - 14;
+      const openUpwards = spaceBelow < menu.scrollHeight && spaceAbove > spaceBelow;
+      menu.style.maxHeight = `min(var(--menu-limit, 100vh), ${Math.max(0, openUpwards ? spaceAbove : spaceBelow)}px)`;
+      const maxOffset = Math.max(8, window.innerWidth - menu.offsetWidth - 8);
 
       const newCoords: { top?: number; bottom?: number; left?: number; right?: number } = {};
 
@@ -173,9 +178,9 @@ export function DropdownMenuContent({
       }
 
       if (align === "right") {
-        newCoords.right = Math.max(8, window.innerWidth - rect.right);
+        newCoords.right = Math.min(maxOffset, Math.max(8, window.innerWidth - rect.right));
       } else {
-        newCoords.left = Math.max(8, rect.left);
+        newCoords.left = Math.min(maxOffset, Math.max(8, rect.left));
       }
 
       setCoords(newCoords);
@@ -231,7 +236,10 @@ export function DropdownMenuContent({
         right: coords.right !== undefined ? `${coords.right}px` : undefined,
         zIndex: 99999,
       }}
-      className={cn("glass min-w-[12rem] rounded-xl p-1.5 text-foreground", className)}
+      className={cn(
+        "menu-enter glass bg-surface/95 min-w-[12rem] overflow-y-auto rounded-xl p-1.5 text-foreground",
+        className,
+      )}
     >
       {children}
     </div>
