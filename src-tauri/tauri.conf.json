@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Aniplayer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "com.aniplayer.app",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -47,7 +47,8 @@
     "targets": ["nsis"],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "template": "windows/installer.nsi"
       }
     },
     "icon": [

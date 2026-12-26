@@ -43,7 +43,7 @@ dependencies = [
 
 [[package]]
 name = "aniplayer"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "dunce",
  "percent-encoding",

@@ -36,6 +36,16 @@ fn the_installer_is_per_user_only() {
     );
 }
 
+#[test]
+fn signed_updates_use_the_installer_with_channel_detection() {
+    let nsis = app_config().bundle.windows.nsis.unwrap();
+    let template = nsis
+        .template
+        .expect("updates must use the Aniplayer NSIS template");
+    assert_eq!(template, Path::new("windows/installer.nsi"));
+    assert!(template.is_file());
+}
+
 /// The release pipeline publishes exactly one installer, so the bundler must not be left
 /// to build a WiX MSI next to it: an artifact nobody publishes is an artifact nobody tests,
 /// and MSI is out of the distribution decision.
