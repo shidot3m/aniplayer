@@ -43,11 +43,13 @@ export function ContinueWatching({ onSelectRelease }: ContinueWatchingProps) {
 
   useEffect(() => {
     for (const releaseId of releaseHistoryMap.keys()) {
-      if (!cachedReleases[releaseId] && !latestReleases.find((item) => item.id === releaseId)) {
+      // A latest/grid preview has no Episodes; only a cached detail with Episodes can
+      // offer the real Next Episode for a release the viewer has history in.
+      if (!cachedReleases[releaseId]?.episodes?.length) {
         fetchReleaseDetails(releaseId);
       }
     }
-  }, [releaseHistoryMap, cachedReleases, latestReleases, fetchReleaseDetails]);
+  }, [releaseHistoryMap, cachedReleases, fetchReleaseDetails]);
 
   const carouselItems = useMemo(
     () => buildContinueWatchingItems(releaseHistoryMap, cachedReleases, latestReleases),

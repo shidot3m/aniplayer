@@ -86,8 +86,10 @@ export function PosterOverlay({
           data-poster-overlay-plates=""
           className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-1.5"
         >
+          {/* Flex removes the inline baseline strut that otherwise sits the plate
+              a few pixels below the facts on the same row. */}
           {bookmark && plate ? (
-            <div className="pointer-events-auto relative z-10 min-w-0">
+            <div className="pointer-events-auto relative z-10 flex min-w-0">
               <BookmarkMenu {...bookmark} variant="plate" align="left" plate={plate} />
             </div>
           ) : (

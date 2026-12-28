@@ -102,7 +102,7 @@ export function usePlayerControllers({
   }, [episode.id]);
   const saveProgress = useCallback(
     (cur: number, dur: number) => {
-      if (dur > 0 && cur >= 0) {
+      if (dur > 0 && cur > 0) {
         useCatalogStore.getState().saveWatchProgress(release, episode, cur, dur);
         lastSavedTimeRef.current = cur;
       }

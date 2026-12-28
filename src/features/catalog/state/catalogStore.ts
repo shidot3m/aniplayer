@@ -333,9 +333,10 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       });
       await Promise.all([get().fetchAllBookmarks(), genresReady, get().loadScheduleWeek()]);
 
-      // Asynchronously fetch release details for recent history items missing from cache
+      // Asynchronously fetch release details for recent history items whose cached entry
+      // is only a preview (the latest/grid endpoints do not include Episodes).
       for (const h of historyItems.slice(0, 10)) {
-        if (!get().cachedReleases[h.release_id]) {
+        if (!get().cachedReleases[h.release_id]?.episodes?.length) {
           get().fetchReleaseDetails(h.release_id);
         }
       }

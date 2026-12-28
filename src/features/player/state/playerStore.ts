@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { catalogApi } from "@/features/catalog";
+import { catalogApi, useCatalogStore } from "@/features/catalog";
 import { episodeSourceOf, hasEpisodeSource, pickEpisodeSource } from "@/shared/lib/episode";
 import type { PlayerHotkeysConfig, VideoQuality } from "@/shared/types";
 import { exitAnyFullscreen } from "../renderer/fullscreen";
@@ -89,6 +89,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   closePlayer: async () => {
+    // Flush the watched position before tearing the session down: hls.js resets the media
+    // element on detach, and the store is the one place that still knows where we stopped.
+    const { currentRelease, currentEpisode, currentTime, duration } = get();
+    if (currentRelease && currentEpisode && duration > 0 && currentTime > 0) {
+      useCatalogStore
+        .getState()
+        .saveWatchProgress(currentRelease, currentEpisode, currentTime, duration);
+    }
     playback.close();
     await exitAnyFullscreen();
     usePlayerUiStore.setState({ isDrawerOpen: false, isSettingsOpen: false });

@@ -110,6 +110,10 @@ class PlaybackSession {
   }
 
   close(): void {
+    // hls.js detaches its MediaSource by calling media.load(), which resets currentTime to 0
+    // and emits timeupdate. Stop reporting before teardown so that reset cannot overwrite the
+    // watched position the overlay is about to save.
+    this.observer = null;
     this.session = null;
     this.mediaRecovered = false;
     this.resetWalk();
