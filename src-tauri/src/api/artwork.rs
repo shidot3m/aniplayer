@@ -16,7 +16,7 @@ const MAX_ARTWORK_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CACHE_BYTES: usize = 24 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_REDIRECTS: usize = 3;
-const DEFAULT_CDN_BASE: &str = "https://aniliberty.top";
+const DEFAULT_CDN_BASE: &str = "https://www.aniliberty.top";
 
 /// Configuration of the artwork client: the CDN origin the allowlist accepts and the two
 /// memory bounds.

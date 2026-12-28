@@ -8,7 +8,7 @@ pub struct ApiConfig {
 
 impl Default for ApiConfig {
     fn default() -> Self {
-        let default_url = ["http", "s://", "aniliberty", ".top", "/api/v1"].concat();
+        let default_url = ["https://", "www.", "aniliberty", ".top", "/api/v1"].concat();
         Self {
             base_url: std::env::var("ANILIBERTY_API_URL").unwrap_or(default_url),
         }
@@ -67,9 +67,11 @@ impl AnilibriaClient {
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        resp.json::<Vec<ReleasePreview>>()
+        let result = resp
+            .json::<LatestReleasesResponse>()
             .await
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        Ok(result.into_releases())
     }
 
     pub async fn get_schedule_week(&self) -> Result<serde_json::Value, String> {

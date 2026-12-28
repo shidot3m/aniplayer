@@ -19,7 +19,7 @@ import subprocess
 import sys
 from collections import Counter
 
-API = "https://aniliberty.top/api/v1"
+API = "https://www.aniliberty.top/api/v1"
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Aniplayer/1.0"

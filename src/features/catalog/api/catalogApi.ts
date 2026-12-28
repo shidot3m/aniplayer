@@ -25,9 +25,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The catalog answers lists either bare or not at all; a non-list is an empty catalog, not a crash. */
+/**
+ * The catalog answers lists bare or in a `{ data, meta }` paginated envelope; a non-list
+ * is an empty catalog, not a crash.
+ */
 function parseList<T>(data: unknown): T[] {
-  return Array.isArray(data) ? (data as T[]) : [];
+  if (Array.isArray(data)) return data as T[];
+  if (isRecord(data) && Array.isArray(data.data)) return data.data as T[];
+  return [];
 }
 
 function parseRelease(data: unknown): Release {

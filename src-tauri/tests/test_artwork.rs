@@ -55,6 +55,13 @@ fn service(
 }
 
 #[test]
+fn the_default_cdn_base_is_the_canonical_host() {
+    let config = ArtworkConfig::default();
+
+    assert_eq!(config.cdn_base.host_str(), Some("www.aniliberty.top"));
+}
+
+#[test]
 fn artwork_url_policy_accepts_only_https_under_the_cdn_base() {
     let base = base();
     let allowed = |url: &str| validate_artwork_url(&base, url).is_ok();

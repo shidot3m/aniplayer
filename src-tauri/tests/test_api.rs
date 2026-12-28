@@ -70,14 +70,14 @@ async fn test_api_fetch_genres() {
 #[tokio::test]
 async fn test_api_fetch_franchises() {
     let client = AnilibriaClient::new();
-    // Test known release with franchise (10128)
+    // Test known release with franchise (8452)
     let franchises = client
-        .get_release_franchises(10128)
+        .get_release_franchises(8452)
         .await
         .expect("Get franchises failed");
     assert!(
         !franchises.is_empty(),
-        "Expected franchise list for release 10128"
+        "Expected franchise list for release 8452"
     );
     assert!(franchises[0]
         .franchise_releases

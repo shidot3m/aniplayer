@@ -88,6 +88,34 @@ describe("catalog transport policy", () => {
   });
 });
 
+describe("catalog api latest releases", () => {
+  it("unwraps the paginated envelope and keeps a bare list", async () => {
+    const wrapped = createCatalogApi({
+      ...fakeTransport("ipc"),
+      latestReleases: vi.fn(async () => ({
+        data: [{ id: 1 }, { id: 2 }],
+        meta: { pagination: { current_page: 1, total_pages: 1 } },
+      })),
+    });
+    const bare = createCatalogApi({
+      ...fakeTransport("ipc"),
+      latestReleases: vi.fn(async () => [{ id: 3 }]),
+    });
+
+    await expect(wrapped.getLatestReleases(24)).resolves.toEqual([{ id: 1 }, { id: 2 }]);
+    await expect(bare.getLatestReleases(24)).resolves.toEqual([{ id: 3 }]);
+  });
+
+  it("treats a non-list answer as an empty catalog", async () => {
+    const api = createCatalogApi({
+      ...fakeTransport("ipc"),
+      latestReleases: vi.fn(async () => ({ unexpected: true })),
+    });
+
+    await expect(api.getLatestReleases(24)).resolves.toEqual([]);
+  });
+});
+
 describe("catalog api franchises", () => {
   it("orders a franchise's releases by sort_order, keeping unnumbered ones last and stable", async () => {
     const api = createCatalogApi({

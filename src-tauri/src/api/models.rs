@@ -76,6 +76,23 @@ pub struct ReleasePreview {
     pub genres: Option<Vec<GenreItem>>,
 }
 
+/// `/anime/releases/latest` answers bare without `page` and inside `{ data, meta }` with it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum LatestReleasesResponse {
+    Wrapped { data: Vec<ReleasePreview> },
+    Direct(Vec<ReleasePreview>),
+}
+
+impl LatestReleasesResponse {
+    pub fn into_releases(self) -> Vec<ReleasePreview> {
+        match self {
+            Self::Wrapped { data } => data,
+            Self::Direct(releases) => releases,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GenrePagination {
     #[serde(default)]
@@ -160,4 +177,35 @@ pub struct FranchiseItem {
     pub name_english: Option<String>,
     pub total_releases: Option<i64>,
     pub franchise_releases: Option<Vec<FranchiseReleaseItem>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn release_json(id: i64) -> serde_json::Value {
+        serde_json::json!({ "id": id, "name": { "main": "Release" } })
+    }
+
+    #[test]
+    fn latest_releases_accepts_a_bare_list() {
+        let raw = serde_json::json!([release_json(1), release_json(2)]).to_string();
+        let parsed: LatestReleasesResponse = serde_json::from_str(&raw).expect("bare list parses");
+
+        let ids: Vec<i64> = parsed.into_releases().iter().map(|r| r.id).collect();
+        assert_eq!(ids, vec![1, 2]);
+    }
+
+    #[test]
+    fn latest_releases_accepts_the_paginated_envelope() {
+        let raw = serde_json::json!({
+            "data": [release_json(3)],
+            "meta": { "pagination": { "total": 1, "current_page": 1, "total_pages": 1 } }
+        })
+        .to_string();
+        let parsed: LatestReleasesResponse = serde_json::from_str(&raw).expect("envelope parses");
+
+        let ids: Vec<i64> = parsed.into_releases().iter().map(|r| r.id).collect();
+        assert_eq!(ids, vec![3]);
+    }
 }
