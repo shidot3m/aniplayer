@@ -1,6 +1,6 @@
 [package]
 name = "aniplayer"
-version = "1.0.3"
+version = "1.0.4"
 description = "Anime player with in-webview HLS playback and the AniLiberty API"
 authors = ["Aniplayer Team"]
 edition = "2021"
