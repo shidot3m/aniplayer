@@ -3,8 +3,6 @@ import { Copy, Minus, Square, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { inTauri } from "@/shared/lib/ipc";
 
-import { LatestRelease } from "./LatestRelease";
-
 const RESIZE_HANDLES = {
   North: "inset-x-3 top-0 h-1 cursor-n-resize",
   South: "inset-x-3 bottom-0 h-1 cursor-s-resize",
@@ -80,7 +78,6 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
               <path fill="var(--accent-soft)" d="M3 5L10 9L5 12ZM29 5L22 9L27 12Z" />
             </svg>
             <span className="pointer-events-none">Aniplayer</span>
-            <LatestRelease />
           </div>
           <button
             type="button"

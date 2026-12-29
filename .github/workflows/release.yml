@@ -1,7 +1,6 @@
 name: Release
 
 on:
-  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -13,14 +12,15 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PORTABLE_ASSET: Aniplayer-portable.zip
+  PORTABLE_ZIP: Aniplayer-portable.zip
+  PORTABLE_EXE: Aniplayer-portable.exe
+  PORTABLE_SIG: Aniplayer-portable.exe.sig
   INSTALLER_ASSET: Aniplayer-setup.exe
   SUMS_ASSET: SHA256SUMS.txt
 
 jobs:
   windows:
-    name: Build and publish the Windows channels
-    if: github.event_name == 'push' || github.ref_name == github.event.repository.default_branch
+    name: Build and publish a versioned Windows release
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -33,17 +33,13 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      # A versioned release is cut from one version spelled in two manifests; the guard test
-      # in src-tauri/tests/test_distribution_config.rs holds the pair together, and this holds
-      # the tag to it, so `v1.0.1` cannot publish an artifact named 1.0.0.
+      # Each versioned release is immutable: the tag must match the single version
+      # spelled in the manifests, and `gh release create` refuses to overwrite an
+      # existing release. There is no rolling `latest` tag or mutable asset set.
       - name: Refuse a tag that is not the configured version
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
-            echo "Not a version tag: the rolling release carries whatever the manifests say."
-            exit 0
-          fi
           version=$(python -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
           if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "::error::tag '$GITHUB_REF_NAME' does not match the app config version 'v$version'"
@@ -51,22 +47,22 @@ jobs:
           fi
           echo "Publishing v$version."
 
-      - name: Build both channels
+      - name: Build both channels and sign the portable executable
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
-          # One build produces both artifacts: the bare executable the portable archive is
-          # packed from, and the per-user NSIS installer the bundler writes next to it.
+          # One build produces both artifacts: the bare executable the portable archive
+          # and the self-updater use, and the per-user NSIS installer for first installs.
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if (!$env:TAURI_SIGNING_PRIVATE_KEY) { throw "Missing updater signing key" }
-          bunx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          bunx tauri build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/package_portable.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Push-Location dist_portable
-          7z a "../$env:PORTABLE_ASSET" .
+          7z a "../$env:PORTABLE_ZIP" .
           $zipped = $LASTEXITCODE
           Pop-Location
           if ($zipped) { exit $zipped }
@@ -75,22 +71,17 @@ jobs:
             throw "tauri build did not produce $installer for the configured version $version"
           }
           Copy-Item $installer $env:INSTALLER_ASSET
-          if ($env:GITHUB_REF_TYPE -ne "tag") {
-            $signature = (Get-Content -Raw "$installer.sig").Trim()
-            if (!$signature) { throw "Missing NSIS signature" }
-            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/latest/$env:INSTALLER_ASSET"
-            @{
-              version = $version
-              platforms = @{ "windows-x86_64" = @{ url = $url; signature = $signature } }
-            } | ConvertTo-Json -Depth 4 | Set-Content latest.json -Encoding utf8NoBOM
-          }
+          Copy-Item "src-tauri/target/release/aniplayer.exe" $env:PORTABLE_EXE
+          bunx tauri signer sign --app-version $version $env:PORTABLE_EXE
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item "$env:PORTABLE_EXE.sig" $env:PORTABLE_SIG
 
       - name: Checksum the artifact set
         shell: pwsh
         run: |
           # Lowercase hex and a two-space separator: the text format `sha256sum -c` reads,
           # written with LF so a Linux or macOS checker verifies the same bytes it downloads.
-          $lines = foreach ($name in @($env:PORTABLE_ASSET, $env:INSTALLER_ASSET)) {
+          $lines = foreach ($name in @($env:PORTABLE_ZIP, $env:PORTABLE_EXE, $env:PORTABLE_SIG, $env:INSTALLER_ASSET)) {
             $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
             "$hash  $name"
           }
@@ -103,86 +94,45 @@ jobs:
           python scripts/verify_release.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Publish the release
+      - name: Publish the versioned release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(python -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            release_tag="$GITHUB_REF_NAME"
-            title="Aniplayer $release_tag"
-            latest=false
-          else
-            release_tag=latest
-            title="Latest build"
-            latest=true
-          fi
+          release_tag="$GITHUB_REF_NAME"
 
           cat > release-notes.md <<EOF
-          Windows build of Aniplayer v$version, published in two channels. Both keep \`data/\` and \`downloads/\` beside their own \`aniplayer.exe\`, so moving the app between machines is copying one folder either way, and neither channel needs administrator rights.
+          Windows build of Aniplayer v$version. This release is immutable; GitHub marks the
+          highest versioned tag as the latest release. Every Windows build checks the newest
+          versioned release at launch and silently replaces its own \`aniplayer.exe\` after
+          verifying the minisign signature with the public key shipped in the app. Data in
+          \`data/\` and \`downloads/\` stays beside the executable.
 
           - Commit: \`$GITHUB_SHA\`
           - Built: $(date -u +'%Y-%m-%d %H:%M UTC')
           - Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
 
-          | File | Channel |
+          | File | Purpose |
           | ---- | ------- |
-          | \`$PORTABLE_ASSET\` | portable: \`aniplayer.exe\` and an empty \`data/\`, unpack wherever you like |
+          | \`$PORTABLE_ZIP\` | portable: \`aniplayer.exe\` and an empty \`data/\`, unpack wherever you like |
+          | \`$PORTABLE_EXE\` | standalone executable used by the silent self-updater |
+          | \`$PORTABLE_SIG\` | minisign signature of \`$PORTABLE_EXE\`, bound to v$version |
           | \`$INSTALLER_ASSET\` | per-user install: Start Menu shortcut and an uninstall entry, into your own profile |
-          | \`$SUMS_ASSET\` | SHA-256 of both files: \`sha256sum -c $SUMS_ASSET\` |
+          | \`$SUMS_ASSET\` | SHA-256 of all four files: \`sha256sum -c $SUMS_ASSET\` |
 
           Playback runs in the app's own webview, so no media runtime ships with the build. Installation does not require a minimum WebView2 version: an older runtime costs the Anime4K upscale, not the player.
           EOF
 
-          if [[ "$latest" == "true" ]]; then
-            if ! gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release create "$release_tag" --repo "$GITHUB_REPOSITORY" \
-                --title "$title" --target "$GITHUB_SHA" --latest --notes "Publishing build..."
-            fi
+          gh release create "$release_tag" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Aniplayer $release_tag" --notes-file release-notes.md \
+            "$PORTABLE_ZIP" "$PORTABLE_EXE" "$PORTABLE_SIG" "$INSTALLER_ASSET" "$SUMS_ASSET"
 
-            # The rolling release carries exactly this build's four files; anything else
-            # on it is an older build's artifact and would be a lie about the current one.
-            while read -r asset; do
-              [[ -z "$asset" ]] && continue
-              case "$asset" in
-                "$PORTABLE_ASSET"|"$INSTALLER_ASSET"|"$SUMS_ASSET"|latest.json) ;;
-                *) gh release delete-asset "$release_tag" "$asset" --repo "$GITHUB_REPOSITORY" --yes ;;
-              esac
-            done < <(gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" --json assets \
-              --jq '.assets[].name')
-
-            gh release upload "$release_tag" --repo "$GITHUB_REPOSITORY" \
-              "$PORTABLE_ASSET" "$INSTALLER_ASSET" "$SUMS_ASSET" --clobber
-
-            # Publish the manifest only after the signed installer is available.
-            gh release upload "$release_tag" --repo "$GITHUB_REPOSITORY" latest.json --clobber
-
-            gh release edit "$release_tag" --repo "$GITHUB_REPOSITORY" \
-              --title "$title" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
-
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$release_tag" \
-              -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          else
-            if ! gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release create "$release_tag" --repo "$GITHUB_REPOSITORY" \
-                --title "$title" --verify-tag --latest=false --notes "Publishing build..."
-            fi
-
-            gh release upload "$release_tag" --repo "$GITHUB_REPOSITORY" \
-              "$PORTABLE_ASSET" "$INSTALLER_ASSET" "$SUMS_ASSET" --clobber
-
-            gh release edit "$release_tag" --repo "$GITHUB_REPOSITORY" \
-              --title "$title" --notes-file release-notes.md --latest=false
-          fi
-
-          # The next step reads the bytes back from the release, not from this workspace.
           echo "release_tag=$release_tag" >> "$GITHUB_ENV"
 
-      # A sums file that was never checked against the published bytes proves nothing: an
-      # upload that replaced one asset, or left an older one beside the set, would still
-      # verify locally. This is the same `sha256sum -c` a user can run after downloading.
+      # A sums file that was never checked against the published bytes proves nothing:
+      # this is the same `sha256sum -c` a user can run after downloading.
       - name: Verify the published assets
         shell: bash
         env:
@@ -193,13 +143,8 @@ jobs:
           rm -rf "$dir" && mkdir -p "$dir"
           gh release download "$release_tag" --repo "$GITHUB_REPOSITORY" --dir "$dir"
           count=$(find "$dir" -maxdepth 1 -type f | wc -l)
-          expected=3
-          if [[ "$release_tag" == "latest" ]]; then
-            expected=4
-            cmp latest.json "$dir/latest.json"
-          fi
-          if [[ "$count" -ne "$expected" ]]; then
-            echo "::error::$release_tag carries $count assets; expected $expected files"
+          if [[ "$count" -ne 5 ]]; then
+            echo "::error::$release_tag carries $count assets; expected 5 files"
             find "$dir" -maxdepth 1 -type f
             exit 1
           fi

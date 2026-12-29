@@ -22,8 +22,3 @@ pub(crate) fn app_is_fullscreen(app: tauri::AppHandle) -> Result<bool, String> {
         Err("Main window not found".to_string())
     }
 }
-
-#[tauri::command]
-pub(crate) fn app_is_installed(state: tauri::State<'_, crate::AppState>) -> bool {
-    state.is_installed()
-}

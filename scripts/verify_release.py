@@ -1,27 +1,34 @@
 """Verifies the release artifact set before it is published.
 
-Three files go out together ([ADR 0016](../docs/adr/0016-portable-archive-and-per-user-nsis-installer.md)):
-the portable archive, the per-user installer, and the checksums covering both. A release
-missing one of them is a release the user cannot verify or cannot install the way they chose,
-so this runs between the build and `gh release upload` and fails the pipeline on any gap.
+Five files go out together ([ADR 0043](../docs/adr/0043-versioned-releases-and-silent-self-update.md)):
+the portable archive, the standalone executable, its minisign signature, the
+per-user installer, and the checksums covering all four. A release missing one
+of them is a release the user cannot verify or cannot update with, so this runs
+between the build and `gh release create` and fails the pipeline on any gap.
 """
 
+import base64
 import hashlib
+import json
 import os
 import sys
 import zipfile
 
 PORTABLE_ASSET = "Aniplayer-portable.zip"
+PORTABLE_EXE = "Aniplayer-portable.exe"
+PORTABLE_SIG = "Aniplayer-portable.exe.sig"
 INSTALLER_ASSET = "Aniplayer-setup.exe"
 SUMS_ASSET = "SHA256SUMS.txt"
+CHECKSUMMED = (PORTABLE_ASSET, PORTABLE_EXE, PORTABLE_SIG, INSTALLER_ASSET)
 
 # The archive is the executable and an empty data/ folder. A media runtime or a shader chain
 # would mean playback left the webview again ([ADR 0014](../docs/adr/0014-webview-is-the-only-playback-backend.md)).
 FORBIDDEN_PREFIXES = ("mpv/", "shaders/")
 
-# Tauri's NSIS output is a few megabytes even for this app; anything smaller is a stub or a
-# truncated copy, and an installer that will not run is worse than no installer at all.
+# Both the NSIS installer and the bare executable are multi-megabyte builds;
+# anything smaller is a stub or a truncated copy.
 MINIMUM_INSTALLER_BYTES = 1_000_000
+MINIMUM_EXE_BYTES = 1_000_000
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -32,7 +39,7 @@ def report(problems):
     if problems:
         return 1
     print(
-        f"\n[SUCCESS] Release set verified: {PORTABLE_ASSET}, {INSTALLER_ASSET}, {SUMS_ASSET}"
+        f"\n[SUCCESS] Release set verified: {', '.join(CHECKSUMMED)}, {SUMS_ASSET}"
     )
     return 0
 
@@ -40,7 +47,7 @@ def report(problems):
 def check_files_exist(problems):
     """The artifacts actually on disk; every later check needs its own file present to say anything."""
     present = set()
-    for name in (PORTABLE_ASSET, INSTALLER_ASSET, SUMS_ASSET):
+    for name in (*CHECKSUMMED, SUMS_ASSET):
         path = os.path.join(ROOT_DIR, name)
         if not os.path.isfile(path):
             problems.append(
@@ -74,6 +81,42 @@ def check_archive(problems):
         )
 
 
+def check_portable_exe(problems):
+    path = os.path.join(ROOT_DIR, PORTABLE_EXE)
+    with open(path, "rb") as handle:
+        header = handle.read(2)
+    size = os.path.getsize(path)
+    if size < MINIMUM_EXE_BYTES or header != b"MZ":
+        problems.append(
+            f"{PORTABLE_EXE} is not a Windows executable ({size:,} bytes, header {header!r})"
+        )
+    else:
+        print(f"[OK] portable executable is a {size:,} byte PE image")
+
+
+def check_signature(problems):
+    path = os.path.join(ROOT_DIR, PORTABLE_SIG)
+    with open(path, encoding="ascii") as handle:
+        encoded = handle.read().strip()
+    try:
+        text = base64.b64decode(encoded, validate=True).decode("utf-8")
+    except (ValueError, UnicodeDecodeError) as error:
+        problems.append(f"{PORTABLE_SIG} is not a base64 minisign signature: {error}")
+        return
+    if not text.startswith("untrusted comment: ") or "trusted comment: " not in text:
+        problems.append(f"{PORTABLE_SIG} is not a minisign signature")
+        return
+    config_path = os.path.join(ROOT_DIR, "src-tauri", "tauri.conf.json")
+    with open(config_path, encoding="utf-8") as handle:
+        version = json.load(handle)["version"]
+    if f"version:{version}" not in text:
+        problems.append(
+            f"{PORTABLE_SIG} is not bound to version {version} from tauri.conf.json"
+        )
+    else:
+        print(f"[OK] minisign signature is bound to version {version}")
+
+
 def check_installer(problems):
     path = os.path.join(ROOT_DIR, INSTALLER_ASSET)
     size = os.path.getsize(path)
@@ -100,10 +143,9 @@ def check_sums(problems):
             continue
         listed[name] = digest.lower()
 
-    if set(listed) != {PORTABLE_ASSET, INSTALLER_ASSET}:
+    if set(listed) != set(CHECKSUMMED):
         problems.append(
-            f"{SUMS_ASSET} must cover exactly {PORTABLE_ASSET} and {INSTALLER_ASSET}, "
-            f"got {sorted(listed)}"
+            f"{SUMS_ASSET} must cover exactly {list(CHECKSUMMED)}, got {sorted(listed)}"
         )
 
     for name, digest in sorted(listed.items()):
@@ -131,6 +173,10 @@ def verify_release():
     present = check_files_exist(problems)
     if PORTABLE_ASSET in present:
         check_archive(problems)
+    if PORTABLE_EXE in present:
+        check_portable_exe(problems)
+    if PORTABLE_SIG in present:
+        check_signature(problems)
     if INSTALLER_ASSET in present:
         check_installer(problems)
     if SUMS_ASSET in present:

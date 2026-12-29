@@ -34,6 +34,8 @@ __pycache__/
 *.zip
 
 # Release artifacts the pipeline stages at the repo root
+Aniplayer-portable.exe
+Aniplayer-portable.exe.sig
 Aniplayer-setup.exe
 SHA256SUMS.txt
 

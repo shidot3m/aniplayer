@@ -37,13 +37,24 @@ fn the_installer_is_per_user_only() {
 }
 
 #[test]
-fn signed_updates_use_the_installer_with_channel_detection() {
+fn the_installer_uses_the_aniplayer_nsis_template() {
     let nsis = app_config().bundle.windows.nsis.unwrap();
     let template = nsis
         .template
-        .expect("updates must use the Aniplayer NSIS template");
+        .expect("the installer must use the Aniplayer NSIS template");
     assert_eq!(template, Path::new("windows/installer.nsi"));
     assert!(template.is_file());
+}
+
+/// Self-updates replace `aniplayer.exe` directly with a signed standalone build,
+/// so no Tauri updater plugin, fixed `latest.json` endpoint, or passive NSIS
+/// install mode may linger in the config ([ADR 0043]).
+#[test]
+fn the_tauri_updater_plugin_is_not_configured() {
+    assert!(
+        !app_config().plugins.0.contains_key("updater"),
+        "update checks belong to the Rust self-updater, not plugins.updater",
+    );
 }
 
 /// The release pipeline publishes exactly one installer, so the bundler must not be left
