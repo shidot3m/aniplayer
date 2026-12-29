@@ -72,9 +72,9 @@ jobs:
           }
           Copy-Item $installer $env:INSTALLER_ASSET
           Copy-Item "src-tauri/target/release/aniplayer.exe" $env:PORTABLE_EXE
+          # `tauri signer sign` writes `$env:PORTABLE_EXE.sig` directly.
           bunx tauri signer sign --app-version $version $env:PORTABLE_EXE
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item "$env:PORTABLE_EXE.sig" $env:PORTABLE_SIG
 
       - name: Checksum the artifact set
         shell: pwsh
