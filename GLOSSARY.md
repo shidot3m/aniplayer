@@ -78,6 +78,38 @@ _Avoid_: whole image, uncropped pass
 Splitting a frame into overlapping regions processed one after another so that an NN profile stays inside the frame-time and VRAM budgets when full frame does not fit.
 _Avoid_: cropping, chunks
 
+### Planned catalog and playback terminology
+
+These terms describe the target in [ADR 0044](docs/adr/0044-yummyanime-catalog-and-playback-providers.md) and [ADR 0047](docs/adr/0047-local-identity-and-rebuildable-catalog.md).
+
+**Catalog entry**:
+One item presented on a single anime card and shared across the library. Several AniLiberty **Releases** can belong to the same **Catalog entry**.
+_Avoid_: provider release, video
+
+**Aniplayer ID**:
+The stable local identity of a **Catalog entry** across changes of catalog, **Dub** and **Playback provider**. Several external identifiers can refer to the same **Aniplayer ID**.
+_Avoid_: YummyAnime ID, Shikimori ID, release ID
+
+**Dub**:
+A particular voice recording of an anime. Several **Playback providers** can carry the same **Dub**, and one studio can record more than one **Dub** for the same **Catalog entry**.
+_Avoid_: studio, player, provider
+
+**Playback provider**:
+A service that supplies video for an **Episode** in a particular translation. Two providers can offer the same **Dub** at different qualities.
+_Avoid_: player, dub, stream URL
+
+**Dub availability**:
+The set of **Episodes** offered in a chosen **Dub** for a **Catalog entry**. The same **Episode** offered by several **Playback providers** counts once.
+_Avoid_: aired count, watched count, season length
+
+**Waiting for an episode**:
+The **Continue Watching** state shown when the next **Episode** has yet to air. Its expected air date may be unknown.
+_Avoid_: waiting for a dub, season complete
+
+**Waiting for a dub**:
+The **Continue Watching** state shown when the next **Episode** has aired and the selected **Dub** has yet to reach it. A different **Dub** may already be available for that episode.
+_Avoid_: season complete, rewatch, playback failure
+
 ### User state
 
 **Bookmark**:

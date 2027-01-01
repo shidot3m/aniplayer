@@ -4,6 +4,12 @@ Date: 2026-11-05
 
 Aniplayer is a Tauri 2 desktop app: a React WebView that is also the player, a Rust backend for catalog access, local storage, downloads and the verdict on what may be played, and a portable folder that carries the executable and the user's data. This document maps the current code; when it and the code disagree, the code wins and this document is a defect. See [GLOSSARY.md](../GLOSSARY.md) for the domain vocabulary and [docs/adr/](adr/) for the decisions behind the shape.
 
+The planned move to a YummyAnime catalog with multiple playback providers is
+described in [ADR 0044](adr/0044-yummyanime-catalog-and-playback-providers.md).
+The [development plan](catalog-upgrade-plan.md) maps the
+[upgrade requirements](#catalog-upgrade-requirements) to ten stages and their checks.
+The flows below describe the current AniLiberty integration.
+
 ## System shape
 
 ```mermaid
@@ -214,6 +220,146 @@ Two data cleanups run outside the schema, in `startup::purge_legacy_torrent_down
 ## Current state and tracked gaps
 
 - **Quality switching reloads the tier's playlist.** `setQuality` keeps the session, the position and the paused state, but the switch is not gapless: the new source is fetched and transmuxed from the seek point.
+
+## Catalog upgrade requirements
+
+The wider catalog in [ADR 0044](adr/0044-yummyanime-catalog-and-playback-providers.md)
+adds search filters and a choice of dubs. Existing AniLiberty titles
+must remain reachable even when YummyAnime has no matching entry. Keep the
+current screens, navigation and one-click playback. Existing users should
+never need to sign in, find a saved title again or download an episode again
+to restore their library.
+
+### Search filters
+
+Extend the existing Search screen from [ADR 0033](adr/0033-genres-and-search-as-shell-screens.md).
+Keep the header query and the separate Genres screen. The Shikimori reference
+defines the filter choices, while the controls follow Aniplayer's Night cinema
+design. Opening Search with an empty query shows the full catalog by rating,
+highest first. Include announcements and entries without playable video by
+default. «Доступно для просмотра» narrows the results to playable entries.
+Keep the filter panel on the right, remember whether the viewer collapsed
+it and collapse it automatically in narrow windows. Include quick selections
+for nearby seasons, years and decades. Load more results automatically on
+scroll and virtualize the result grid. On return from details, restore the
+query, filters, loaded results and exact scroll position. Across restarts,
+persist only the panel's collapsed preference from this search session.
+
+| Filter | YummyAnime support |
+| --- | --- |
+| Sort, status, type | `sort`, `sort_forward`, `status`, `types` |
+| Genres | `genres` and `exclude_genres` |
+| Season and year | `season`, `from_year`, `to_year` |
+| Age rating | `min_age`. Check the returned rating labels against the numeric values. |
+| Themes | Use the local index to separate topics such as school and time travel from genres. |
+| Episode duration | The title's `duration` can cover a whole season. `ep_from` and `ep_to` filter episode counts. |
+| Original source | Title details include `source`. The search endpoint has no corresponding filter. |
+
+The [YummyAnime specification](https://api.yani.tv/swagger.json) leaves the last
+three without dedicated search parameters. Filtering one loaded page cannot
+establish that the catalog has no matches. Use the background SQLite index
+in [ADR 0046](adr/0046-migration-backups-and-catalog-index.md) across pages.
+A listed iframe alone cannot establish that an entry is playable.
+
+### Home and catalog cache
+
+Under [ADR 0047](adr/0047-local-identity-and-rebuildable-catalog.md), Rust
+handles provider requests, media resolution and persistence. TypeScript
+selects the recording and provider. The library stores local Aniplayer IDs
+and confirmed external associations in `data/aniplayer.db`. The disposable
+index and responses live in `data/catalog.db`. Cache posters on disk with an
+initial budget of 500 MB and preserve bookmarked posters for offline use.
+
+YummyAnime supplies Home while the existing sections and navigation stay in
+place. Store catalog responses in SQLite. Show stale results immediately and
+refresh them in the background. If YummyAnime is unavailable, keep the last
+successful data and use AniLiberty for live browsing, search and playback.
+Keep provider identities distinct when combining results and preserve local
+history when YummyAnime recovers.
+
+| Cached data | Refresh after |
+| --- | --- |
+| Genres and reference lists | 7 days |
+| Completed title details | 7 days |
+| Ongoing title details | 6 hours |
+| Search results | 30 minutes |
+| Home | 15 minutes |
+| Schedule | 1 hour |
+| Dubs of an ongoing title | 10 minutes |
+| Dubs of a completed title | 24 hours |
+
+Resolve direct playback URLs just before playback. Keep them out of the
+persistent catalog cache. Expiration controls freshness and must never
+remove a bookmark snapshot, history entry or downloaded copy.
+
+### Playback and library
+
+[ADR 0045](adr/0045-dubs-and-episode-history.md) separates the chosen dub,
+its available providers and the viewer's progress. Group videos with confirmed
+burned-in subtitles under «Субтитры» after the dubs. These are video choices.
+The [text track policy](adr/0017-no-subtitle-control-the-catalog-delivers-no-text-track.md)
+stays in force.
+
+- Group identical recordings across providers by default. Keep distinct
+  recordings by one studio separate. A Setting exposes every provider variant
+  without duplicating catalog entries or history.
+- After matching the preferred quality, use the viewer's provider order.
+  The editable default is AniLiberty → CVH → Aksor → Kodik → Alloha.
+- With Anime4K enabled, first look for a compatible provider of the same dub.
+  If none works, explain the fallback and play without enhancement for this
+  session. Preserve the saved preference for the next compatible video.
+- Show the season total in the title details. Show each dub's available count
+  in the selector. For a season of 12 with the first 10 available in AniLibria,
+  the tab reads «Эпизоды (10)» and ends at episode 10.
+- If episodes 5 and 7 are available but episode 6 is missing, show an
+  unavailable row for 6, exclude it from the playable count and stop
+  auto-advance after 5. Offer another dub of 6 if available. Only a confirmed
+  gap warrants this row. Do not infer missing installments from fractional
+  Ordinals or invent rows for the rest of the season.
+- Keep playable Continue Watching cards ahead of waiting cards. If the next
+  episode has yet to air, show «Ожидание серии» with its air date when known.
+  Flag newly available episodes inside the running app only. No Windows
+  notifications or checks after exit.
+- After the viewer finishes episode 10, if episode 11 has aired but is missing
+  in AniLibria, keep the eligible card in Continue Watching as «Ожидание озвучки».
+  Offer another dub only if it carries episode 11. Let the viewer choose
+  «Только эта серия» or «Для всего аниме» when accepting an alternative.
+  The first keeps the title preference. A regular change in the player
+  updates it. If episode 11 is still unwatched when it arrives in AniLibria,
+  offer it on the same card. Watching it in another dub counts once.
+  Keep the existing rules for manually hidden cards and bookmark categories.
+- The [Watch progress module](adr/0026-one-watch-progress-module.md) must
+  distinguish waiting from rewatching before passing a target to the carousel
+  or player. A partial list for one dub cannot prove season completion.
+- In Downloads, group copies within a title by dub, then list each dub's
+  episodes. Playback progress stays shared across copies of the same episode.
+
+### Upgrade checks
+
+Follow [ADR 0046](adr/0046-migration-backups-and-catalog-index.md) before
+changing the library schema. Keep the last three successful migration backups.
+
+Verify the upgrade against a copy of a populated pre-upgrade installation
+for both distribution channels. Include the SQLite database, download tree
+and WebView storage. Compare the following behavior before and after the
+upgrade, then restart a second time to check for duplicate entries.
+
+| Scenario | Required outcome |
+| --- | --- |
+| Browse and play | Search, genres, schedule, related seasons, carousel actions and back navigation still work. An existing title starts with the same dub as before unless the viewer changes it. |
+| Open the library | All seven bookmark categories, saved snapshots, manual watched flags and history without bookmarks survive. A different dub of the same episode creates no duplicate card. |
+| Resume and advance | Continue Watching restores the same episode and position, completion and next-episode selection. A hidden item stays hidden until progress is saved again. |
+| Use the player | Preserve controls, hotkeys, speed, volume, quality switching with pause and position intact, Anime4K, skip timecodes, auto-advance and recovery from playback errors. Preserve saved settings. |
+| Download and play offline | Keep single-episode and whole-release downloads, progress and cancellation. Start offline and play an existing download from the same file with its quality and skip timecodes. |
+| Lose catalog access | Launch with YummyAnime unavailable. Saved data and downloads remain accessible, and working AniLiberty playback remains independent of YummyAnime. |
+| Resolve conflicting identities | Include two AniLiberty editions of one title, identical numeric IDs from different catalogs, missing or conflicting matches and fractional Ordinals. Preserve the original records and files without attaching progress to the wrong edition or season. |
+
+Today `release_id` refers to AniLiberty in SQLite, bookmark snapshots, the
+WebView release cache and `aniplayer_hidden_continue`. History also uses
+`episode_id`, which independently keys downloaded files. Reinterpreting old
+IDs as YummyAnime IDs would silently associate unrelated titles. Any schema
+change must preserve these associations through an explicit, repeatable
+migration that works without network access.
 
 ## Verification gates
 
