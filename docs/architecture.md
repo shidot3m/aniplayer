@@ -245,15 +245,15 @@ scroll and virtualize the result grid. On return from details, restore the
 query, filters, loaded results and exact scroll position. Across restarts,
 persist only the panel's collapsed preference from this search session.
 
-| Filter | YummyAnime support |
-| --- | --- |
-| Sort, status, type | `sort`, `sort_forward`, `status`, `types` |
-| Genres | `genres` and `exclude_genres` |
-| Season and year | `season`, `from_year`, `to_year` |
-| Age rating | `min_age`. Check the returned rating labels against the numeric values. |
-| Themes | Use the local index to separate topics such as school and time travel from genres. |
-| Episode duration | The title's `duration` can cover a whole season. `ep_from` and `ep_to` filter episode counts. |
-| Original source | Title details include `source`. The search endpoint has no corresponding filter. |
+| Filter             | YummyAnime support                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| Sort, status, type | `sort`, `sort_forward`, `status`, `types`                                                     |
+| Genres             | `genres` and `exclude_genres`                                                                 |
+| Season and year    | `season`, `from_year`, `to_year`                                                              |
+| Age rating         | `min_age`. Check the returned rating labels against the numeric values.                       |
+| Themes             | Use the local index to separate topics such as school and time travel from genres.            |
+| Episode duration   | The title's `duration` can cover a whole season. `ep_from` and `ep_to` filter episode counts. |
+| Original source    | Title details include `source`. The search endpoint has no corresponding filter.              |
 
 The [YummyAnime specification](https://api.yani.tv/swagger.json) leaves the last
 three without dedicated search parameters. Filtering one loaded page cannot
@@ -277,16 +277,16 @@ successful data and use AniLiberty for live browsing, search and playback.
 Keep provider identities distinct when combining results and preserve local
 history when YummyAnime recovers.
 
-| Cached data | Refresh after |
-| --- | --- |
-| Genres and reference lists | 7 days |
-| Completed title details | 7 days |
-| Ongoing title details | 6 hours |
-| Search results | 30 minutes |
-| Home | 15 minutes |
-| Schedule | 1 hour |
-| Dubs of an ongoing title | 10 minutes |
-| Dubs of a completed title | 24 hours |
+| Cached data                | Refresh after |
+| -------------------------- | ------------- |
+| Genres and reference lists | 7 days        |
+| Completed title details    | 7 days        |
+| Ongoing title details      | 6 hours       |
+| Search results             | 30 minutes    |
+| Home                       | 15 minutes    |
+| Schedule                   | 1 hour        |
+| Dubs of an ongoing title   | 10 minutes    |
+| Dubs of a completed title  | 24 hours      |
 
 Resolve direct playback URLs just before playback. Keep them out of the
 persistent catalog cache. Expiration controls freshness and must never
@@ -344,14 +344,14 @@ for both distribution channels. Include the SQLite database, download tree
 and WebView storage. Compare the following behavior before and after the
 upgrade, then restart a second time to check for duplicate entries.
 
-| Scenario | Required outcome |
-| --- | --- |
-| Browse and play | Search, genres, schedule, related seasons, carousel actions and back navigation still work. An existing title starts with the same dub as before unless the viewer changes it. |
-| Open the library | All seven bookmark categories, saved snapshots, manual watched flags and history without bookmarks survive. A different dub of the same episode creates no duplicate card. |
-| Resume and advance | Continue Watching restores the same episode and position, completion and next-episode selection. A hidden item stays hidden until progress is saved again. |
-| Use the player | Preserve controls, hotkeys, speed, volume, quality switching with pause and position intact, Anime4K, skip timecodes, auto-advance and recovery from playback errors. Preserve saved settings. |
-| Download and play offline | Keep single-episode and whole-release downloads, progress and cancellation. Start offline and play an existing download from the same file with its quality and skip timecodes. |
-| Lose catalog access | Launch with YummyAnime unavailable. Saved data and downloads remain accessible, and working AniLiberty playback remains independent of YummyAnime. |
+| Scenario                       | Required outcome                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browse and play                | Search, genres, schedule, related seasons, carousel actions and back navigation still work. An existing title starts with the same dub as before unless the viewer changes it.                                                                          |
+| Open the library               | All seven bookmark categories, saved snapshots, manual watched flags and history without bookmarks survive. A different dub of the same episode creates no duplicate card.                                                                              |
+| Resume and advance             | Continue Watching restores the same episode and position, completion and next-episode selection. A hidden item stays hidden until progress is saved again.                                                                                              |
+| Use the player                 | Preserve controls, hotkeys, speed, volume, quality switching with pause and position intact, Anime4K, skip timecodes, auto-advance and recovery from playback errors. Preserve saved settings.                                                          |
+| Download and play offline      | Keep single-episode and whole-release downloads, progress and cancellation. Start offline and play an existing download from the same file with its quality and skip timecodes.                                                                         |
+| Lose catalog access            | Launch with YummyAnime unavailable. Saved data and downloads remain accessible, and working AniLiberty playback remains independent of YummyAnime.                                                                                                      |
 | Resolve conflicting identities | Include two AniLiberty editions of one title, identical numeric IDs from different catalogs, missing or conflicting matches and fractional Ordinals. Preserve the original records and files without attaching progress to the wrong edition or season. |
 
 Today `release_id` refers to AniLiberty in SQLite, bookmark snapshots, the

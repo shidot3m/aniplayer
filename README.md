@@ -66,7 +66,7 @@ bun run tauri:win build     # aniplayer.exe + NSIS-установщик
 В текущей версии каталог и видео предоставляет AniLiberty.
 [План расширения каталога и выбора озвучек](docs/catalog-upgrade-plan.md)
 описывает будущую интеграцию YummyAnime и сохранение библиотеки при обновлении.
-[Спецификация](.scratch/catalog-upgrade/spec.md) и [задачи](.scratch/catalog-upgrade/tickets.md)
+[Спецификация и 10 подзадач в GitHub Issues](https://github.com/shidot3m/aniplayer/issues/138)
 содержат критерии приёмки и зависимости между этапами.
 
 ## Лицензия и ответственность

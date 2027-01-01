@@ -23,13 +23,13 @@ the result in its own player. One local library holds the bookmark for the
 catalog entry and watch history for its episodes. Changing the provider or
 dub must never create a second card or duplicate the same episode in history.
 
-| Integration order | Playback provider | Discovered through | Status in Aniplayer |
-| --- | --- | --- | --- |
-| 1 | AniLiberty | AniLiberty | Existing HLS playback |
-| 2 | CVH | YummyAnime | Planned |
-| 3 | Aksor | YummyAnime | Planned |
-| 4 | Kodik | YummyAnime | Planned |
-| 5 | Alloha | YummyAnime | Planned |
+| Integration order | Playback provider | Discovered through | Status in Aniplayer   |
+| ----------------- | ----------------- | ------------------ | --------------------- |
+| 1                 | AniLiberty        | AniLiberty         | Existing HLS playback |
+| 2                 | CVH               | YummyAnime         | Planned               |
+| 3                 | Aksor             | YummyAnime         | Planned               |
+| 4                 | Kodik             | YummyAnime         | Planned               |
+| 5                 | Alloha            | YummyAnime         | Planned               |
 
 This order schedules engineering work. The preferred provider at playback
 time remains open.
