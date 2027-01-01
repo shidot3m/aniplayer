@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
-import { type KeyboardEvent, useEffect, useMemo } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { useArtworkTheme } from "@/shared/lib/artworkTheme";
 import { posterPathOf } from "@/shared/lib/imageSource";
 import type { Release } from "@/shared/types";
@@ -22,19 +22,25 @@ export function HeroCarousel({ releases, onSelectRelease, onPlay }: HeroCarousel
   const activeRelease = slides[active] ?? null;
 
   const activeId = activeRelease?.id;
+  const [fallbackId, setFallbackId] = useState<number>();
   const covers =
     activeRelease?.background_covers ??
     (activeId ? cachedReleases[activeId]?.background_covers : undefined);
   useEffect(() => {
     if (!activeId || covers !== undefined) return;
-    const timer = window.setTimeout(
-      () => void fetchReleaseDetails(activeId, { requireCovers: true }),
-      180,
-    );
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const details = await fetchReleaseDetails(activeId, { requireCovers: true });
+      if (!cancelled && details?.background_covers === undefined) setFallbackId(activeId);
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [activeId, covers, fetchReleaseDetails]);
 
-  useArtworkTheme(covers?.[0] ?? activeRelease?.poster);
+  const pending = covers === undefined && fallbackId !== activeId;
+  useArtworkTheme(pending ? undefined : (covers?.find(posterPathOf) ?? activeRelease?.poster));
 
   if (count === 0 || !activeRelease) {
     return (
@@ -74,9 +80,11 @@ export function HeroCarousel({ releases, onSelectRelease, onPlay }: HeroCarousel
       <div className="grid min-h-[460px] grid-rows-[1fr_auto_auto_auto] min-[861px]:min-h-[570px]">
         {slides.map((release, index) => {
           const isActive = index === active;
-          const details = cachedReleases[release.id] ?? release;
+          const cached = cachedReleases[release.id];
+          const details = cached ?? release;
+          const artwork = release.background_covers ?? cached?.background_covers;
           const cover =
-            (release.background_covers ?? details.background_covers)?.find(posterPathOf) ??
+            artwork?.find(posterPathOf) ??
             details.episodes?.find((episode) => posterPathOf(episode.preview))?.preview;
           return (
             <article
@@ -90,18 +98,20 @@ export function HeroCarousel({ releases, onSelectRelease, onPlay }: HeroCarousel
               }`}
             >
               <div className="hero-blend absolute inset-0">
-                <Poster
-                  source={cover ?? release}
-                  fallback={cover ? release.poster : null}
-                  size="hero"
-                  alt=""
-                  loading={isActive ? "eager" : "lazy"}
-                  className={
-                    cover
-                      ? "absolute inset-0 object-[center_22%]"
-                      : "hero-art absolute inset-y-0 right-0 h-full object-cover"
-                  }
-                />
+                {(artwork !== undefined || fallbackId === release.id) && (
+                  <Poster
+                    source={cover ?? release}
+                    fallback={cover ? release.poster : null}
+                    size="hero"
+                    alt=""
+                    loading={isActive ? "eager" : "lazy"}
+                    className={
+                      cover
+                        ? "absolute inset-0 object-[center_22%]"
+                        : "hero-art absolute inset-y-0 right-0 h-full object-cover"
+                    }
+                  />
+                )}
                 <div aria-hidden="true" className="hero-scrim absolute inset-0" />
                 <div aria-hidden="true" className="hero-glow absolute inset-0" />
               </div>

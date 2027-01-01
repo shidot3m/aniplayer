@@ -84,6 +84,30 @@ describe("HeroCarousel", () => {
     }
   });
 
+  it("does not flash the portrait poster before landscape artwork arrives", () => {
+    const { container, rerender } = render(
+      <HeroCarousel releases={[slides[0]]} onSelectRelease={() => {}} />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    const featured = { ...slides[0], background_covers: [{ preview: "/wide.jpg" }] };
+    rerender(<HeroCarousel releases={[featured]} onSelectRelease={() => {}} />);
+    expect(container.querySelector("img")?.src).toMatch(/wide\.jpg$/);
+  });
+
+  it("shows the poster when the details request returns no artwork", async () => {
+    const previous = useCatalogStore.getState().fetchReleaseDetails;
+    useCatalogStore.setState({ fetchReleaseDetails: vi.fn().mockResolvedValue(null) });
+    try {
+      const { container } = render(
+        <HeroCarousel releases={[slides[0]]} onSelectRelease={() => {}} />,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      expect((await screen.findByAltText("")).getAttribute("src")).toMatch(/p\/1\.jpg$/);
+    } finally {
+      useCatalogStore.setState({ fetchReleaseDetails: previous });
+    }
+  });
+
   it("prefers landscape artwork and separates playback from release details", () => {
     const featured = { ...slides[0], background_covers: [{ preview: "/wide.jpg" }] };
     const play = vi.fn();
