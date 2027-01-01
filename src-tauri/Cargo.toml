@@ -31,4 +31,4 @@ tauri-utils = "2"
 [target."cfg(windows)".dependencies]
 base64 = "0.23.1"
 minisign-verify = "0.3.2"
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading"] }
